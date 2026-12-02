@@ -332,7 +332,7 @@ testing, which needs PCOV or Xdebug). The tools come from
 `devkit.php`, and run this repository's configs (ADR-015):
 
 ```bash
-wget https://github.com/KaririCode-PHP/devkit/releases/latest/download/kcode.phar
+wget https://github.com/KaririCode-PHP/devkit/releases/download/v1.3.1/kcode.phar
 chmod +x kcode.phar && sudo mv kcode.phar /usr/local/bin/kcode   # once
 composer install && kcode init                                   # runtime, then the toolchain
 composer check && composer infection

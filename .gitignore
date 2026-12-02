@@ -4,3 +4,5 @@
 /.php-cs-fixer.cache
 /.kcode/
 /build/infection/
+# CycloneDX SBOM written by composer sbom (kcode sbom)
+/sbom.cdx.json

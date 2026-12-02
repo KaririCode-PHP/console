@@ -22,7 +22,7 @@ a patch release.
 
 ## Verification
 
-`composer security` = `composer audit` + secret scan (`tools/secret-scan.php`)
+`composer security` = `composer audit` + secret scan (`kcode secret:scan`)
 + the PHPUnit `security` group. The threat model is in
 [docs/security/SECURITY.md](docs/security/SECURITY.md) and the Level 1 assessment in
 [docs/security/ASVS-5.0-L1-assessment.md](docs/security/ASVS-5.0-L1-assessment.md).

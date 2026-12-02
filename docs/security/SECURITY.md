@@ -43,7 +43,7 @@ applicable, each ID checked against OWASP's official CSV.
 
 ## Fail-closed suite
 
-`composer security` runs `composer audit`, `tools/secret-scan.php` and the
+`composer security` runs `composer audit`, `kcode secret:scan` and the
 PHPUnit group `security` (the tests marked in the table above).
 
 ## Supply-chain checklist (§24)
@@ -54,7 +54,7 @@ PHPUnit group `security` (the tests marked in the table above).
 | SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5): 2 runtime components (`psr/log`, `psr/event-dispatcher`) |
 | Dependencies pinned | Locked in `composer.lock`; CI actions pinned by full commit SHA |
 | Release signed | Release-time step: sign the tag (`git tag -s`) — not verifiable before a release |
-| Secret scanning | `tools/secret-scan.php` — clean |
+| Secret scanning | `kcode secret:scan` — clean |
 
 ## Reporting
 
