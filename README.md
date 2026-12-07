@@ -1,16 +1,42 @@
-# KaririCode\Console
+# KaririCode Console
 
-**PHP 8.4 console framework: interface-based commands, POSIX argument parsing and a middleware pipeline; its only runtime dependencies are two PSR interface packages.**
+[![CI](https://github.com/KaririCode-PHP/console/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/console/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/console)](https://packagist.org/packages/kariricode/console)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
 
-[![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-8892be)](https://php.net)
-[![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![ARFA 1.3 L1](https://img.shields.io/badge/ARFA-1.3%20Level%201-blue)](docs/spec/SPEC-001-console-architecture.md)
-[![ASVS 5.0 L1](https://img.shields.io/badge/ASVS-5.0%20Level%201-blue)](docs/security/SECURITY.md)
-[![Dependencies: PSR only](https://img.shields.io/badge/dependencies-PSR%20only-brightgreen)](composer.json)
+Terminal commands with typed readonly input, middleware, prompts, escaped output and shell completion.
 
----
+Commands are interfaces, arguments follow POSIX, and a middleware pipeline wraps
+every command; the only runtime dependencies are two PSR interface packages.
 
-## Design at a glance
+## Contents
+
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Command-line grammar](#command-line-grammar)
+- [Readonly input DTOs](#readonly-input-dtos)
+- [Middleware](#middleware)
+- [Container and configuration](#container-and-configuration)
+- [Telemetry](#telemetry)
+- [Signals](#signals)
+- [Prompts](#prompts)
+- [Output and escaping](#output-and-escaping)
+- [Shell completion](#shell-completion)
+- [Testing commands](#testing-commands)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
 
 | Concern | Choice |
 |---|---|
@@ -26,7 +52,10 @@
 Symfony Console 7.4 was the reference this design was checked against
 (signals, formatter, prompts). This README makes no claims about other libraries.
 
----
+## Requirements
+
+Requires PHP 8.4 and `ext-mbstring`. Optional: `ext-pcntl` (signals),
+`ext-posix` (re-raising declined signals), `ext-tokenizer` (`#[AsCommand]` discovery).
 
 ## Installation
 
@@ -34,12 +63,7 @@ Symfony Console 7.4 was the reference this design was checked against
 composer require kariricode/console
 ```
 
-Requires PHP 8.4 and `ext-mbstring`. Optional: `ext-pcntl` (signals),
-`ext-posix` (re-raising declined signals), `ext-tokenizer` (`#[AsCommand]` discovery).
-
----
-
-## Quickstart
+## Usage
 
 ```php
 use KaririCode\Console\Contract\{Command, Input, InputDefinition, Output};
@@ -93,8 +117,6 @@ $ bin/app greet --help        # usage, arguments, options
 $ bin/app list --format=json  # machine-readable, never mixed with errors
 ```
 
----
-
 ## Command-line grammar
 
 ```
@@ -117,8 +139,6 @@ Commands may not declare these names or shortcuts; a collision is reported
 | 0 | Success |
 | 1 | Failure (unknown command, exception in the command) |
 | 2 | Invalid usage (unknown option, missing or surplus argument, invalid value) |
-
----
 
 ## Readonly input DTOs
 
@@ -147,8 +167,6 @@ $deploy = InputMapper::map(DeployInput::class, $input);
 Conversion is strict: `--retries=abc` or `--retries=1.5` is a usage error (exit 2),
 never a silent default.
 
----
-
 ## Middleware
 
 ```php
@@ -168,8 +186,6 @@ final readonly class AuditMiddleware implements CommandMiddleware
 
 $app->addMiddleware(new AuditMiddleware()); // first added = outermost
 ```
-
----
 
 ## Container and configuration
 
@@ -193,8 +209,6 @@ $app = $container->get(Application::class);            // built once, on first u
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
 
----
-
 ## Telemetry
 
 ```php
@@ -214,8 +228,6 @@ $app = (new ConsoleServiceProvider(instrumentation: new Instrumentation(
 Every log record, event and span of a run carries the same W3C trace id
 (`TraceId`), so they correlate. Spans follow the OTel CLI conventions;
 command arguments are never collected (PII). See ADR-010 and ADR-013.
-
----
 
 ## Signals
 
@@ -241,8 +253,6 @@ final class WorkerCommand implements Command, Signalable
 Returning `false` gives the signal its previous treatment: the earlier PHP
 handler runs, or with the default disposition the process ends by the signal.
 
----
-
 ## Prompts
 
 ```php
@@ -261,16 +271,12 @@ reading. Invalid choices are re-asked (three attempts); a password is refused
 rather than echoed when the terminal cannot hide input — which includes Windows
 consoles (no `stty`): there, pipe the secret or read it from the environment.
 
----
-
 ## Output and escaping
 
 - Markup: `<info>`, `<comment>`, `<question>`, `<e>`, `<b>`, `<u>`; other `<…>` is literal text.
 - `AnsiFormatter::escape($untrusted)` before embedding user data in markup.
 - Colour follows [NO_COLOR](https://no-color.org), `TERM=dumb` and TTY detection.
 - `$output->errorOutput` is stderr under `ConsoleOutput`.
-
----
 
 ## Shell completion
 
@@ -285,8 +291,6 @@ in a pseudo-terminal, zsh `compinit`, fish `complete -C`), including names with
 colons such as `cache:warm`, and sources every script with hostile descriptions
 to prove nothing embedded executes.
 
----
-
 ## Testing commands
 
 ```php
@@ -297,34 +301,15 @@ self::assertTrue($result->isSuccess());
 self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 ```
 
----
+## Conformance
 
-## Documentation
-
-| Document | Topic |
+| Standard | Declared in `composer.json` |
 |---|---|
-| [SPEC-001](docs/spec/SPEC-001-console-architecture.md) | Architecture, grammar, conformance, verification |
-| [ADR-001](docs/adr/ADR-001-command-discovery-strategy.md) | Command discovery |
-| [ADR-002](docs/adr/ADR-002-exitcode-pure-enum.md) | `ExitCode` pure enum |
-| [ADR-003](docs/adr/ADR-003-error-code-allocation.md) | Error codes 9000–9099 |
-| [ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md) | Readonly input DTOs |
-| [ADR-005](docs/adr/ADR-005-middleware-pipeline.md) | Middleware pipeline |
-| [ADR-006](docs/adr/ADR-006-diagnostic-output.md) | Diagnostic output |
-| [ADR-007](docs/adr/ADR-007-interactive-prompts.md) | Interactive prompts |
-| [ADR-008](docs/adr/ADR-008-signal-handling-middleware.md) | Signal handling |
-| [ADR-009](docs/adr/ADR-009-interface-properties-over-accessors.md) | Interface properties over accessors |
-| [ADR-010](docs/adr/ADR-010-telemetry-instrumentation.md) | Telemetry (ARFA P5) |
-| [ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md) | Output encoding and escaping |
-| [ADR-012](docs/adr/ADR-012-quality-gate-tooling.md) | Quality gate tooling (§29) |
-| [ADR-013](docs/adr/ADR-013-psr-telemetry-and-correlation.md) | PSR-3/PSR-14 telemetry and trace correlation |
-| [ADR-014](docs/adr/ADR-014-contract-exception-families.md) | Exceptions on the contract families |
-| [ADR-015](docs/adr/ADR-015-toolchain-through-kcode.md) | Toolchain through KaririCode Devkit |
-| [ADR-016](docs/adr/ADR-016-contract-di-and-config-providers.md) | Contract DI and configuration providers |
-| [CHANGELOG](CHANGELOG.md) | Release history |
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
 
----
-
-## Quality
+## Development
 
 The Spec v4.3.3 §29 gate, by command (`composer check` runs all but mutation
 testing, which needs PCOV or Xdebug). The tools come from
@@ -350,8 +335,44 @@ composer check && composer infection
 
 Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 
----
+## Documentation
+
+| Document | Topic |
+|---|---|
+| [SPEC-001](docs/spec/SPEC-001-console-architecture.md) | Architecture, grammar, conformance, verification |
+| [ADR-001](docs/adr/ADR-001-command-discovery-strategy.md) | Command discovery |
+| [ADR-002](docs/adr/ADR-002-exitcode-pure-enum.md) | `ExitCode` pure enum |
+| [ADR-003](docs/adr/ADR-003-error-code-allocation.md) | Error codes 9000–9099 |
+| [ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md) | Readonly input DTOs |
+| [ADR-005](docs/adr/ADR-005-middleware-pipeline.md) | Middleware pipeline |
+| [ADR-006](docs/adr/ADR-006-diagnostic-output.md) | Diagnostic output |
+| [ADR-007](docs/adr/ADR-007-interactive-prompts.md) | Interactive prompts |
+| [ADR-008](docs/adr/ADR-008-signal-handling-middleware.md) | Signal handling |
+| [ADR-009](docs/adr/ADR-009-interface-properties-over-accessors.md) | Interface properties over accessors |
+| [ADR-010](docs/adr/ADR-010-telemetry-instrumentation.md) | Telemetry (ARFA P5) |
+| [ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md) | Output encoding and escaping |
+| [ADR-012](docs/adr/ADR-012-quality-gate-tooling.md) | Quality gate tooling (§29) |
+| [ADR-013](docs/adr/ADR-013-psr-telemetry-and-correlation.md) | PSR-3/PSR-14 telemetry and trace correlation |
+| [ADR-014](docs/adr/ADR-014-contract-exception-families.md) | Exceptions on the contract families |
+| [ADR-015](docs/adr/ADR-015-toolchain-through-kcode.md) | Toolchain through KaririCode Devkit |
+| [ADR-016](docs/adr/ADR-016-contract-di-and-config-providers.md) | Contract DI and configuration providers |
+| [CHANGELOG](CHANGELOG.md) | Release history |
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/console/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT © Walmir Silva — see [LICENSE](LICENSE).
+[MIT](LICENSE) © Walmir Silva
