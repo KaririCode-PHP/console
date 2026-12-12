@@ -41,6 +41,8 @@ use KaririCode\Contract\DI\ServiceProvider;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final readonly class ConsoleServiceProvider implements ServiceProvider
 {

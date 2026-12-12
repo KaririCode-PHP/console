@@ -37,6 +37,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.1.0
+ *
+ * @api
  */
 #[AsCommand('completion', description: 'Generate shell tab-completion scripts')]
 final class CompletionCommand implements Command

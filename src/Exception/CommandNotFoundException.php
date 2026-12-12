@@ -15,5 +15,7 @@ use KaririCode\Contract\Exception\NotFound;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class CommandNotFoundException extends ConsoleException implements NotFound {}

@@ -23,6 +23,8 @@ use KaririCode\Console\Enum\Verbosity;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.4.0
+ *
+ * @api
  */
 final readonly class GlobalOptions
 {

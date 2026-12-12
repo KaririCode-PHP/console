@@ -19,6 +19,8 @@ namespace KaririCode\Console\ValueObject;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class TraceId
 {

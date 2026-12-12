@@ -20,6 +20,8 @@ use KaririCode\Console\Exception\ConsoleException;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.1.0
+ *
+ * @api
  */
 final readonly class PromptResult
 {

@@ -19,6 +19,8 @@ use KaririCode\Console\Enum\ExitCode;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final readonly class CommandResult
 {

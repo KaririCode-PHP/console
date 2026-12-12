@@ -15,5 +15,7 @@ use KaririCode\Contract\Exception\Runtime;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class CommandExecutionException extends ConsoleException implements Runtime {}

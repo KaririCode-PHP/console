@@ -17,6 +17,8 @@ use KaririCode\Console\Enum\Verbosity;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 interface Output
 {
