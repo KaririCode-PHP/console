@@ -2,7 +2,7 @@
 
 All notable changes to KaririCode\Console are documented here.
 
-## [4.7.0] - unreleased
+## [4.7.0] - 2026-12-12
 
 Exit codes by failure family, the command-line encoding of the
 protocol-agnostic error model (KaririCode Specification ADR-001). Opt-in:
