@@ -28,6 +28,7 @@ every command; the only runtime dependencies are two PSR interface packages.
 - [Output and escaping](#output-and-escaping)
 - [Shell completion](#shell-completion)
 - [Testing commands](#testing-commands)
+- [Limits](#limits)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -313,6 +314,12 @@ $result = $app->run('greet', new ArrayInput(['name' => 'Walmir'], ['shout' => tr
 self::assertTrue($result->isSuccess());
 self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 ```
+
+## Limits
+
+- `spin()` runs synchronously: there is no background thread, so the spinner advances only between steps of the work ([ADR-007](docs/adr/ADR-007-interactive-prompts.md)).
+- Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
+- Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
 
 ## Conformance
 
