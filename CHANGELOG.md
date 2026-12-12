@@ -2,6 +2,46 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [4.7.0] - unreleased
+
+Exit codes by failure family, the command-line encoding of the
+protocol-agnostic error model (KaririCode Specification ADR-001). Opt-in:
+nothing changes for an application that does not ask for it.
+
+### Added
+- `ExitCode::Usage` (64), `DataError` (65), `NoInput` (66), `Software` (70),
+  `TempFail` (75), `NoPermission` (77) and `Config` (78), the sysexits(3)
+  codes of the matrix; a command may return them.
+- `Enum\ExitCodePolicy`: `Conventional` (default: 2 for a usage error, 1 for
+  any other failure) and `Sysexits` (the code of the failure's category, as
+  kariricode/exception classifies it; 64 for a usage error) (ADR-017).
+- `Application::$exitCodes` (constructor argument `exitCodes`),
+  `ConsoleServiceProvider::build(exitCodes:)`,
+  `ConsoleServiceProvider::buildApplication(..., exitCodes:)`,
+  `ConfiguratorBridge::getExitCodePolicy()` and the configuration key
+  `console.sysexits` (`ConsoleConfigProvider`, default `false`).
+- `ObservabilityMiddleware` takes the policy as its second argument;
+  `ConsoleServiceProvider` passes the application's.
+- `kariricode/exception` ^2.1 as a runtime dependency; it depends only on
+  kariricode/contract. ADR-017; ADR-002 amendment.
+
+### Changed
+- `kariricode/contract` ^2.14.1 (was ^2.12), for the families of 2.14.
+- `ExitCode::fromInt()` returns the new cases for 64, 65, 66, 70, 75, 77 and
+  78 instead of `Failure`.
+- `help` for an unknown command answers through the policy: 1 by default,
+  64 under `Sysexits`.
+
+### Fixed
+- The span of a usage error thrown inside `execute()` recorded
+  `process.exit.code` 1 while the process exited 2; it records the status the
+  process returns.
+
+### Documentation
+- SPEC-001 4.7.0: §3.3 and §3.4 (exit codes by policy), the error codes of
+  §13 with their families and the inventory of §16, which still listed the
+  4.5.0 tree.
+
 ## [4.6.0] - 2026-11-27
 
 First import into KaririCode-PHP/console. It completes the contract items

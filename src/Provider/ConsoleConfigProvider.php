@@ -19,6 +19,7 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *   version     string  application version shown by --version
  *   scan_paths  array   directories searched for #[AsCommand] classes
  *   debug       bool    free-form flag for the host application
+ *   sysexits    bool    exit with the sysexits(3) code of each failure (ADR-017)
  *
  * Preconditions: none; the provider holds no state.
  *
@@ -53,7 +54,7 @@ final readonly class ConsoleConfigProvider implements ConfigProvider
     }
 
     /**
-     * @return array{name: string, version: string, scan_paths: list<string>, debug: bool}
+     * @return array{name: string, version: string, scan_paths: list<string>, debug: bool, sysexits: bool}
      */
     #[\Override]
     public function defaults(): array
@@ -63,11 +64,12 @@ final readonly class ConsoleConfigProvider implements ConfigProvider
             'version' => Application::DEFAULT_VERSION,
             'scan_paths' => [],
             'debug' => false,
+            'sysexits' => false,
         ];
     }
 
     /**
-     * @return array{name: 'string', version: 'string', scan_paths: 'array', debug: 'bool'}
+     * @return array{name: 'string', version: 'string', scan_paths: 'array', debug: 'bool', sysexits: 'bool'}
      */
     #[\Override]
     public function schema(): array
@@ -77,6 +79,7 @@ final readonly class ConsoleConfigProvider implements ConfigProvider
             'version' => 'string',
             'scan_paths' => 'array',
             'debug' => 'bool',
+            'sysexits' => 'bool',
         ];
     }
 }

@@ -32,3 +32,12 @@ invalid codes entirely. The CLI entry-point script calls `exit($result->toExitIn
   only held for 0–2, and every unknown failure (e.g. 130) became "invalid usage".
 - `Application::run()` returns `Invalid` (2) for usage errors (codes 9003–9005)
   and `Failure` (1) otherwise — the GNU/bash convention for usage errors.
+
+## Amendment — 4.7.0 (2026-12-12)
+
+- `ExitCode` gains seven sysexits(3) cases: `Usage` (64), `DataError` (65),
+  `NoInput` (66), `Software` (70), `TempFail` (75), `NoPermission` (77) and
+  `Config` (78). `fromInt()` maps those values to them; any other non-zero
+  status is still `Failure`.
+- `Application` returns them only under `ExitCodePolicy::Sysexits`, which is
+  opt-in; the default keeps 0, 1 and 2 (ADR-017).

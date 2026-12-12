@@ -115,9 +115,10 @@ final class HelpCommand implements Command
         $registry = $this->application->registry;
 
         if (!$registry->has($name)) {
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape(ConsoleException::commandNotFound($name)->getMessage()) . '</e>');
+            $error = ConsoleException::commandNotFound($name);
+            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape($error->getMessage()) . '</e>');
 
-            return ExitCode::Failure;
+            return $this->application->exitCodes->forFailure($error);
         }
 
         $descriptor = $registry->get($name);

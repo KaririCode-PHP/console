@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Console\Integration;
 
 use KaririCode\Console\Core\Application;
+use KaririCode\Console\Enum\ExitCodePolicy;
 
 /**
  * Typed, lazy view over the application's 'console' configuration.
@@ -19,6 +20,7 @@ use KaririCode\Console\Core\Application;
  *   version     string        application version     (default Application::DEFAULT_VERSION)
  *   scan_paths  list<string>  directories for #[AsCommand] discovery
  *   debug       bool          free-form flag for the host application
+ *   sysexits    bool          exit with the sysexits(3) code of each failure (default false, ADR-017)
  *
  * Side effects: calls the configuration reader on first access.
  *
@@ -76,6 +78,12 @@ final class ConfiguratorBridge
     public function isDebug(): bool
     {
         return (bool) ($this->resolveConfig()['debug'] ?? false);
+    }
+
+    /** Sysexits only when 'sysexits' is true: 1 and 2 stay the default for scripts. */
+    public function getExitCodePolicy(): ExitCodePolicy
+    {
+        return ($this->resolveConfig()['sysexits'] ?? false) === true ? ExitCodePolicy::Sysexits : ExitCodePolicy::Conventional;
     }
 
     // ── Lazy resolution ──────────────────────────────────────────────────

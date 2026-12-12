@@ -19,7 +19,8 @@
     "require": {
         "php": "^8.4",
         "ext-mbstring": "*",
-        "kariricode/contract": "^2.12",
+        "kariricode/contract": "^2.14.1",
+        "kariricode/exception": "^2.1",
         "psr/event-dispatcher": "^1.0",
         "psr/log": "^3.0"
     },

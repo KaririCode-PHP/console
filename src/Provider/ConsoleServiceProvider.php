@@ -10,6 +10,7 @@ use KaririCode\Console\Command\ListCommand;
 use KaririCode\Console\Contract\CommandLoader;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Integration\Instrumentation;
 use KaririCode\Console\Loader\AttributeCommandLoader;
@@ -70,8 +71,8 @@ final readonly class ConsoleServiceProvider implements ServiceProvider
 
     // ── Factory ──────────────────────────────────────────────────────────
 
-    /** Explicit $name/$version override the configuration. */
-    public function build(?string $name = null, ?string $version = null): Application
+    /** Explicit $name, $version and $exitCodes override the configuration. */
+    public function build(?string $name = null, ?string $version = null, ?ExitCodePolicy $exitCodes = null): Application
     {
         $registry = new CommandRegistry();
 
@@ -89,6 +90,7 @@ final readonly class ConsoleServiceProvider implements ServiceProvider
             registry: $registry,
             name: $name ?? $this->configurator?->getApplicationName() ?? Application::DEFAULT_NAME,
             version: $version ?? $this->configurator?->getApplicationVersion() ?? Application::DEFAULT_VERSION,
+            exitCodes: $exitCodes ?? $this->configurator?->getExitCodePolicy() ?? ExitCodePolicy::Conventional,
         );
 
         // Built-ins go through registerCommand() so their name, description,
@@ -102,10 +104,13 @@ final readonly class ConsoleServiceProvider implements ServiceProvider
         return $application;
     }
 
-    /** Zero-configuration factory for scripts and tests. */
-    public static function buildApplication(string $name = Application::DEFAULT_NAME, string $version = Application::DEFAULT_VERSION): Application
-    {
-        return (new self())->build($name, $version);
+    /** Zero-configuration factory for scripts and tests; Sysexits is opt-in (ADR-017). */
+    public static function buildApplication(
+        string $name = Application::DEFAULT_NAME,
+        string $version = Application::DEFAULT_VERSION,
+        ExitCodePolicy $exitCodes = ExitCodePolicy::Conventional,
+    ): Application {
+        return (new self())->build(name: $name, version: $version, exitCodes: $exitCodes);
     }
 
     // ── Private ──────────────────────────────────────────────────────────
@@ -115,7 +120,7 @@ final readonly class ConsoleServiceProvider implements ServiceProvider
         $telemetry = $this->instrumentation;
 
         if ($telemetry->observability !== null) {
-            $application->addMiddleware(new ObservabilityMiddleware($telemetry->observability));
+            $application->addMiddleware(new ObservabilityMiddleware($telemetry->observability, $application->exitCodes));
         }
 
         if ($telemetry->logger !== null) {

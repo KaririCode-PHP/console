@@ -303,17 +303,20 @@ final class SpecConformanceTest extends TestCase
 
     /**
      * Principle 16: no Composer dependency except PSR contracts; §31: sibling
-     * components are reached only through kariricode/contract.
+     * components are reached only through kariricode/contract. The one
+     * exception is kariricode/exception, which classifies a failure once for
+     * every protocol (Specification ADR-001) and itself needs only the
+     * contracts (ADR-017).
      */
     public function testRuntimeRequiresOnlyPhpExtensionsAndContracts(): void
     {
         /** @var array{require?: array<string, string>} $composer */
         $composer = json_decode((string) file_get_contents(__DIR__ . '/../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertNoViolations('runtime dependency that is not PHP, an extension, a PSR contract or kariricode/contract', array_values(array_filter(
+        self::assertNoViolations('runtime dependency that is not PHP, an extension, a PSR contract, kariricode/contract or kariricode/exception', array_values(array_filter(
             array_keys($composer['require'] ?? []),
             static fn(string $name): bool => $name !== 'php' && !str_starts_with($name, 'ext-')
-                && !str_starts_with($name, 'psr/') && $name !== 'kariricode/contract',
+                && !str_starts_with($name, 'psr/') && !in_array($name, ['kariricode/contract', 'kariricode/exception'], true),
         )));
     }
 

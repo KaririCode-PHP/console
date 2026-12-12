@@ -6,7 +6,7 @@ namespace KaririCode\Console\Middleware;
 
 use KaririCode\Console\Contract\CommandContext;
 use KaririCode\Console\Contract\CommandMiddleware;
-use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Integration\ObservabilityBridge;
 use KaririCode\Console\ValueObject\CommandResult;
 use KaririCode\Console\ValueObject\CommandSpan;
@@ -23,8 +23,10 @@ use KaririCode\Console\ValueObject\CommandSpan;
  *
  * Register it outermost so the span covers every other middleware. The
  * span carries the run's TraceId, so log records and events correlate.
+ * When a Throwable crosses it, process.exit.code is the code Application
+ * will return, so give it the application's ExitCodePolicy (ADR-017).
  *
- *   $application->addMiddleware(new ObservabilityMiddleware($bridge));
+ *   $application->addMiddleware(new ObservabilityMiddleware($bridge, $application->exitCodes));
  *
  * Side effects: calls the bridge's histogram and span closures.
  *
@@ -39,7 +41,10 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
 {
     public const string DURATION_METRIC = 'console.command.duration';
 
-    public function __construct(private ObservabilityBridge $observability) {}
+    public function __construct(
+        private ObservabilityBridge $observability,
+        private ExitCodePolicy $exitCodes = ExitCodePolicy::Conventional,
+    ) {}
 
     #[\Override]
     public function handle(CommandContext $context, callable $next): CommandResult
@@ -51,7 +56,7 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
         try {
             $result = $next($context);
         } catch (\Throwable $e) {
-            $this->record(context: $context, startUnixNano: $startUnixNano, elapsedNs: hrtime(as_number: true) - $startNs, attributes: self::attributes(commandName: $commandName, exitCode: ExitCode::Failure->exitCode(), errorType: $e::class));
+            $this->record(context: $context, startUnixNano: $startUnixNano, elapsedNs: hrtime(as_number: true) - $startNs, attributes: self::attributes(commandName: $commandName, exitCode: $this->exitCodes->forFailure($e)->exitCode(), errorType: $e::class));
 
             throw $e;
         }
