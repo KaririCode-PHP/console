@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Integration;
 
+use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Event\CommandStarted;
 use KaririCode\Console\Input\ArgvInput;
 use KaririCode\Console\Integration\ConfiguratorBridge;
@@ -13,7 +14,9 @@ use KaririCode\Console\Output\BufferedOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\Tests\Fixture\RecordingDispatcher;
 use KaririCode\Console\Tests\Fixture\RecordingLogger;
+use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandSpan;
+use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -74,5 +77,27 @@ final class ProviderWiringTest extends TestCase
         self::assertSame($traceId, $started->traceId->value);
         self::assertSame($traceId, $logger->records[0][2]['trace_id'] ?? null);
         self::assertSame($traceId, $logger->records[1][2]['trace_id'] ?? null);
+    }
+
+    /** ADR-017: with 'sysexits' configured, the span and the process agree on the code. */
+    public function testConfiguredSysexitsReachesTheSpanAndTheExitStatus(): void
+    {
+        $spans    = [];
+        $provider = new ConsoleServiceProvider(
+            configurator: new ConfiguratorBridge(static fn(): array => ['sysexits' => true]),
+            instrumentation: new Instrumentation(observability: new ObservabilityBridge(
+                spanExporter: static function (CommandSpan $span) use (&$spans): void {
+                    $spans[] = $span;
+                },
+            )),
+        );
+        $app = $provider->build()->add(new StubCommand(
+            'user:show',
+            body: static fn(): ExitCode => throw new class ('user 42 does not exist') extends \RuntimeException implements NotFound {},
+        ));
+
+        self::assertSame(66, $app->dispatch(new ArgvInput(['user:show']), new BufferedOutput()));
+        self::assertCount(1, $spans);
+        self::assertSame(66, $spans[0]->attributes['process.exit.code'] ?? null);
     }
 }

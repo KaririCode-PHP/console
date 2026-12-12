@@ -11,10 +11,9 @@ use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
-use KaririCode\Console\Exception\InvalidArgumentException;
-use KaririCode\Console\Exception\InvalidOptionException;
 use KaririCode\Console\Formatter\AnsiFormatter;
 use KaririCode\Console\Input\ArgvInput;
 use KaririCode\Console\ValueObject\CommandDescriptor;
@@ -38,7 +37,8 @@ use KaririCode\Console\ValueObject\TraceId;
  *   4. Parse Input against the definition
  *   5. Build ConcreteCommandContext (immutable)
  *   6. Run context through MiddlewarePipeline → terminal executor
- *   7. Catch ConsoleException; propagate unknown exceptions
+ *   7. Catch every Throwable; its exit code comes from the ExitCodePolicy
+ *      (Conventional by default, Sysexits on request: ADR-017)
  *
  * Side effects: run() and dispatch() execute commands and write to the output
  *               and its error output.
@@ -70,6 +70,7 @@ final class Application
         public readonly CommandRegistry $registry,
         public readonly string $name = self::DEFAULT_NAME,
         public readonly string $version = self::DEFAULT_VERSION,
+        public readonly ExitCodePolicy $exitCodes = ExitCodePolicy::Conventional,
     ) {
         $this->pipeline = new MiddlewarePipeline();
     }
@@ -147,9 +148,11 @@ final class Application
      * every failure becomes a CommandResult and a message on the error
      * output (stderr under ConsoleOutput).
      *
-     * Exit semantics: invalid usage (unknown option, missing or surplus
-     * argument) → ExitCode::Invalid (2, the GNU/bash usage-error status);
-     * anything else that fails → ExitCode::Failure (1).
+     * Exit semantics come from the ExitCodePolicy (ADR-017). Conventional:
+     * invalid usage (unknown option, missing or surplus argument) →
+     * ExitCode::Invalid (2, the GNU/bash usage-error status); anything else
+     * that fails → ExitCode::Failure (1). Sysexits: the sysexits(3) code of
+     * the failure's category, and 64 for a usage error.
      */
     public function run(string $commandName, Input $input, Output $output): CommandResult
     {
@@ -169,21 +172,21 @@ final class Application
                 ),
                 $this->terminal($startNs),
             );
-        } catch (InvalidArgumentException|InvalidOptionException $e) {
-            $this->reportError($e, $output);
-
-            return CommandResult::invalid(commandName: $commandName, reason: $e->getMessage(), durationMs: $this->elapsedMs($startNs));
-        } catch (ConsoleException $e) {
-            $this->reportError($e, $output);
-
-            return CommandResult::failure(commandName: $commandName, errorMessage: $e->getMessage(), durationMs: $this->elapsedMs($startNs));
         } catch (\Throwable $e) {
-            // Foreign throwables become 9002 so the CLI exits 1 instead of a
-            // PHP fatal; the original stays reachable via getPrevious().
-            $wrapped = ConsoleException::executionFailed(name: $commandName, reason: $e->getMessage(), previous: $e);
-            $this->reportError($wrapped, $output);
+            // Foreign throwables are reported as 9002 instead of a PHP fatal;
+            // the original stays reachable via getPrevious() and decides the
+            // exit code, so a NotFound of the application keeps its meaning.
+            $error = $e instanceof ConsoleException
+                ? $e
+                : ConsoleException::executionFailed(name: $commandName, reason: $e->getMessage(), previous: $e);
+            $this->reportError($error, $output);
 
-            return CommandResult::failure(commandName: $commandName, errorMessage: $wrapped->getMessage(), durationMs: $this->elapsedMs($startNs));
+            return new CommandResult(
+                exitCode: $this->exitCodes->forFailure($e),
+                commandName: $commandName,
+                errorMessage: $error->getMessage(),
+                durationMs: $this->elapsedMs($startNs),
+            );
         }
     }
 
@@ -242,7 +245,8 @@ final class Application
     }
 
     /**
-     * Innermost pipeline callable: executes the command.
+     * Innermost pipeline callable: executes the command. The policy reads
+     * what the command returned, so middleware sees the final exit code.
      *
      * @param int $startNs hrtime(true) captured at run() entry
      * @return \Closure(CommandContext): CommandResult
@@ -250,7 +254,7 @@ final class Application
     private function terminal(int $startNs): \Closure
     {
         return fn(CommandContext $context): CommandResult => new CommandResult(
-            exitCode: $context->command->execute($context->input, $context->output),
+            exitCode: $this->exitCodes->forResult($context->command->execute($context->input, $context->output)),
             commandName: $context->commandName,
             durationMs: $this->elapsedMs($startNs),
         );

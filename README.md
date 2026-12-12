@@ -10,7 +10,8 @@
 Terminal commands with typed readonly input, middleware, prompts, escaped output and shell completion.
 
 Commands are interfaces, arguments follow POSIX, and a middleware pipeline wraps
-every command; the only runtime dependencies are two PSR interface packages.
+every command; the runtime needs only two PSR interface packages and the
+KaririCode contracts and failure classification.
 
 ## Contents
 
@@ -46,10 +47,10 @@ every command; the only runtime dependencies are two PSR interface packages.
 | Identity | PHP 8.4 interface properties (`public string $name { get; }`), not accessors (ADR-009) |
 | Parsing | POSIX utility syntax: grouped flags, `--`, `-`; unknown or surplus input is rejected |
 | Testing | `ArrayInput` + `BufferedOutput` apply exactly the rules of `ArgvInput` + `ConsoleOutput` |
-| Errors | Written to stderr; usage errors exit 2, failures exit 1 |
+| Errors | Written to stderr; usage errors exit 2, failures exit 1, or the sysexits(3) code of the failure when you opt in (ADR-017) |
 | Output safety | Untrusted text is escaped (markup, ESC/CR sequences); completion scripts are injection-tested |
 | Telemetry | PSR-3 logs, PSR-14 events, a duration histogram and one span per command, correlated by a W3C trace id |
-| Dependencies | Runtime: `php ^8.4`, `ext-mbstring` and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
+| Dependencies | Runtime: `php ^8.4`, `ext-mbstring`, `kariricode/contract`, `kariricode/exception` and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
 
 Symfony Console 7.4 was the reference this design was checked against
 (signals, formatter, prompts). This README makes no claims about other libraries.
@@ -143,6 +144,42 @@ Commands may not declare these names or shortcuts; a collision is reported
 | 1 | Failure (unknown command, exception in the command) |
 | 2 | Invalid usage (unknown option, missing or surplus argument, invalid value) |
 
+### Exit codes by failure (sysexits, opt-in)
+
+A script that must tell "try again later" from "fix the input" can ask for
+the sysexits(3) code of each failure. The code follows the failure's
+kariricode/contract family, as the protocol-agnostic error model of the
+KaririCode Specification
+([Specification ADR-001](https://github.com/KaririCode-PHP/specification/blob/main/adr/ADR-001-protocol-agnostic-error-model.md))
+maps it for the command line, and Console's ADR-017 decides the details:
+
+```php
+// illustrative — GreetCommand comes from the Usage example above
+use KaririCode\Console\Enum\ExitCodePolicy;
+use KaririCode\Console\Input\ArgvInput;
+use KaririCode\Console\Output\ConsoleOutput;
+use KaririCode\Console\Provider\ConsoleServiceProvider;
+
+exit(ConsoleServiceProvider::buildApplication('My App', '1.0.0', exitCodes: ExitCodePolicy::Sysexits)
+    ->add(new GreetCommand())
+    ->dispatch(new ArgvInput(), new ConsoleOutput()));
+```
+
+| Exit status | Failure |
+|---|---|
+| 64 | Usage error (unknown command or option, missing or surplus argument), or a `Protocol` failure |
+| 65 | `Validation` |
+| 66 | `NotFound` |
+| 70 | `ContainerFailure`, or a Throwable with no family (a defect) |
+| 75 | `Runtime`, `Conflict`, `ResourceExhausted`, `DeadlineExceeded`: try again later |
+| 77 | `Unauthenticated`, `PermissionDenied` |
+| 78 | `Configuration` |
+
+With a container, set `console.sysexits` to `true`. Without the opt-in, the
+statuses stay 0, 1 and 2. The message on stderr is the same under both
+policies, and a command may return any of these codes itself
+(`return ExitCode::TempFail;`).
+
 ## Readonly input DTOs
 
 ```php
@@ -203,7 +240,7 @@ use KaririCode\Console\Core\Application;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Provider\{ConsoleConfigProvider, ConsoleServiceProvider};
 
-$builder->withProvider(new ConsoleConfigProvider());   // key 'console': name, version, scan_paths, debug
+$builder->withProvider(new ConsoleConfigProvider());   // key 'console': name, version, scan_paths, debug, sysexits
 
 $container->register(new ConsoleServiceProvider(
     configurator: new ConfiguratorBridge(static fn (): array => $config->get('console')),
@@ -333,7 +370,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 72 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 73 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -382,6 +419,7 @@ Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 | [ADR-014](docs/adr/ADR-014-contract-exception-families.md) | Exceptions on the contract families |
 | [ADR-015](docs/adr/ADR-015-toolchain-through-kcode.md) | Toolchain through KaririCode Devkit |
 | [ADR-016](docs/adr/ADR-016-contract-di-and-config-providers.md) | Contract DI and configuration providers |
+| [ADR-017](docs/adr/ADR-017-exit-codes-by-failure-family.md) | Exit codes by failure family (sysexits, opt-in) |
 | [CHANGELOG](CHANGELOG.md) | Release history |
 
 ## Security

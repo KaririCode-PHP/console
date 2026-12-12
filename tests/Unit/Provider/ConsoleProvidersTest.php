@@ -6,6 +6,7 @@ namespace KaririCode\Console\Tests\Unit\Provider;
 
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Provider\ConsoleConfigProvider;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
@@ -70,11 +71,11 @@ final class ConsoleProvidersTest extends TestCase
 
         self::assertSame('console', $provider->namespace());
         self::assertSame(
-            ['name' => 'KaririCode Console', 'version' => 'UNKNOWN', 'scan_paths' => [], 'debug' => false],
+            ['name' => 'KaririCode Console', 'version' => 'UNKNOWN', 'scan_paths' => [], 'debug' => false, 'sysexits' => false],
             $provider->defaults(),
         );
         self::assertSame(
-            ['name' => 'string', 'version' => 'string', 'scan_paths' => 'array', 'debug' => 'bool'],
+            ['name' => 'string', 'version' => 'string', 'scan_paths' => 'array', 'debug' => 'bool', 'sysexits' => 'bool'],
             $provider->schema(),
         );
         self::assertSame(array_keys($provider->defaults()), array_keys($provider->schema()));
@@ -87,6 +88,21 @@ final class ConsoleProvidersTest extends TestCase
         $app = (new ConsoleServiceProvider(configurator: $configurator))->build('explicit', '3.0');
 
         self::assertSame(['explicit', '3.0'], [$app->name, $app->version]);
+    }
+
+    /** ADR-017: Sysexits only when asked; an explicit policy wins over configuration. */
+    public function testSysexitsIsOptInThroughConfigurationOrTheFactories(): void
+    {
+        $sysexits = new ConfiguratorBridge(static fn(): array => ['sysexits' => true]);
+        $truthy   = new ConfiguratorBridge(static fn(): array => ['sysexits' => 'yes']);
+
+        self::assertSame(ExitCodePolicy::Sysexits, $sysexits->getExitCodePolicy());
+        self::assertSame(ExitCodePolicy::Conventional, $truthy->getExitCodePolicy(), 'only true opts in');
+        self::assertSame(ExitCodePolicy::Sysexits, (new ConsoleServiceProvider(configurator: $sysexits))->build()->exitCodes);
+        self::assertSame(ExitCodePolicy::Conventional, (new ConsoleServiceProvider(configurator: $sysexits))->build(exitCodes: ExitCodePolicy::Conventional)->exitCodes);
+        self::assertSame(ExitCodePolicy::Conventional, (new ConsoleServiceProvider())->build()->exitCodes);
+        self::assertSame(ExitCodePolicy::Sysexits, ConsoleServiceProvider::buildApplication(exitCodes: ExitCodePolicy::Sysexits)->exitCodes);
+        self::assertSame(['Tool', '2.0'], [ConsoleServiceProvider::buildApplication('Tool', '2.0', ExitCodePolicy::Sysexits)->name, ConsoleServiceProvider::buildApplication('Tool', '2.0')->version]);
     }
 
     public function testEveryBuiltInCommandIsRegistered(): void
@@ -117,6 +133,9 @@ final class ConsoleProvidersTest extends TestCase
         self::assertSame($defaults['version'], $bridge->getApplicationVersion());
         self::assertSame($defaults['scan_paths'], $bridge->getScanPaths());
         self::assertSame($defaults['debug'], $bridge->isDebug());
+        self::assertSame($defaults['sysexits'], $bridge->getExitCodePolicy() === ExitCodePolicy::Sysexits);
+        self::assertSame(ExitCodePolicy::Conventional, $application->exitCodes);
+        self::assertSame(ExitCodePolicy::Conventional, $built->exitCodes);
         self::assertSame([$defaults['name'], $defaults['version']], [$application->name, $application->version]);
         self::assertSame([$defaults['name'], $defaults['version']], [$built->name, $built->version]);
     }

@@ -2,18 +2,19 @@
 
 | Field | Value |
 |---|---|
-| Version | 4.5.0 |
+| Version | 4.7.0 |
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
 | Standard | KaririCode Spec v4.3.3 · ARFA 1.3 |
-| Runtime | PHP ^8.4, `ext-mbstring`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
+| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
 | Error codes | 9000–9099 (ADR-003) |
 
 ---
 
 ## §1 Scope
 
-A dependency-free terminal command framework: command registration and
+A terminal command framework that depends only on PSR interfaces and the
+KaririCode contracts and failure classification: command registration and
 discovery, POSIX-style argument parsing, a middleware pipeline, styled and
 structured output, interactive prompts, signal delivery, shell completion,
 and telemetry hooks. It targets short-lived CLI processes (ARFA Level 1).
@@ -33,7 +34,8 @@ bin/app ──► Application::dispatch(Input tokens, Output)
             MiddlewarePipeline (outermost first, §7)
               Observability → Logging → Events → Signal → Timing → Command::execute()
               ▼
-            CommandResult ──► exit status (0 / 1 / 2)
+            CommandResult ──► exit status (0 / 1 / 2; sysexits(3) under
+                              ExitCodePolicy::Sysexits, §3.4)
 
 Output: stdout for results; Output::$errorOutput (stderr) for diagnostics (§6)
 ```
@@ -73,15 +75,39 @@ letting `dispatch()` silently swallow the command's option.
 never throws. Every failure becomes a `CommandResult` plus a message on
 `$output->errorOutput`:
 
-| Condition | Exit | Code |
-|---|---|---|
-| Unknown option, value given to a flag, missing value, surplus operand, missing required argument, invalid typed value | 2 (`Invalid`) | 9003 / 9004 / 9005 |
-| Unknown command | 1 (`Failure`) | 9001 |
-| Any other `Throwable` from a command or middleware | 1 (`Failure`) | 9002 (original kept as `getPrevious()`) |
+| Condition | Exit (`Conventional`) | Exit (`Sysexits`) | Code |
+|---|---|---|---|
+| Unknown option, value given to a flag, missing value, surplus operand, missing required argument, invalid typed value | 2 (`Invalid`) | 64 (`Usage`) | 9003 / 9004 / 9005 |
+| Unknown command | 1 (`Failure`) | 64 (`Usage`) | 9001 |
+| Any other `Throwable` from a command or middleware | 1 (`Failure`) | by category (§3.4) | 9002 when foreign (original kept as `getPrevious()`) |
 
 Exit status 2 for usage errors follows the GNU/bash convention. Error text
 is always escaped (§6.3); the origin (`Class at file:line`) is added at `-v`
-and the stack trace at `-vvv`.
+and the stack trace at `-vvv`. The text does not depend on the policy.
+
+### §3.4 Exit codes by failure — `ExitCodePolicy` (ADR-017)
+
+`Application::$exitCodes` decides the exit code of a failure. `Conventional`
+is the default. `Sysexits` is opt-in (`exitCodes:` on `Application`,
+`ConsoleServiceProvider::build()` and `buildApplication()`, or
+`console.sysexits = true`) and encodes the category that
+`KaririCode\Exception\Category::of()` gives the Throwable, as the CLI column of
+Specification ADR-001 states:
+
+| Category | Exit |
+|---|---|
+| Validation | 65 `DataError` (`EX_DATAERR`) |
+| Protocol | 64 `Usage` (`EX_USAGE`) |
+| NotFound | 66 `NoInput` (`EX_NOINPUT`) |
+| Unauthenticated, PermissionDenied | 77 `NoPermission` (`EX_NOPERM`) |
+| Conflict, ResourceExhausted, DeadlineExceeded, Runtime | 75 `TempFail` (`EX_TEMPFAIL`) |
+| Configuration | 78 `Config` (`EX_CONFIG`) |
+| ContainerFailure, no family | 70 `Software` (`EX_SOFTWARE`) |
+
+A foreign Throwable is classified itself, not its 9002 wrapper. Console's
+own usage errors exit 64 whatever their family, and `ExitCode::Invalid`
+returned by a command is reported as `Usage`. Any other `ExitCode` a command
+returns, including the sysexits cases, passes unchanged under both policies.
 
 ## §4 Command Contract
 
@@ -270,7 +296,7 @@ fail on a planted violation (21 mutations, 21 caught).
 | Inheritance ≤ 2 levels in the package; classes `final` unless extended in-package | §18 |
 | `Contract\` holds only interfaces; summaries describe roles, not "Represents a" | §17 |
 | Error codes unique and inside 9000–9099 | ADR-003 |
-| Runtime requires only `php`, `ext-*`, PSR contracts and `kariricode/contract`; ARFA and ASVS levels and spec version declared | §28, §31, §4 |
+| Runtime requires only `php`, `ext-*`, PSR contracts, `kariricode/contract` and `kariricode/exception` (ADR-017); ARFA and ASVS levels and spec version declared | §28, §31, §4 |
 | Usage example per class (C4); "Side effects:" on side-effecting types (C3) | §17 |
 | Named arguments at call sites with 3+ arguments or ambiguous booleans (`tools/named-arguments.php`) | §30 |
 | Section markers exactly 72 columns | ecosystem |
@@ -280,15 +306,15 @@ G4 conformance level declared; G5 zero known antipatterns (enforced above).
 
 ## §13 Error Codes (9000–9099)
 
-| Code | Factory | Exception |
-|---|---|---|
-| 9001 | `commandNotFound()` | `CommandNotFoundException` |
-| 9002 | `executionFailed()` | `CommandExecutionException` |
-| 9003 | `invalidArgument()` | `InvalidArgumentException` |
-| 9004 | `invalidOption()` | `InvalidOptionException` |
-| 9005 | `missingRequiredArgument()` | `InvalidArgumentException` |
-| 9006 | `loaderFailure()` | `ConsoleException` |
-| 9007 | `outputWriteFailure()` | `ConsoleException` |
+| Code | Factory | Exception | Family (ADR-014) |
+|---|---|---|---|
+| 9001 | `commandNotFound()` | `CommandNotFoundException` | `NotFound` |
+| 9002 | `executionFailed()` | `CommandExecutionException` | `Runtime` |
+| 9003 | `invalidArgument()` | `InvalidArgumentException` | `Validation` |
+| 9004 | `invalidOption()` | `InvalidOptionException` | `Validation` |
+| 9005 | `missingRequiredArgument()` | `InvalidArgumentException` | `Validation` |
+| 9006 | `loaderFailure()` | `CommandLoaderException` | `Configuration` |
+| 9007 | `outputWriteFailure()` | `OutputWriteException` | `Runtime` |
 
 ## §14 Integration Bridges
 
@@ -333,7 +359,7 @@ stdout/stderr separation.
 
 Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 
-## §16 File Inventory (69 files)
+## §16 File Inventory (73 files)
 
 | Directory | Files |
 |---|---|
@@ -341,16 +367,18 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 | Command | CompletionCommand, HelpCommand, ListCommand |
 | Contract | Command, CommandContext, CommandLoader, CommandMiddleware, Input, InputDefinition, Output, OutputFormatter, Signalable |
 | Core | Application, CommandRegistry, ConcreteCommandContext, ConcreteInputDefinition, MiddlewarePipeline |
-| Enum | DiagnosticFormat, ExitCode, OutputFormat, Severity, Shell, Signal, Verbosity |
-| Exception | CommandExecutionException, CommandNotFoundException, ConsoleException, InvalidArgumentException, InvalidOptionException |
+| Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
+| Event | CommandFailed, CommandFinished, CommandStarted |
+| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleException, InvalidArgumentException, InvalidOptionException, OutputWriteException |
 | Formatter | AnsiFormatter, ProgressBar, TableFormatter |
 | Input | ArgvInput, ArrayInput, InputMapper |
-| Integration | ClassDiscoveryBridge, ConfiguratorBridge, ConsoleServiceProvider (contract `DI\ServiceProvider`), ConsoleConfigProvider (contract `Configuration\ConfigProvider`), EventDispatcherBridge, Instrumentation, LoggingBridge, ObservabilityBridge |
+| Integration | ClassDiscoveryBridge, ConfiguratorBridge, Instrumentation, ObservabilityBridge |
 | Loader | AttributeCommandLoader, ExplicitCommandLoader |
 | Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, TimingMiddleware |
 | Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
 | Prompt | PromptResult, Prompter |
-| ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, OptionDescriptor, SourceLocation |
+| Provider | ConsoleConfigProvider (contract `Configuration\ConfigProvider`), ConsoleServiceProvider (contract `DI\ServiceProvider`) |
+| ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, GlobalOptions, OptionDescriptor, SourceLocation, TraceId |
 
 ## §17 References
 
@@ -358,6 +386,8 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 - IEEE Std 1003.1-2017, XBD §12.2 Utility Syntax Guidelines
 - GNU Coding Standards §4.8 (`--help`, `--version`)
 - GNU C Library manual §24.4.2, Handlers That Terminate the Process
+- sysexits.h(3head), BSD (4.0BSD): exit codes 64–78
+- KaririCode Specification ADR-001, protocol-agnostic error model (decision 5: CLI)
 - OpenTelemetry Semantic Conventions — CLI programs (status: Development)
 - no-color.org; fish shell manual, "Quotes"; GitHub `@actions/toolkit` `core/command.ts`
 - CWE-78 (OS command injection), CWE-150 (escape/control sequence neutralisation)
@@ -370,4 +400,6 @@ Logs go to a PSR-3 logger and lifecycle events (`CommandStarted`,
 creates a `TraceId` (W3C trace-id, `random_bytes()`), exposed as
 `CommandContext::$traceId` and carried by every log record (`trace_id`), event
 and span (E-021, ADR-013). Metrics and spans use `ObservabilityBridge` until
-the ecosystem settles a metrics port.
+the ecosystem settles a metrics port. A span's `process.exit.code` is the
+status the process returns, also when a Throwable crosses the middleware:
+`ObservabilityMiddleware` takes the application's `ExitCodePolicy` (ADR-017).

@@ -7,9 +7,11 @@ namespace KaririCode\Console\Tests\Unit\Middleware;
 use KaririCode\Console\Contract\CommandContext;
 use KaririCode\Console\Core\ConcreteCommandContext;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Event\CommandFailed;
 use KaririCode\Console\Event\CommandFinished;
 use KaririCode\Console\Event\CommandStarted;
+use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Input\ArrayInput;
 use KaririCode\Console\Integration\ObservabilityBridge;
 use KaririCode\Console\Middleware\EventMiddleware;
@@ -20,6 +22,7 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandResult;
 use KaririCode\Console\ValueObject\CommandSpan;
 use KaririCode\Console\ValueObject\TraceId;
+use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -110,6 +113,29 @@ final class TelemetryMiddlewareTest extends TestCase
         }
 
         self::assertSame(\DomainException::class, $sink->spans[1]->attributes['error.type'] ?? null);
+        self::assertSame(1, $sink->spans[1]->attributes['process.exit.code'] ?? null);
+    }
+
+    /** ADR-017: a Throwable records the code Application will exit with. */
+    public function testAThrowableRecordsTheExitCodeOfThePolicy(): void
+    {
+        $notFound = new class ('user 42') extends \RuntimeException implements NotFound {};
+        $usage    = ConsoleException::invalidOption('retries', 'not an integer');
+
+        [$conventional, $conventionalSink] = self::observabilityMiddleware();
+        [$sysexits, $sysexitsSink]         = self::observabilityMiddleware(ExitCodePolicy::Sysexits);
+
+        foreach ([$notFound, $usage] as $error) {
+            foreach ([$conventional, $sysexits] as $middleware) {
+                try {
+                    $middleware->handle(self::context(), static fn(): CommandResult => throw $error);
+                } catch (\Throwable) {
+                }
+            }
+        }
+
+        self::assertSame([1, 2], array_map(static fn(CommandSpan $span): mixed => $span->attributes['process.exit.code'] ?? null, $conventionalSink->spans));
+        self::assertSame([66, 64], array_map(static fn(CommandSpan $span): mixed => $span->attributes['process.exit.code'] ?? null, $sysexitsSink->spans));
     }
 
     public function testSpanRejectsMalformedIdsAndNegativeDuration(): void
@@ -138,7 +164,7 @@ final class TelemetryMiddlewareTest extends TestCase
     }
 
     /** @return array{ObservabilityMiddleware, object{samples: list<array{string, float, array<string, int|string>}>, spans: list<CommandSpan>}} */
-    private static function observabilityMiddleware(): array
+    private static function observabilityMiddleware(ExitCodePolicy $exitCodes = ExitCodePolicy::Conventional): array
     {
         $sink = new class {
             /** @var list<array{string, float, array<string, int|string>}> */
@@ -157,6 +183,6 @@ final class TelemetryMiddlewareTest extends TestCase
             },
         );
 
-        return [new ObservabilityMiddleware($bridge), $sink];
+        return [new ObservabilityMiddleware($bridge, $exitCodes), $sink];
     }
 }
