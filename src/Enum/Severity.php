@@ -15,6 +15,8 @@ namespace KaririCode\Console\Enum;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.2.0
+ *
+ * @api
  */
 enum Severity
 {

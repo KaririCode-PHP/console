@@ -15,5 +15,7 @@ use KaririCode\Contract\Exception\Validation;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class InvalidArgumentException extends ConsoleException implements Validation {}

@@ -22,6 +22,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class ConcreteInputDefinition implements InputDefinition
 {

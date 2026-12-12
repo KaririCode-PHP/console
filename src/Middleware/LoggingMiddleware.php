@@ -27,6 +27,8 @@ use Psr\Log\LogLevel;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.1.0
+ *
+ * @api
  */
 final readonly class LoggingMiddleware implements CommandMiddleware
 {

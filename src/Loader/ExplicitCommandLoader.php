@@ -19,6 +19,8 @@ use KaririCode\Console\Contract\CommandLoader;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class ExplicitCommandLoader implements CommandLoader
 {

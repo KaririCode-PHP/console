@@ -24,6 +24,8 @@ use KaririCode\Console\Formatter\AnsiFormatter;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class StreamOutput implements Output
 {

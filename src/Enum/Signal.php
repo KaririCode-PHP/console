@@ -18,6 +18,8 @@ namespace KaririCode\Console\Enum;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.1.0
+ *
+ * @api
  */
 enum Signal
 {

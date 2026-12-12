@@ -31,6 +31,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 #[AsCommand('list', description: 'List all available commands', aliases: ['commands'])]
 final class ListCommand implements Command

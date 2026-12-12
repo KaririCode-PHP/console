@@ -25,6 +25,8 @@ use KaririCode\Console\Enum\Signal;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.1.0
+ *
+ * @api
  */
 interface Signalable
 {

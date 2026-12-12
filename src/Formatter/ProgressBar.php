@@ -31,6 +31,8 @@ use KaririCode\Console\Contract\Output;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.0.0
+ *
+ * @api
  */
 final class ProgressBar
 {

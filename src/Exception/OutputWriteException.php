@@ -17,5 +17,7 @@ use KaririCode\Contract\Exception\Runtime;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.6.0
+ *
+ * @api
  */
 final class OutputWriteException extends ConsoleException implements Runtime {}

@@ -17,5 +17,7 @@ use KaririCode\Contract\Exception\Configuration;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.6.0
+ *
+ * @api
  */
 final class CommandLoaderException extends ConsoleException implements Configuration {}

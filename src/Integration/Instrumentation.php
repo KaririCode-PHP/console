@@ -23,6 +23,8 @@ use Psr\Log\LoggerInterface;
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
  * @since   4.3.0
+ *
+ * @api
  */
 final readonly class Instrumentation
 {
