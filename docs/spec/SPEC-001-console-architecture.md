@@ -86,6 +86,11 @@ and the stack trace at `-vvv`.
 ## §4 Command Contract
 
 ```php
+use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Contract\Input;
+use KaririCode\Console\Contract\InputDefinition;
+use KaririCode\Console\Contract\Output;
+
 interface Command
 {
     public string $name { get; }

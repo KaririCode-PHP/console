@@ -96,6 +96,7 @@ final class GreetCommand implements Command
 ```
 
 ```php
+// illustrative — a fragment of a larger file
 #!/usr/bin/env php
 <?php // bin/app
 
@@ -143,6 +144,7 @@ Commands may not declare these names or shortcuts; a collision is reported
 ## Readonly input DTOs
 
 ```php
+// illustrative — $definition comes from your application or an earlier example
 use KaririCode\Console\Attribute\{Argument, MapInput, Option};
 use KaririCode\Console\Input\InputMapper;
 
@@ -170,6 +172,7 @@ never a silent default.
 ## Middleware
 
 ```php
+// illustrative — $app comes from your application or an earlier example
 use KaririCode\Console\Contract\{CommandContext, CommandMiddleware};
 use KaririCode\Console\ValueObject\CommandResult;
 
@@ -193,6 +196,7 @@ Console registers itself like any other KaririCode component, through the
 providers of kariricode/contract (ADR-016):
 
 ```php
+// illustrative — $builder comes from your application or an earlier example
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Provider\{ConsoleConfigProvider, ConsoleServiceProvider};
@@ -212,6 +216,7 @@ directories are scanned when the container first builds the application.
 ## Telemetry
 
 ```php
+// illustrative — $psrLogger comes from your application or an earlier example
 use KaririCode\Console\Integration\{Instrumentation, ObservabilityBridge};
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 
@@ -232,8 +237,10 @@ command arguments are never collected (PII). See ADR-010 and ADR-013.
 ## Signals
 
 ```php
+// illustrative — a fragment that needs the surrounding application
 use KaririCode\Console\Contract\Signalable;
 use KaririCode\Console\Enum\Signal;
+use KaririCode\Console\Contract\Command;
 
 final class WorkerCommand implements Command, Signalable
 {
@@ -256,6 +263,7 @@ handler runs, or with the default disposition the process ends by the signal.
 ## Prompts
 
 ```php
+// illustrative — $input comes from your application or an earlier example
 use KaririCode\Console\Prompt\Prompter;
 
 $prompt = new Prompter($input, $output);
@@ -294,6 +302,10 @@ to prove nothing embedded executes.
 ## Testing commands
 
 ```php
+// illustrative — $app comes from your application or an earlier example
+use KaririCode\Console\Input\ArrayInput;
+use KaririCode\Console\Output\BufferedOutput;
+
 $output = new BufferedOutput();
 $result = $app->run('greet', new ArrayInput(['name' => 'Walmir'], ['shout' => true]), $output);
 
