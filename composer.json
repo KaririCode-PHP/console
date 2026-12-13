@@ -44,6 +44,7 @@
         "cs-check": "kcode cs:fix --check",
         "cs-fix": "kcode cs:fix",
         "complexity": "kcode complexity src tools/complexity-baseline.json",
+        "perf-audit": "kcode perf:audit",
         "test": "kcode test",
         "test-conformance": "kcode test --testsuite Conformance",
         "infection": "kcode run infection --threads=max --only-covering-test-cases --no-progress",

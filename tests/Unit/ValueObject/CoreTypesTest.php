@@ -69,7 +69,12 @@ final class CoreTypesTest extends TestCase
         $result = (new TimingMiddleware())->handle(
             $context,
             static function (CommandContext $c): CommandResult {
-                usleep(2_000);
+                // Waits on the clock the middleware reads: usleep() can return early on
+                // Windows, where its timer is coarser than the 2 ms asked for.
+                $until = hrtime(as_number: true) + 2_000_000;
+                while (hrtime(as_number: true) < $until) {
+                    continue;
+                }
 
                 return CommandResult::invalid($c->commandName, 'bad', 999.0);
             },
@@ -77,7 +82,7 @@ final class CoreTypesTest extends TestCase
 
         self::assertSame(ExitCode::Invalid, $result->exitCode);
         self::assertSame('bad', $result->errorMessage);
-        self::assertGreaterThanOrEqual(1.5, $result->durationMs);
+        self::assertGreaterThanOrEqual(2.0, $result->durationMs);
         self::assertLessThan(999.0, $result->durationMs);
     }
 
