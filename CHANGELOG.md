@@ -2,7 +2,7 @@
 
 All notable changes to KaririCode\Console are documented here.
 
-## [Unreleased]
+## [4.8.0] - 2026-12-13
 
 The command line becomes a protocol of kariricode/router, the last of the
 request/response protocols ARFA 1.3 §6.2 asks for at the Core level.
@@ -17,6 +17,8 @@ request/response protocols ARFA 1.3 §6.2 asks for at the Core level.
 
 ### Changed
 - Requires kariricode/router `^4.2`.
+- QD-V460-COMPLIANCE measured again, on the CI run of pull request #9; no
+  mutant escapes in the new code.
 
 ## [4.7.0] - 2026-12-12
 
