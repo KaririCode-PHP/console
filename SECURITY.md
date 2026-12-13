@@ -13,8 +13,10 @@ a patch release.
 
 ## Dependency remediation (OWASP ASVS 5.0 V15.1.1)
 
-- **Runtime:** two PSR interface packages (`psr/log`, `psr/event-dispatcher`)
-  besides PHP and `ext-mbstring`; enforced by the conformance suite.
+- **Runtime:** kariricode/contract, kariricode/exception, kariricode/router
+  (the console normalizer, ADR-018) and two PSR interface packages
+  (`psr/log`, `psr/event-dispatcher`) besides PHP and `ext-mbstring`;
+  enforced by the conformance suite.
 - **Development tooling** (PHPUnit, PHPStan, Psalm, Infection, php-cs-fixer) is
   never shipped. `composer security` runs `composer audit`; a release is
   blocked while any advisory is reported, so affected tooling is remediated

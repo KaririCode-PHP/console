@@ -24,6 +24,7 @@ use RuntimeException;
  *   9005  Missing required argument   InvalidArgumentException    Validation
  *   9006  Loader failure              CommandLoaderException      Configuration
  *   9007  Output write failure        OutputWriteException        Runtime
+ *   9008  Unsupported request         UnsupportedRequestException Validation
  *
  * The class is abstract: every failure is a final subclass that implements
  * exactly one family, so an edge maps it without knowing this package.
@@ -94,6 +95,15 @@ abstract class ConsoleException extends RuntimeException implements ExceptionInt
         return new OutputWriteException(
             "Output stream write failed: {$reason}",
             9007,
+        );
+    }
+
+    /** ConsoleNormalizer was handed something that is not a CommandContext (ADR-018). */
+    public static function unsupportedRequest(string $type): self
+    {
+        return new UnsupportedRequestException(
+            "ConsoleNormalizer normalizes CommandContext objects only, not {$type}.",
+            9008,
         );
     }
 }
