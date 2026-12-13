@@ -6,7 +6,7 @@
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
 | Standard | KaririCode Spec v4.3.3 · ARFA 1.3 |
-| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
+| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^4.2 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
 | Error codes | 9000–9099 (ADR-003) |
 
 ---
@@ -296,7 +296,7 @@ fail on a planted violation (21 mutations, 21 caught).
 | Inheritance ≤ 2 levels in the package; classes `final` unless extended in-package | §18 |
 | `Contract\` holds only interfaces; summaries describe roles, not "Represents a" | §17 |
 | Error codes unique and inside 9000–9099 | ADR-003 |
-| Runtime requires only `php`, `ext-*`, PSR contracts, `kariricode/contract` and `kariricode/exception` (ADR-017); ARFA and ASVS levels and spec version declared | §28, §31, §4 |
+| Runtime requires only `php`, `ext-*`, PSR contracts, `kariricode/contract`, `kariricode/exception` (ADR-017) and `kariricode/router` (ADR-018); ARFA and ASVS levels and spec version declared | §28, §31, §4 |
 | Usage example per class (C4); "Side effects:" on side-effecting types (C3) | §17 |
 | Named arguments at call sites with 3+ arguments or ambiguous booleans (`tools/named-arguments.php`) | §30 |
 | Section markers exactly 72 columns | ecosystem |
@@ -315,6 +315,7 @@ G4 conformance level declared; G5 zero known antipatterns (enforced above).
 | 9005 | `missingRequiredArgument()` | `InvalidArgumentException` | `Validation` |
 | 9006 | `loaderFailure()` | `CommandLoaderException` | `Configuration` |
 | 9007 | `outputWriteFailure()` | `OutputWriteException` | `Runtime` |
+| 9008 | `unsupportedRequest()` | `UnsupportedRequestException` | `Validation` |
 
 ## §14 Integration Bridges
 
@@ -330,6 +331,11 @@ construction.
 | `EventDispatcherBridge` | `(event, payload)`; wired by `EventMiddleware` |
 | `ObservabilityBridge` | histogram `(name, seconds, attributes)` and span export `(CommandSpan)` |
 | `Instrumentation` | Parameter object grouping the three telemetry bridges |
+
+`ConsoleNormalizer` is not a bridge: it implements kariricode/router's
+`RequestNormalizer`, the protocol abstraction of ARFA 1.3 §7, and turns a
+`CommandContext` into `RUN /<command name>` (ADR-018). Console requires
+kariricode/router for it.
 
 ## §15 Verification (4.5.0) — Spec v4.3.3 §29 Quality Gate
 

@@ -23,6 +23,7 @@ KaririCode contracts and failure classification.
 - [Readonly input DTOs](#readonly-input-dtos)
 - [Middleware](#middleware)
 - [Container and configuration](#container-and-configuration)
+- [Routing a command](#routing-a-command)
 - [Telemetry](#telemetry)
 - [Signals](#signals)
 - [Prompts](#prompts)
@@ -50,7 +51,7 @@ KaririCode contracts and failure classification.
 | Errors | Written to stderr; usage errors exit 2, failures exit 1, or the sysexits(3) code of the failure when you opt in (ADR-017) |
 | Output safety | Untrusted text is escaped (markup, ESC/CR sequences); completion scripts are injection-tested |
 | Telemetry | PSR-3 logs, PSR-14 events, a duration histogram and one span per command, correlated by a W3C trace id |
-| Dependencies | Runtime: `php ^8.4`, `ext-mbstring`, `kariricode/contract`, `kariricode/exception` and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
+| Dependencies | Runtime: `php ^8.4`, `ext-mbstring`, `kariricode/contract`, `kariricode/exception`, `kariricode/router` (the console normalizer, ADR-018) and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
 
 Symfony Console 7.4 was the reference this design was checked against
 (signals, formatter, prompts). This README makes no claims about other libraries.
@@ -252,6 +253,27 @@ $app = $container->get(Application::class);            // built once, on first u
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
 
+## Routing a command
+
+`ConsoleNormalizer` gives a command run the protocol-neutral shape of
+kariricode/router, so the console is one more protocol of ARFA 1.3 §7 next
+to HTTP, gRPC, GraphQL, WebSocket and SSE: the method is `RUN` and the path
+is the command name ([ADR-018](docs/adr/ADR-018-the-console-normalizer.md)).
+
+```php
+// illustrative — $context is the CommandContext a middleware receives
+use KaririCode\Console\Integration\ConsoleNormalizer;
+
+$normalized = (new ConsoleNormalizer())->normalize($context);
+
+// $normalized->method === 'RUN', $normalized->uri === '/cache:clear',
+// $normalized->original === $context
+```
+
+A route for `[ConsoleNormalizer::METHOD]` and `/cache:clear` then reaches
+the same handler from the command line as from any other protocol. Another
+object than a `CommandContext` fails with 9008.
+
 ## Telemetry
 
 ```php
@@ -420,6 +442,7 @@ Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 | [ADR-015](docs/adr/ADR-015-toolchain-through-kcode.md) | Toolchain through KaririCode Devkit |
 | [ADR-016](docs/adr/ADR-016-contract-di-and-config-providers.md) | Contract DI and configuration providers |
 | [ADR-017](docs/adr/ADR-017-exit-codes-by-failure-family.md) | Exit codes by failure family (sysexits, opt-in) |
+| [ADR-018](docs/adr/ADR-018-the-console-normalizer.md) | The console normalizer, and kariricode/router as a dependency |
 | [CHANGELOG](CHANGELOG.md) | Release history |
 
 ## Security

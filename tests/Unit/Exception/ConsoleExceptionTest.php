@@ -11,6 +11,7 @@ use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Exception\InvalidArgumentException;
 use KaririCode\Console\Exception\InvalidOptionException;
 use KaririCode\Console\Exception\OutputWriteException;
+use KaririCode\Console\Exception\UnsupportedRequestException;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use KaririCode\Contract\Exception\NotFound;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ConsoleException::class)]
 #[CoversClass(CommandLoaderException::class)]
 #[CoversClass(OutputWriteException::class)]
+#[CoversClass(UnsupportedRequestException::class)]
 final class ConsoleExceptionTest extends TestCase
 {
     public function testCommandNotFoundHasCorrectCodeAndSubtype(): void
@@ -90,6 +92,7 @@ final class ConsoleExceptionTest extends TestCase
         yield '9005' => [ConsoleException::missingRequiredArgument('x'), InvalidArgumentException::class, Validation::class];
         yield '9006' => [ConsoleException::loaderFailure('x', 'y'), CommandLoaderException::class, Configuration::class];
         yield '9007' => [ConsoleException::outputWriteFailure('x'), OutputWriteException::class, Runtime::class];
+        yield '9008' => [ConsoleException::unsupportedRequest('x'), UnsupportedRequestException::class, Validation::class];
     }
 
     /**

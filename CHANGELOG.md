@@ -2,6 +2,24 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [4.8.0] - 2026-12-13
+
+The command line becomes a protocol of kariricode/router, the last of the
+request/response protocols ARFA 1.3 §6.2 asks for at the Core level.
+
+### Added
+- `Integration\ConsoleNormalizer`, the router's `RequestNormalizer` for a
+  `CommandContext`: `RUN` and `/<command name>`, the context as the original
+  request; `ConsoleNormalizer::METHOD` (ADR-018).
+- 9008, `UnsupportedRequestException` (`Validation`), for an object that is
+  not a `CommandContext`.
+- ADR-018; the README's *Routing a command*; SPEC-001 §13 and §14.
+
+### Changed
+- Requires kariricode/router `^4.2`.
+- QD-V460-COMPLIANCE measured again, on the CI run of pull request #9; no
+  mutant escapes in the new code.
+
 ## [4.7.0] - 2026-12-12
 
 Exit codes by failure family, the command-line encoding of the
