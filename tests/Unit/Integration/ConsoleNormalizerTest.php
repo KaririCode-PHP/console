@@ -6,9 +6,9 @@ namespace KaririCode\Console\Tests\Unit\Integration;
 
 use KaririCode\Console\Core\ConcreteCommandContext;
 use KaririCode\Console\Exception\UnsupportedRequestException;
-use KaririCode\Console\Input\ArrayInput;
+use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Integration\ConsoleNormalizer;
-use KaririCode\Console\Output\NullOutput;
+use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\TraceId;
 use KaririCode\Router\Contract\RequestNormalizer;

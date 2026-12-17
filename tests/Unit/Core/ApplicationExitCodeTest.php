@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core;
 
-use KaririCode\Console\Command\HelpCommand;
+use KaririCode\Console\Core\Command\HelpCommand;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Exception\CommandExecutionException;
-use KaririCode\Console\Input\ArgvInput;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;

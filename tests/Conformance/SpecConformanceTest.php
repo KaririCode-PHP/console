@@ -334,11 +334,11 @@ final class SpecConformanceTest extends TestCase
     public function testSideEffectsAreDocumented(): void
     {
         $sideEffecting = [
-            'Core\\Application', 'Core\\CommandRegistry', 'Command\\HelpCommand', 'Command\\ListCommand',
-            'Command\\CompletionCommand', 'Formatter\\ProgressBar', 'Formatter\\TableFormatter',
-            'Output\\StreamOutput', 'Output\\ConsoleOutput', 'Output\\DiagnosticOutput', 'Prompt\\Prompter',
-            'Middleware\\SignalMiddleware', 'Middleware\\LoggingMiddleware', 'Middleware\\EventMiddleware',
-            'Middleware\\ObservabilityMiddleware', 'Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
+            'Core\\Application', 'Core\\CommandRegistry', 'Core\\Command\\HelpCommand', 'Core\\Command\\ListCommand',
+            'Core\\Command\\CompletionCommand', 'Core\\Formatter\\ProgressBar', 'Core\\Formatter\\TableFormatter',
+            'Core\\Output\\StreamOutput', 'Core\\Output\\ConsoleOutput', 'Core\\Output\\DiagnosticOutput', 'Core\\Prompt\\Prompter',
+            'Core\\Middleware\\SignalMiddleware', 'Core\\Middleware\\LoggingMiddleware', 'Core\\Middleware\\EventMiddleware',
+            'Core\\Middleware\\ObservabilityMiddleware', 'Core\\Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
             'Integration\\ConfiguratorBridge', 'Integration\\ObservabilityBridge',
         ];
 
@@ -420,7 +420,7 @@ final class SpecConformanceTest extends TestCase
      */
     public function testNoDynamicCodeExecutionOrUnexpectedShellCalls(): void
     {
-        $allowed    = ['Prompt/Prompter.php' => ['shell_exec']];
+        $allowed    = ['Core/Prompt/Prompter.php' => ['shell_exec']];
         $violations = [];
 
         foreach (self::sources() as $path => $code) {

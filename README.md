@@ -71,8 +71,8 @@ composer require kariricode/console
 
 ```php
 use KaririCode\Console\Contract\{Command, Input, InputDefinition, Output};
+use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Enum\ExitCode;
-use KaririCode\Console\Formatter\AnsiFormatter;
 use KaririCode\Console\ValueObject\{ArgumentDescriptor, OptionDescriptor};
 
 final class GreetCommand implements Command
@@ -104,9 +104,9 @@ final class GreetCommand implements Command
 #!/usr/bin/env php
 <?php // bin/app
 
-use KaririCode\Console\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
-use KaririCode\Console\Output\ConsoleOutput;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -156,9 +156,9 @@ maps it for the command line, and Console's ADR-017 decides the details:
 
 ```php
 // illustrative — GreetCommand comes from the Usage example above
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Enum\ExitCodePolicy;
-use KaririCode\Console\Input\ArgvInput;
-use KaririCode\Console\Output\ConsoleOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 
 exit(ConsoleServiceProvider::buildApplication('My App', '1.0.0', exitCodes: ExitCodePolicy::Sysexits)
@@ -186,7 +186,7 @@ policies, and a command may return any of these codes itself
 ```php
 // illustrative — $definition comes from your application or an earlier example
 use KaririCode\Console\Attribute\{Argument, MapInput, Option};
-use KaririCode\Console\Input\InputMapper;
+use KaririCode\Console\Core\Input\InputMapper;
 
 #[MapInput]
 final readonly class DeployInput
@@ -299,9 +299,9 @@ command arguments are never collected (PII). See ADR-010 and ADR-013.
 
 ```php
 // illustrative — a fragment that needs the surrounding application
+use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Signalable;
 use KaririCode\Console\Enum\Signal;
-use KaririCode\Console\Contract\Command;
 
 final class WorkerCommand implements Command, Signalable
 {
@@ -325,7 +325,7 @@ handler runs, or with the default disposition the process ends by the signal.
 
 ```php
 // illustrative — $input comes from your application or an earlier example
-use KaririCode\Console\Prompt\Prompter;
+use KaririCode\Console\Core\Prompt\Prompter;
 
 $prompt = new Prompter($input, $output);
 
@@ -364,8 +364,8 @@ to prove nothing embedded executes.
 
 ```php
 // illustrative — $app comes from your application or an earlier example
-use KaririCode\Console\Input\ArrayInput;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 
 $output = new BufferedOutput();
 $result = $app->run('greet', new ArrayInput(['name' => 'Walmir'], ['shout' => true]), $output);
@@ -402,7 +402,7 @@ testing, which needs PCOV or Xdebug). The tools come from
 `devkit.php`, and run this repository's configs (ADR-015):
 
 ```bash
-wget https://github.com/KaririCode-PHP/devkit/releases/download/v1.3.1/kcode.phar
+wget https://github.com/KaririCode-PHP/devkit/releases/download/v1.8.0/kcode.phar
 chmod +x kcode.phar && sudo mv kcode.phar /usr/local/bin/kcode   # once
 composer install && kcode init                                   # runtime, then the toolchain
 composer check && composer infection

@@ -2,6 +2,38 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [5.0.0] - 2026-12-17
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Console\Command\` | `KaririCode\Console\Core\Command\` |
+  | `KaririCode\Console\Formatter\` | `KaririCode\Console\Core\Formatter\` |
+  | `KaririCode\Console\Input\` | `KaririCode\Console\Core\Input\` |
+  | `KaririCode\Console\Loader\` | `KaririCode\Console\Core\Loader\` |
+  | `KaririCode\Console\Middleware\` | `KaririCode\Console\Core\Middleware\` |
+  | `KaririCode\Console\Output\` | `KaririCode\Console\Core\Output\` |
+  | `KaririCode\Console\Prompt\` | `KaririCode\Console\Core\Prompt\` |
+
+- The tests mirror the new folders.
+- Requires kariricode/router ^5.0, which moved its folders the same way.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.8.0] - 2026-12-13
 
 The command line becomes a protocol of kariricode/router, the last of the

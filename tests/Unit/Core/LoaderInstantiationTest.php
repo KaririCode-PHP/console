@@ -6,11 +6,11 @@ namespace KaririCode\Console\Tests\Unit\Core;
 
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
-use KaririCode\Console\Input\ArgvInput;
-use KaririCode\Console\Input\ArrayInput;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
-use KaririCode\Console\Loader\ExplicitCommandLoader;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Loader\ExplicitCommandLoader;
+use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\Loader\ClassConstantInAttributeCommand;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
