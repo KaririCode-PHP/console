@@ -6,7 +6,7 @@ namespace KaririCode\Console\Tests\Fixture;
 
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Enum\Verbosity;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 
 /**
  * Output with separate stdout/stderr buffers, like ConsoleOutput.

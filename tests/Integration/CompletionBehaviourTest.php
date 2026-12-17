@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Integration;
 
-use KaririCode\Console\Command\CompletionCommand;
+use KaririCode\Console\Core\Command\CompletionCommand;
 use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;

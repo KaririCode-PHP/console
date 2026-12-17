@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Provider;
 
-use KaririCode\Console\Command\CompletionCommand;
-use KaririCode\Console\Command\HelpCommand;
-use KaririCode\Console\Command\ListCommand;
+use KaririCode\Console\Core\Command\CompletionCommand;
+use KaririCode\Console\Core\Command\HelpCommand;
+use KaririCode\Console\Core\Command\ListCommand;
 use KaririCode\Console\Contract\CommandLoader;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
 use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Integration\Instrumentation;
-use KaririCode\Console\Loader\AttributeCommandLoader;
-use KaririCode\Console\Middleware\EventMiddleware;
-use KaririCode\Console\Middleware\LoggingMiddleware;
-use KaririCode\Console\Middleware\ObservabilityMiddleware;
-use KaririCode\Console\Middleware\SignalMiddleware;
-use KaririCode\Console\Middleware\TimingMiddleware;
+use KaririCode\Console\Core\Loader\AttributeCommandLoader;
+use KaririCode\Console\Core\Middleware\EventMiddleware;
+use KaririCode\Console\Core\Middleware\LoggingMiddleware;
+use KaririCode\Console\Core\Middleware\ObservabilityMiddleware;
+use KaririCode\Console\Core\Middleware\SignalMiddleware;
+use KaririCode\Console\Core\Middleware\TimingMiddleware;
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 

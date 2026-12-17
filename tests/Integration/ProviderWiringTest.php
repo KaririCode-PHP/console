@@ -6,11 +6,11 @@ namespace KaririCode\Console\Tests\Integration;
 
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Event\CommandStarted;
-use KaririCode\Console\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Integration\Instrumentation;
 use KaririCode\Console\Integration\ObservabilityBridge;
-use KaririCode\Console\Output\BufferedOutput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\Tests\Fixture\RecordingDispatcher;
 use KaririCode\Console\Tests\Fixture\RecordingLogger;

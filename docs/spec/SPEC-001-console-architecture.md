@@ -6,7 +6,7 @@
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
 | Standard | KaririCode Spec v4.3.3 · ARFA 1.3 |
-| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^4.2 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
+| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^5.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
 | Error codes | 9000–9099 (ADR-003) |
 
 ---
@@ -112,10 +112,10 @@ returns, including the sysexits cases, passes unchanged under both policies.
 ## §4 Command Contract
 
 ```php
-use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
+use KaririCode\Console\Enum\ExitCode;
 
 interface Command
 {
@@ -370,19 +370,19 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 | Directory | Files |
 |---|---|
 | Attribute | Argument, AsCommand, MapInput, Option |
-| Command | CompletionCommand, HelpCommand, ListCommand |
 | Contract | Command, CommandContext, CommandLoader, CommandMiddleware, Input, InputDefinition, Output, OutputFormatter, Signalable |
 | Core | Application, CommandRegistry, ConcreteCommandContext, ConcreteInputDefinition, MiddlewarePipeline |
+| Core\Command | CompletionCommand, HelpCommand, ListCommand |
+| Core\Formatter | AnsiFormatter, ProgressBar, TableFormatter |
+| Core\Input | ArgvInput, ArrayInput, InputMapper |
+| Core\Loader | AttributeCommandLoader, ExplicitCommandLoader |
+| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, TimingMiddleware |
+| Core\Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
+| Core\Prompt | PromptResult, Prompter |
 | Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
 | Event | CommandFailed, CommandFinished, CommandStarted |
 | Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleException, InvalidArgumentException, InvalidOptionException, OutputWriteException |
-| Formatter | AnsiFormatter, ProgressBar, TableFormatter |
-| Input | ArgvInput, ArrayInput, InputMapper |
 | Integration | ClassDiscoveryBridge, ConfiguratorBridge, Instrumentation, ObservabilityBridge |
-| Loader | AttributeCommandLoader, ExplicitCommandLoader |
-| Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, TimingMiddleware |
-| Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
-| Prompt | PromptResult, Prompter |
 | Provider | ConsoleConfigProvider (contract `Configuration\ConfigProvider`), ConsoleServiceProvider (contract `DI\ServiceProvider`) |
 | ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, GlobalOptions, OptionDescriptor, SourceLocation, TraceId |
 

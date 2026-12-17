@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Integration;
 
-use KaririCode\Console\Prompt\Prompter;
+use KaririCode\Console\Core\Prompt\Prompter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;

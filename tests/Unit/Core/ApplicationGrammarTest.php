@@ -10,7 +10,7 @@ use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\Verbosity;
-use KaririCode\Console\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\SplitOutput;

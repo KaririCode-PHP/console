@@ -25,7 +25,7 @@
         <!-- Prompter::readHidden() toggles echo with stty; its only dynamic argument is escapeshellarg()'d. -->
         <ForbiddenCode>
             <errorLevel type="suppress">
-                <file name="src/Prompt/Prompter.php"/>
+                <file name="src/Core/Prompt/Prompter.php"/>
             </errorLevel>
         </ForbiddenCode>
     </issueHandlers>
