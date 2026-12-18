@@ -2,6 +2,16 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [6.1.0] - 2026-12-18
+
+### Added
+
+- `ConsoleServiceProvider` is declared under `extra.kariricode.providers` of composer.json,
+  so kariricode/framework 6.1 boots it when the package is installed
+  (the framework's record of its ecosystem integration); an application that builds it with its own
+  configuration passes that instance, which takes the place of the
+  declared class.
+
 ## [6.0.1] — 2026-12-18
 
 ### Changed

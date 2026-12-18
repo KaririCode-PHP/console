@@ -256,6 +256,13 @@ $app = $container->get(Application::class);            // built once, on first u
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
 
+kariricode/framework 6.1 boots `ConsoleServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Routing a command
 
 `ConsoleNormalizer` gives a command run the protocol-neutral shape of
