@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 4.7.0 |
+| Version | 6.0.0 |
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
-| Standard | KaririCode Spec v4.3.3 · ARFA 1.3 |
+| Standard | KaririCode Specification 4.8.1 · ARFA 1.3 |
 | Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^5.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
-| Error codes | 9000–9099 (ADR-003) |
+| Error codes | 9000–9099, prefix CN: one final class per code (ADR-003, ADR-019) |
 
 ---
 
@@ -66,7 +66,8 @@ was briefly in 4.2.1–4.2.2 and hijacked commands' own `--debug` options).
 
 Commands may not declare the long options `help`, `quiet`, `verbose`,
 `version`, `no-interaction` or the shortcuts `h`, `q`, `v`, `V`, `n`. A
-collision is reported when the command is run (9004, exit 2) rather than
+collision is reported when the command is run (`InvalidOptionDefinitionException`,
+CN_9021, a `Configuration` failure: exit 1, or 78 under sysexits) rather than
 letting `dispatch()` silently swallow the command's option.
 
 ### §3.3 `Application::run(string, Input, Output): CommandResult`
@@ -77,13 +78,21 @@ never throws. Every failure becomes a `CommandResult` plus a message on
 
 | Condition | Exit (`Conventional`) | Exit (`Sysexits`) | Code |
 |---|---|---|---|
-| Unknown option, value given to a flag, missing value, surplus operand, missing required argument, invalid typed value | 2 (`Invalid`) | 64 (`Usage`) | 9003 / 9004 / 9005 |
-| Unknown command | 1 (`Failure`) | 64 (`Usage`) | 9001 |
-| Any other `Throwable` from a command or middleware | 1 (`Failure`) | by category (§3.4) | 9002 when foreign (original kept as `getPrevious()`) |
+| Unknown option or shortcut, value given to a flag, missing value, surplus operand, unknown or missing argument, invalid typed value | 2 (`Invalid`) | 64 (`Usage`) | CN_9003, 9004, 9005, 9009, 9010, 9011 |
+| Unknown command | 1 (`Failure`) | 64 (`Usage`) | CN_9001 |
+| A definition or a registration the command got wrong | 1 (`Failure`) | 78 (`Config`) | CN_9020, 9021, 9022 |
+| Any other `Throwable` from a command or middleware | 1 (`Failure`) | by category (§3.4) | CN_9002 when foreign (original kept as `getPrevious()`) |
 
-Exit status 2 for usage errors follows the GNU/bash convention. Error text
-is always escaped (§6.3); the origin (`Class at file:line`) is added at `-v`
-and the stack trace at `-vvv`. The text does not depend on the policy.
+Exit status 2 for usage errors follows the GNU/bash convention. The error
+output shows the failure's line: its message, after the word of the command
+line it is about when the command does not define that word (an unknown
+command, option or argument, a surplus operand), as a JSON string
+(`"--lod": [CN_9011] The command defines no option of that name.`). The
+message never repeats that word, since messages also reach logs (E-047,
+ADR-019). For a foreign Throwable the next line gives its class and message.
+Error text is always escaped (§6.3); the origin (`Class at file:line`) is
+added at `-v` and the stack trace at `-vvv`. The text does not depend on the
+policy.
 
 ### §3.4 Exit codes by failure — `ExitCodePolicy` (ADR-017)
 
@@ -104,7 +113,7 @@ Specification ADR-001 states:
 | Configuration | 78 `Config` (`EX_CONFIG`) |
 | ContainerFailure, no family | 70 `Software` (`EX_SOFTWARE`) |
 
-A foreign Throwable is classified itself, not its 9002 wrapper. Console's
+A foreign Throwable is classified itself, not its CN_9002 wrapper. Console's
 own usage errors exit 64 whatever their family, and `ExitCode::Invalid`
 returned by a command is reported as `Usage`. Any other `ExitCode` a command
 returns, including the sysexits cases, passes unchanged under both policies.
@@ -154,7 +163,7 @@ missing values and surplus operands are rejected, never ignored.
 
 ### §5.2 `ArrayInput`
 
-Enforces exactly the rules above (unknown names 9003/9004, required 9005,
+Enforces exactly the rules above (unknown names CN_9010/9011, required 9005,
 defaults, array normalisation, strict flag booleans), so a command tested
 with `ArrayInput` behaves as it will from a shell. Like `ArgvInput`, values
 exist only after `parse()`. It has no tokens, so use `run()`, not
@@ -165,9 +174,10 @@ exist only after `parse()`. It has no tokens, so use `run()`, not
 `ConcreteInputDefinition` rejects duplicate argument names, duplicate
 option shortcuts, a required argument after an optional one, and anything
 after an array argument. Descriptors validate themselves (Value Objects,
-Spec §5.2): option shortcut is one letter or digit; a flag is never an
+Specification §5.2): option shortcut is one letter or digit; a flag is never an
 array and has no truthy default; a required argument has no default; array
-defaults are arrays.
+defaults are arrays. Each breach is a `Configuration` failure the command's
+code fixes (CN_9020 for arguments, CN_9021 for options; E-076).
 
 ### §5.4 `InputMapper`
 
@@ -176,8 +186,9 @@ defaults are arrays.
 constructor in one call, so the DTO is a `final readonly` DPO (ADR-004).
 Coercion is strict: `int` via `FILTER_VALIDATE_INT`, `float` via
 `FILTER_VALIDATE_FLOAT`, `bool` from `1/0, true/false, yes/no, y/n,
-on/off`; anything else raises 9003/9004 instead of falling back to a
-default.
+on/off`; anything else raises CN_9003 for an argument and CN_9004 for an
+option instead of falling back to a default. A class that does not exist,
+is not marked `#[MapInput]` or declares no constructor raises CN_9024.
 
 ## §6 Output
 
@@ -192,7 +203,7 @@ default.
 | Class | Behaviour |
 |---|---|
 | `ConsoleOutput` | Composes two `StreamOutput`s: stdout, and stderr as `$errorOutput`; settings kept in sync |
-| `StreamOutput` | One stream; fails with 9007 on a non-stream or a failed write |
+| `StreamOutput` | One stream; fails with CN_9026 on a non-stream and CN_9007 on a failed write |
 | `BufferedOutput` | Same formatter and verbosity rules; `$buffer` holds what a user would see |
 | `NullOutput` | Discards; reads as `Quiet`, undecorated |
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
@@ -251,11 +262,11 @@ by that signal (status 128 + N). Without PCNTL the middleware is a no-op.
 `Prompter` (renamed from `InteractiveHelper`): `text`, `password`,
 `confirm`, `select`, `multiselect`, `spin`. Non-interactive input returns
 defaults without reading. Choices are validated: malformed or out-of-range
-answers are re-asked up to three times, then rejected (9003). A password on
-a terminal whose echo cannot be disabled is refused (fail closed); echo is
+answers are re-asked up to three times, then rejected (CN_9012). A password on
+a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); echo is
 restored in `finally`. On Windows consoles there is no `stty`, so `password()`
 refuses on a terminal: pipe the secret or read it from the environment.
-`PromptResult::asInt()`/`asBoolean()` reject malformed answers (9003) and
+`PromptResult::asInt()`/`asBoolean()` reject malformed answers (CN_9012) and
 share `InputMapper`'s boolean vocabulary.
 
 ## §10 Built-in Commands
@@ -279,7 +290,7 @@ share `InputMapper`'s boolean vocabulary.
 Declared in `composer.json` → `extra.kariricode.arfa = {version: 1.3, level: 1}`.
 No OWASP ASVS level is declared: no ASVS assessment has been performed.
 
-## §12 Spec v4.3.3 Compliance
+## §12 Specification 4.8.1 Compliance
 
 `tests/Conformance/SpecConformanceTest.php` turns these rules into checks
 over `src/`, each reporting every offender by name. Each rule was proven to
@@ -295,7 +306,7 @@ fail on a planted violation (21 mutations, 21 caught).
 | No `toArray`/`fromArray`/`jsonSerialize`, no `…Interface`, no `Manager/Helper/Util`, no `__get/__set/__call` | §18 |
 | Inheritance ≤ 2 levels in the package; classes `final` unless extended in-package | §18 |
 | `Contract\` holds only interfaces; summaries describe roles, not "Represents a" | §17 |
-| Error codes unique and inside 9000–9099 | ADR-003 |
+| Error codes inside 9000–9099, one final class per code | ADR-003, ADR-019 |
 | Runtime requires only `php`, `ext-*`, PSR contracts, `kariricode/contract`, `kariricode/exception` (ADR-017) and `kariricode/router` (ADR-018); ARFA and ASVS levels and spec version declared | §28, §31, §4 |
 | Usage example per class (C4); "Side effects:" on side-effecting types (C3) | §17 |
 | Named arguments at call sites with 3+ arguments or ambiguous booleans (`tools/named-arguments.php`) | §30 |
@@ -306,16 +317,40 @@ G4 conformance level declared; G5 zero known antipatterns (enforced above).
 
 ## §13 Error Codes (9000–9099)
 
-| Code | Factory | Exception | Family (ADR-014) |
+Each code has its own final class on the base of its kariricode/contract
+family (`KaririCode\Exception`); its private constructor fixes the code, and
+each named constructor states one rule (Specification 4.8.1 §8.4, ADR-019).
+`ConsoleException` is the interface of all of them; `InvalidArgumentException`
+and `InvalidOptionException` are the interfaces of the usage errors, which
+`ExitCodePolicy` answers with 2, or 64 under sysexits. Messages read
+`[CN_9001] …`; what the operator typed that the command does not define, and
+every value, are typed data on the failure, never text of the message (E-047).
+
+| Code | Class | Named constructors | Family |
 |---|---|---|---|
-| 9001 | `commandNotFound()` | `CommandNotFoundException` | `NotFound` |
-| 9002 | `executionFailed()` | `CommandExecutionException` | `Runtime` |
-| 9003 | `invalidArgument()` | `InvalidArgumentException` | `Validation` |
-| 9004 | `invalidOption()` | `InvalidOptionException` | `Validation` |
-| 9005 | `missingRequiredArgument()` | `InvalidArgumentException` | `Validation` |
-| 9006 | `loaderFailure()` | `CommandLoaderException` | `Configuration` |
-| 9007 | `outputWriteFailure()` | `OutputWriteException` | `Runtime` |
-| 9008 | `unsupportedRequest()` | `UnsupportedRequestException` | `Validation` |
+| CN_9001 | `CommandNotFoundException` | `notRegistered()` | `NotFound` |
+| CN_9002 | `CommandExecutionException` | `threw()` | `Runtime` |
+| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9005 | `MissingArgumentException` (`InvalidArgumentException`) | `notGiven()` | `Validation` |
+| CN_9006 | `CommandLoaderException` | `directoryMissing()` | `Configuration` |
+| CN_9007 | `OutputWriteException` | `cannotOpen()`, `writeFailed()` | `Runtime` |
+| CN_9008 | `UnsupportedRequestException` | `notACommandContext()` | `Configuration` |
+| CN_9009 | `UnexpectedOperandException` (`InvalidArgumentException`) | `beyondTheArguments()` | `Validation` |
+| CN_9010 | `UnknownArgumentException` (`InvalidArgumentException`) | `notDefined()` | `Validation` |
+| CN_9011 | `UnknownOptionException` (`InvalidOptionException`) | `notDefined()`, `notAShortcut()` | `Validation` |
+| CN_9012 | `InvalidAnswerException` | `notYesOrNo()`, `notAnInteger()`, `noValidChoice()` | `Validation` |
+| CN_9020 | `InvalidArgumentDefinitionException` | `malformedName()`, `requiredWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `afterArrayArgument()`, `requiredAfterOptional()` | `Configuration` |
+| CN_9021 | `InvalidOptionDefinitionException` | `malformedName()`, `malformedShortcut()`, `flagWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `shortcutTaken()`, `globalOptionClaimed()` | `Configuration` |
+| CN_9022 | `InvalidCommandException` | `malformedName()`, `aliasTaken()`, `classMissing()`, `notACommand()` | `Configuration` |
+| CN_9023 | `UndefinedInputException` | `argumentNotDefined()`, `optionNotDefined()` | `Configuration` |
+| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()` | `Configuration` |
+| CN_9025 | `InvalidPromptException` | `noChoices()`, `defaultOutsideChoices()` | `Configuration` |
+| CN_9026 | `InvalidStreamException` | `notAnOpenStream()` | `Configuration` |
+| CN_9027 | `HiddenInputUnavailableException` | `noStty()` | `Configuration` |
+| CN_9028 | `InvalidTraceException` | `malformedTraceId()`, `malformedSpanId()`, `spanEndsBeforeStart()` | `Configuration` |
+| CN_9029 | `InvalidSourceLocationException` | `lineBelowOne()`, `columnWithoutLine()`, `columnBelowOne()` | `Configuration` |
+| CN_9030 | `InvalidProgressBarException` | `negativeTotal()`, `widthBelowOne()` | `Configuration` |
 
 ## §14 Integration Bridges
 
@@ -365,13 +400,13 @@ stdout/stderr separation.
 
 Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 
-## §16 File Inventory (73 files)
+## §16 File Inventory (95 files)
 
 | Directory | Files |
 |---|---|
 | Attribute | Argument, AsCommand, MapInput, Option |
 | Contract | Command, CommandContext, CommandLoader, CommandMiddleware, Input, InputDefinition, Output, OutputFormatter, Signalable |
-| Core | Application, CommandRegistry, ConcreteCommandContext, ConcreteInputDefinition, MiddlewarePipeline |
+| Core | Application, CommandRegistry, ConcreteCommandContext, ConcreteInputDefinition, FailureLine, MiddlewarePipeline |
 | Core\Command | CompletionCommand, HelpCommand, ListCommand |
 | Core\Formatter | AnsiFormatter, ProgressBar, TableFormatter |
 | Core\Input | ArgvInput, ArrayInput, InputMapper |
@@ -381,8 +416,8 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 | Core\Prompt | PromptResult, Prompter |
 | Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
 | Event | CommandFailed, CommandFinished, CommandStarted |
-| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleException, InvalidArgumentException, InvalidOptionException, OutputWriteException |
-| Integration | ClassDiscoveryBridge, ConfiguratorBridge, Instrumentation, ObservabilityBridge |
+| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |
+| Integration | ClassDiscoveryBridge, ConfiguratorBridge, ConsoleNormalizer, Instrumentation, ObservabilityBridge |
 | Provider | ConsoleConfigProvider (contract `Configuration\ConfigProvider`), ConsoleServiceProvider (contract `DI\ServiceProvider`) |
 | ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, GlobalOptions, OptionDescriptor, SourceLocation, TraceId |
 
@@ -394,6 +429,7 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 - GNU C Library manual §24.4.2, Handlers That Terminate the Process
 - sysexits.h(3head), BSD (4.0BSD): exit codes 64–78
 - KaririCode Specification ADR-001, protocol-agnostic error model (decision 5: CLI)
+- KaririCode Specification 4.8.1 §8.4 (one final class per failure), errata E-047, E-073 … E-076
 - OpenTelemetry Semantic Conventions — CLI programs (status: Development)
 - no-color.org; fish shell manual, "Quotes"; GitHub `@actions/toolkit` `core/command.ts`
 - CWE-78 (OS command injection), CWE-150 (escape/control sequence neutralisation)

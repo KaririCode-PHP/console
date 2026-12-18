@@ -16,6 +16,7 @@ use KaririCode\Console\ValueObject\CommandResult;
 use KaririCode\Console\ValueObject\TraceId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Verbosity::class)]
@@ -39,19 +40,22 @@ final class CoreTypesTest extends TestCase
     }
 
     #[DataProvider('flags')]
-    public function testVerbosityFlags(string $flag, ?Verbosity $expected): void
+    #[Test]
+    public function verbosityFlags(string $flag, ?Verbosity $expected): void
     {
         self::assertSame($expected, Verbosity::fromFlag($flag));
     }
 
-    public function testVerbosityOrdering(): void
+    #[Test]
+    public function verbosityOrdering(): void
     {
         self::assertTrue(Verbosity::Debug->isAtLeast(Verbosity::Verbose));
         self::assertFalse(Verbosity::Quiet->isAtLeast(Verbosity::Normal));
         self::assertTrue(Verbosity::Quiet->isAtLeast(Verbosity::Quiet), 'quiet-level messages still print when quiet');
     }
 
-    public function testCommandResultFactoriesAndExitStatus(): void
+    #[Test]
+    public function commandResultFactoriesAndExitStatus(): void
     {
         $success = CommandResult::success('a', 1.5);
         $failure = CommandResult::failure('a', 'boom');
@@ -62,7 +66,8 @@ final class CoreTypesTest extends TestCase
         self::assertSame(['boom', 2.0], [$failure->errorMessage, $invalid->durationMs]);
     }
 
-    public function testTimingMiddlewareReplacesDurationAndKeepsTheOutcome(): void
+    #[Test]
+    public function timingMiddlewareReplacesDurationAndKeepsTheOutcome(): void
     {
         $context = new ConcreteCommandContext(commandName: 't', input: new ArrayInput(), output: new NullOutput(), command: new StubCommand('t'), traceId: TraceId::generate());
 
@@ -86,7 +91,8 @@ final class CoreTypesTest extends TestCase
         self::assertLessThan(999.0, $result->durationMs);
     }
 
-    public function testTraceIdFollowsW3cTraceContext(): void
+    #[Test]
+    public function traceIdFollowsW3cTraceContext(): void
     {
         $first  = TraceId::generate();
         $second = TraceId::generate();

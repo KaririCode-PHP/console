@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Conformance;
 
-use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\ConsoleCode;
+use KaririCode\Exception\ErrorCode;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * KaririCode Spec v4.3.3 / ARFA 1.3 rules (§29.2) as executable checks.
+ * KaririCode Specification 4.8.1 / ARFA 1.3 rules (§29.2) as executable checks.
  *
  * Each test scans every type under src/ and reports all violations at
  * once, by name, so a failure says exactly what to fix (§18: "zero
@@ -29,7 +31,8 @@ final class SpecConformanceTest extends TestCase
 
     // ── Files ────────────────────────────────────────────────────────────
 
-    public function testEveryFileDeclaresStrictTypes(): void
+    #[Test]
+    public function everyFileDeclaresStrictTypes(): void
     {
         self::assertNoViolations('missing declare(strict_types=1)', array_keys(array_filter(
             self::sources(),
@@ -37,7 +40,8 @@ final class SpecConformanceTest extends TestCase
         )));
     }
 
-    public function testDocblockPackageMatchesNamespace(): void
+    #[Test]
+    public function docblockPackageMatchesNamespace(): void
     {
         $violations = [];
 
@@ -54,7 +58,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** ARFA 1.3 house style: `// ── Title ───…` markers are exactly 72 characters. */
-    public function testSectionMarkersAreSeventyTwoCharacters(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoCharacters(): void
     {
         $violations = [];
 
@@ -70,7 +75,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** §17: summaries state the domain role, not "Represents a X". */
-    public function testSummariesDescribeRolesNotRepresentations(): void
+    #[Test]
+    public function summariesDescribeRolesNotRepresentations(): void
     {
         self::assertNoViolations('summary starts with "Represents a"/"Executes the"', array_keys(array_filter(
             self::sources(),
@@ -80,21 +86,24 @@ final class SpecConformanceTest extends TestCase
 
     // ── §18 Prohibited antipatterns ──────────────────────────────────────
 
-    public function testNoInterfaceSuffix(): void
+    #[Test]
+    public function noInterfaceSuffix(): void
     {
         self::assertNoViolations('interface named *Interface', self::typesWhere(
             static fn(\ReflectionClass $t): bool => $t->isInterface() && str_ends_with($t->getShortName(), 'Interface'),
         ));
     }
 
-    public function testNoVagueManagerHelperUtilNames(): void
+    #[Test]
+    public function noVagueManagerHelperUtilNames(): void
     {
         self::assertNoViolations('vague type name', self::typesWhere(
             static fn(\ReflectionClass $t): bool => preg_match('/(Manager|Helper|Utils?)$/', $t->getShortName()) === 1,
         ));
     }
 
-    public function testNoArraySerialisationMethods(): void
+    #[Test]
+    public function noArraySerialisationMethods(): void
     {
         self::assertNoViolations('toArray/fromArray/jsonSerialize', self::typesWhere(
             static fn(\ReflectionClass $t): bool => $t->implementsInterface(\JsonSerializable::class)
@@ -102,7 +111,8 @@ final class SpecConformanceTest extends TestCase
         ));
     }
 
-    public function testNoMagicPropertyOrCallAccess(): void
+    #[Test]
+    public function noMagicPropertyOrCallAccess(): void
     {
         self::assertNoViolations('magic __get/__set/__call', self::typesWhere(
             static fn(\ReflectionClass $t): bool => array_any(
@@ -113,7 +123,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** "Getters/setters without hooks": a method whose body only reads or writes a property. */
-    public function testNoTrivialGettersOrSetters(): void
+    #[Test]
+    public function noTrivialGettersOrSetters(): void
     {
         $violations = [];
 
@@ -142,7 +153,8 @@ final class SpecConformanceTest extends TestCase
         self::assertNoViolations('trivial accessor (use a property or hook)', $violations);
     }
 
-    public function testInheritanceDepthIsAtMostTwoWithinThePackage(): void
+    #[Test]
+    public function inheritanceDepthIsAtMostTwoWithinThePackage(): void
     {
         self::assertNoViolations('inheritance deeper than 2 package levels', self::typesWhere(
             static fn(\ReflectionClass $t): bool => self::packageDepth($t) > 2,
@@ -151,7 +163,8 @@ final class SpecConformanceTest extends TestCase
 
     // ── §5 Type taxonomy, §30 language features ──────────────────────────
 
-    public function testValueObjectsAndAttributesAreFinalReadonly(): void
+    #[Test]
+    public function valueObjectsAndAttributesAreFinalReadonly(): void
     {
         self::assertNoViolations('value object / attribute not final readonly', self::typesWhere(
             static fn(\ReflectionClass $t): bool => (str_contains($t->getName(), '\\ValueObject\\') || str_contains($t->getName(), '\\Attribute\\'))
@@ -164,7 +177,8 @@ final class SpecConformanceTest extends TestCase
      * mutable only through a hook or because a contract declares it
      * settable (e.g. Output::$verbosity { get; set; }).
      */
-    public function testPublicMutableStateIsControlled(): void
+    #[Test]
+    public function publicMutableStateIsControlled(): void
     {
         $violations = [];
 
@@ -197,10 +211,11 @@ final class SpecConformanceTest extends TestCase
 
     /**
      * Zero-argument get*() accessors are replaced by properties. The one
-     * exception resolves configuration lazily, which Spec v4.3.3 §11 forbids inside
+     * exception resolves configuration lazily, which Specification 4.8.1 §11 forbids inside
      * property hooks (no I/O or lazy initialisation in hooks).
      */
-    public function testNoZeroArgumentGetters(): void
+    #[Test]
+    public function noZeroArgumentGetters(): void
     {
         $allowed = [\KaririCode\Console\Integration\ConfiguratorBridge::class];
 
@@ -221,7 +236,8 @@ final class SpecConformanceTest extends TestCase
         self::assertNoViolations('zero-argument getter', $violations);
     }
 
-    public function testConcreteClassesAreFinalUnlessExtendedInPackage(): void
+    #[Test]
+    public function concreteClassesAreFinalUnlessExtendedInPackage(): void
     {
         $parents = array_filter(array_map(
             static fn(\ReflectionClass $t): ?string => $t->getParentClass() ? $t->getParentClass()->getName() : null,
@@ -235,14 +251,18 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** Pure by default; backing needs an external contract, and Console has none. */
-    public function testEnumsArePure(): void
+    /** ADR-002: enums are pure, except the code enum, backed by the codes of the registry (ADR-019). */
+    #[Test]
+    public function enumsArePure(): void
     {
         self::assertNoViolations('backed enum', self::typesWhere(
-            static fn(\ReflectionClass $t): bool => $t->isEnum() && enum_exists($t->getName()) && (new \ReflectionEnum($t->getName()))->isBacked(),
+            static fn(\ReflectionClass $t): bool => $t->isEnum() && enum_exists($t->getName()) && (new \ReflectionEnum($t->getName()))->isBacked()
+                && !$t->implementsInterface(ErrorCode::class),
         ));
     }
 
-    public function testClassConstantsAreTyped(): void
+    #[Test]
+    public function classConstantsAreTyped(): void
     {
         $violations = [];
 
@@ -258,7 +278,8 @@ final class SpecConformanceTest extends TestCase
         self::assertNoViolations('untyped class constant', $violations);
     }
 
-    public function testContractNamespaceHoldsOnlyInterfaces(): void
+    #[Test]
+    public function contractNamespaceHoldsOnlyInterfaces(): void
     {
         self::assertNoViolations('non-interface in Contract\\', self::typesWhere(
             static fn(\ReflectionClass $t): bool => str_contains($t->getName(), '\\Contract\\') && !$t->isInterface(),
@@ -267,38 +288,34 @@ final class SpecConformanceTest extends TestCase
 
     // ── ADR-003 error codes, §28 zero dependencies ───────────────────────
 
-    public function testEveryExceptionFactoryUsesTheAllocatedCodeRange(): void
+    /** ADR-003, ADR-019: every code lies in 9000–9099, and one final class builds it. */
+    #[Test]
+    public function everyCodeLiesInTheAllocatedRangeAndHasOneClass(): void
     {
         $violations = [];
-        $codes      = [];
-        $factories  = array_filter(
-            (new \ReflectionClass(ConsoleException::class))->getMethods(\ReflectionMethod::IS_STATIC),
-            static fn(\ReflectionMethod $m): bool => $m->isPublic(),
-        );
+        $owners     = [];
 
-        foreach ($factories as $factory) {
-            $arguments = array_map(
-                static fn(\ReflectionParameter $p): ?string => $p->allowsNull() ? null : 'x',
-                $factory->getParameters(),
-            );
-            $exception = $factory->invoke(null, ...$arguments);
-            self::assertInstanceOf(ConsoleException::class, $exception);
-            $code           = (int) $exception->getCode();
-            $codes[$code][] = $factory->getName();
+        foreach (glob(__DIR__ . '/../../src/Exception/*Exception.php') ?: [] as $file) {
+            preg_match_all('/errorCode: ConsoleCode::(\w+)/', (string) file_get_contents($file), $cases);
 
-            if ($code < self::CODE_RANGE_START || $code > self::CODE_RANGE_END) {
-                $violations[] = "{$factory->getName()}() → {$code}";
+            foreach (array_unique($cases[1]) as $case) {
+                $owners[$case][] = basename($file, '.php');
             }
         }
 
-        foreach ($codes as $code => $owners) {
-            if (count($owners) > 1) {
-                $violations[] = "{$code} shared by " . implode(', ', $owners);
+        foreach (ConsoleCode::cases() as $case) {
+            if (!ConsoleCode::block()->contains($case->value)) {
+                $violations[] = "{$case->name} → {$case->value}";
+            }
+
+            if (count($owners[$case->name] ?? []) !== 1) {
+                $violations[] = "{$case->name} built by " . implode(', ', $owners[$case->name] ?? ['no class']);
             }
         }
 
-        self::assertNotSame([], $factories);
-        self::assertNoViolations('error code outside 9000–9099 or not unique', $violations);
+        self::assertSame(ConsoleCode::block()->first, self::CODE_RANGE_START);
+        self::assertSame(ConsoleCode::block()->last, self::CODE_RANGE_END);
+        self::assertNoViolations('error code outside 9000–9099 or not one class per code', $violations);
     }
 
     /**
@@ -309,7 +326,8 @@ final class SpecConformanceTest extends TestCase
      * contracts (ADR-017), and kariricode/router, whose RequestNormalizer
      * makes the console a protocol of ARFA 1.3 §7 (ADR-018).
      */
-    public function testRuntimeRequiresOnlyPhpExtensionsAndContracts(): void
+    #[Test]
+    public function runtimeRequiresOnlyPhpExtensionsAndContracts(): void
     {
         /** @var array{require?: array<string, string>} $composer */
         $composer = json_decode((string) file_get_contents(__DIR__ . '/../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -322,7 +340,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** §17 C4: one concrete usage example per public class (exceptions excluded). */
-    public function testEveryClassShowsAUsageExample(): void
+    #[Test]
+    public function everyClassShowsAUsageExample(): void
     {
         self::assertNoViolations('class docblock without a usage example', self::typesWhere(
             static fn(\ReflectionClass $t): bool => !$t->isInterface() && !$t->isEnum() && !$t->isSubclassOf(\Throwable::class)
@@ -331,7 +350,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** §17 C3: types whose methods write, publish or call out say so. */
-    public function testSideEffectsAreDocumented(): void
+    #[Test]
+    public function sideEffectsAreDocumented(): void
     {
         $sideEffecting = [
             'Core\\Application', 'Core\\CommandRegistry', 'Core\\Command\\HelpCommand', 'Core\\Command\\ListCommand',
@@ -349,7 +369,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** §30: named arguments at call sites with 3+ arguments or ambiguous booleans. */
-    public function testCallSitesUseNamedArguments(): void
+    #[Test]
+    public function callSitesUseNamedArguments(): void
     {
         $root = (string) realpath(__DIR__ . '/../..');
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("{$root}/tools/named-arguments.php") . ' ' . escapeshellarg("{$root}/src") . ' 2>&1', $report, $status);
@@ -357,18 +378,20 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(0, $status, implode("\n", $report));
     }
 
-    public function testArfaConformanceLevelIsDeclared(): void
+    #[Test]
+    public function arfaConformanceLevelIsDeclared(): void
     {
         /** @var array{extra?: array{kariricode?: array{arfa?: array{version?: string, level?: int}, asvs?: array{version?: string, level?: int}, spec?: string}}} $composer */
         $composer = json_decode((string) file_get_contents(__DIR__ . '/../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'] ?? null);
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'] ?? null, 'G4 needs asvs.level too');
-        self::assertSame('4.6.0', $composer['extra']['kariricode']['spec'] ?? null);
+        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'] ?? null);
     }
 
     /** §29.2: no mutable static/global state. */
-    public function testNoStaticProperties(): void
+    #[Test]
+    public function noStaticProperties(): void
     {
         $violations = [];
 
@@ -384,7 +407,8 @@ final class SpecConformanceTest extends TestCase
     }
 
     /** §29.2: all ADR/SPEC references intact — every ADR cited and every relative link resolves. */
-    public function testDocumentReferencesResolve(): void
+    #[Test]
+    public function documentReferencesResolve(): void
     {
         $root       = (string) realpath(__DIR__ . '/../..');
         $adrs       = array_map(static fn(string $f): string => substr(basename($f), 0, 7), glob("{$root}/docs/adr/ADR-*.md") ?: []);
@@ -418,7 +442,8 @@ final class SpecConformanceTest extends TestCase
      * ASVS 5.0 V1.3.2 / V1.2.5: no dynamic code execution, and OS calls only
      * where intended (stty in Prompter, arguments escapeshellarg()'d).
      */
-    public function testNoDynamicCodeExecutionOrUnexpectedShellCalls(): void
+    #[Test]
+    public function noDynamicCodeExecutionOrUnexpectedShellCalls(): void
     {
         $allowed    = ['Core/Prompt/Prompter.php' => ['shell_exec']];
         $violations = [];

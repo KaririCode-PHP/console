@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Prompt;
 
-use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\InvalidStreamException;
+use KaririCode\Console\Exception\InvalidPromptException;
+use KaririCode\Console\Exception\InvalidAnswerException;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Prompt\Prompter;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Prompter::class)]
 final class PrompterTest extends TestCase
 {
-    public function testNonInteractivePromptsReturnDefaultsWithoutReading(): void
+    #[Test]
+    public function nonInteractivePromptsReturnDefaultsWithoutReading(): void
     {
         $prompter = self::prompter("SHOULD NOT BE READ\n", interactive: false);
 
@@ -27,14 +31,16 @@ final class PrompterTest extends TestCase
         self::assertSame([], $prompter->multiselect('Pick', ['a', 'b']));
     }
 
-    public function testSelectAcceptsAValidIndexAndDefaultsOnEmptyAnswer(): void
+    #[Test]
+    public function selectAcceptsAValidIndexAndDefaultsOnEmptyAnswer(): void
     {
         self::assertSame('c', self::prompter("2\n")->select('Pick', ['a', 'b', 'c']));
         self::assertSame('b', self::prompter("\n")->select('Pick', ['a', 'b', 'c'], 1));
     }
 
     /** Regression: "99" silently selected the last choice. */
-    public function testSelectReasksOnOutOfRangeAnswer(): void
+    #[Test]
+    public function selectReasksOnOutOfRangeAnswer(): void
     {
         $out = new SplitOutput();
 
@@ -42,34 +48,42 @@ final class PrompterTest extends TestCase
         self::assertSame(2, substr_count($out->stderr->buffer, 'is not one of 0..1'));
     }
 
-    public function testSelectGivesUpAfterThreeInvalidAnswers(): void
+    #[Test]
+    public function selectGivesUpAfterThreeInvalidAnswers(): void
     {
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9003);
+        $this->expectException(InvalidAnswerException::class);
+        $this->expectExceptionMessage('[CN_9012] No valid answer came in 3 attempts.');
 
         self::prompter("9\n9\n9\n0\n")->select('Pick', ['a', 'b']);
     }
 
-    public function testSelectRejectsEmptyChoicesAndBadDefault(): void
+    #[Test]
+    public function selectRejectsEmptyChoicesAndBadDefault(): void
     {
         try {
             self::prompter('')->select('Pick', []);
             self::fail('empty choices accepted');
-        } catch (ConsoleException $e) {
-            self::assertSame(9003, $e->getCode());
+        } catch (InvalidPromptException $e) {
+            self::assertSame(9025, $e->getCode());
         }
 
-        $this->expectExceptionCode(9003);
-        self::prompter('')->select('Pick', ['a'], 5);
+        try {
+            self::prompter('')->select('Pick', ['a'], 5);
+            self::fail('a default outside the choices accepted');
+        } catch (InvalidPromptException $e) {
+            self::assertSame([5, 1], [$e->defaultIndex, $e->choiceCount]);
+        }
     }
 
-    public function testSelectReindexesAssociativeChoices(): void
+    #[Test]
+    public function selectReindexesAssociativeChoices(): void
     {
         self::assertSame('Beta', self::prompter("1\n")->select('Pick', ['x' => 'Alpha', 'y' => 'Beta']));
     }
 
     /** Regression: "a,b" was cast to 0 and silently selected the first choice. */
-    public function testMultiselectRejectsMalformedAnswersAndDeduplicates(): void
+    #[Test]
+    public function multiselectRejectsMalformedAnswersAndDeduplicates(): void
     {
         $out = new SplitOutput();
 
@@ -77,19 +91,22 @@ final class PrompterTest extends TestCase
         self::assertStringContainsString('must be indices', $out->stderr->buffer);
     }
 
-    public function testMultiselectEmptyAnswerKeepsDefaults(): void
+    #[Test]
+    public function multiselectEmptyAnswerKeepsDefaults(): void
     {
         self::assertSame(['a', 'c'], self::prompter("\n")->multiselect('Pick', ['a', 'b', 'c'], [2, 0]));
     }
 
-    public function testConfirmUnderstandsYesNoAndDefault(): void
+    #[Test]
+    public function confirmUnderstandsYesNoAndDefault(): void
     {
         self::assertTrue(self::prompter("yes\n")->confirm('Sure?', default: false));
         self::assertFalse(self::prompter("n\n")->confirm('Sure?'));
         self::assertTrue(self::prompter("\n")->confirm('Sure?'));
     }
 
-    public function testTextFallsBackToDefaultOnEmptyAnswer(): void
+    #[Test]
+    public function textFallsBackToDefaultOnEmptyAnswer(): void
     {
         $answer = self::prompter("\n")->text('Name', default: 'Walmir');
 
@@ -98,13 +115,15 @@ final class PrompterTest extends TestCase
 
     /** A piped or in-memory stream never echoes, so no stty is involved. */
     #[Group('security')]
-    public function testPasswordReadsNonTerminalInputDirectly(): void
+    #[Test]
+    public function passwordReadsNonTerminalInputDirectly(): void
     {
         self::assertSame('s3cret', self::prompter("s3cret\n")->password('Secret')->value);
     }
 
     #[Group('security')]
-    public function testChoicesAreEscapedBeforeDisplay(): void
+    #[Test]
+    public function choicesAreEscapedBeforeDisplay(): void
     {
         $out = new SplitOutput();
 
@@ -113,14 +132,16 @@ final class PrompterTest extends TestCase
         self::assertStringContainsString('[0] <e>fake</e>', $out->stdout->buffer);
     }
 
-    public function testRejectsAnInputThatIsNotAStream(): void
+    #[Test]
+    public function rejectsAnInputThatIsNotAStream(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidStreamException::class);
 
         new Prompter(new ArrayInput(), new BufferedOutput(), 'not a stream'); // @phpstan-ignore argument.type (deliberately invalid)
     }
 
-    public function testSpinRunsTheCallbackAndReturnsItsValueInBothModes(): void
+    #[Test]
+    public function spinRunsTheCallbackAndReturnsItsValueInBothModes(): void
     {
         $plain = new SplitOutput();
         $value = (new Prompter(new ArrayInput(), $plain, self::stream('')))->spin('Working', static fn(): int => 42);
@@ -133,7 +154,8 @@ final class PrompterTest extends TestCase
         self::assertStringContainsString('✓', $color->buffer);
     }
 
-    public function testTextShowsEscapedSuggestions(): void
+    #[Test]
+    public function textShowsEscapedSuggestions(): void
     {
         $out = new SplitOutput();
 
@@ -142,9 +164,11 @@ final class PrompterTest extends TestCase
         self::assertStringContainsString('Suggestions: main, <e>dev</e>', $out->stdout->buffer);
     }
 
-    public function testMultiselectRejectsAnOutOfRangeDefault(): void
+    #[Test]
+    public function multiselectRejectsAnOutOfRangeDefault(): void
     {
-        $this->expectExceptionCode(9003);
+        $this->expectException(InvalidPromptException::class);
+        $this->expectExceptionCode(9025);
 
         self::prompter('')->multiselect('Pick', ['a'], [3]);
     }
@@ -161,7 +185,8 @@ final class PrompterTest extends TestCase
     }
 
     /** ASVS 5.0 V6.2.8: a secret is used exactly as received (no trimming). */
-    public function testPasswordKeepsSurroundingSpaces(): void
+    #[Test]
+    public function passwordKeepsSurroundingSpaces(): void
     {
         self::assertSame('  s3cret  ', self::prompter("  s3cret  \r\n")->password('Secret')->value);
     }

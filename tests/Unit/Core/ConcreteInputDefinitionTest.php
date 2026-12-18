@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core;
 
+use KaririCode\Console\Exception\UndefinedInputException;
+use KaririCode\Console\Exception\InvalidOptionDefinitionException;
+use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
 use KaririCode\Console\Core\ConcreteInputDefinition;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConcreteInputDefinition::class)]
@@ -23,27 +26,30 @@ final class ConcreteInputDefinitionTest extends TestCase
 
     // ── Argument ordering invariants ─────────────────────────────────────
 
-    public function testRequiredArgumentAfterOptionalThrows(): void
+    #[Test]
+    public function requiredArgumentAfterOptionalThrows(): void
     {
         $this->definition->addArgument(new ArgumentDescriptor('optional', '', required: false));
 
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9003);
+        $this->expectException(InvalidArgumentDefinitionException::class);
+        $this->expectExceptionMessage('[CN_9020] The required argument "required" follows an optional one.');
 
         $this->definition->addArgument(new ArgumentDescriptor('required', '', required: true));
     }
 
-    public function testArgumentAfterArrayArgumentThrows(): void
+    #[Test]
+    public function argumentAfterArrayArgumentThrows(): void
     {
         $this->definition->addArgument(new ArgumentDescriptor('files', '', isArray: true));
 
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9003);
+        $this->expectException(InvalidArgumentDefinitionException::class);
+        $this->expectExceptionMessage('[CN_9020] The argument "trailing" follows an array argument, which takes every remaining operand.');
 
         $this->definition->addArgument(new ArgumentDescriptor('trailing', ''));
     }
 
-    public function testValidOrderingIsAccepted(): void
+    #[Test]
+    public function validOrderingIsAccepted(): void
     {
         $this->definition->addArgument(new ArgumentDescriptor('required', '', required: true));
         $this->definition->addArgument(new ArgumentDescriptor('optional', '', required: false));
@@ -52,35 +58,39 @@ final class ConcreteInputDefinitionTest extends TestCase
         self::assertCount(3, $this->definition->arguments);
     }
 
-    public function testGetUnknownArgumentThrows(): void
+    #[Test]
+    public function getUnknownArgumentThrows(): void
     {
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9003);
+        $this->expectException(UndefinedInputException::class);
+        $this->expectExceptionCode(9023);
 
         $this->definition->getArgument('ghost');
     }
 
     // ── Option invariants ────────────────────────────────────────────────
 
-    public function testDuplicateOptionThrows(): void
+    #[Test]
+    public function duplicateOptionThrows(): void
     {
         $this->definition->addOption(new OptionDescriptor('format', ''));
 
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9004);
+        $this->expectException(InvalidOptionDefinitionException::class);
+        $this->expectExceptionMessage('[CN_9021] The command already defines the option "--format".');
 
         $this->definition->addOption(new OptionDescriptor('format', ''));
     }
 
-    public function testGetUnknownOptionThrows(): void
+    #[Test]
+    public function getUnknownOptionThrows(): void
     {
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9004);
+        $this->expectException(UndefinedInputException::class);
+        $this->expectExceptionCode(9023);
 
         $this->definition->getOption('ghost');
     }
 
-    public function testHasArgumentAndHasOption(): void
+    #[Test]
+    public function hasArgumentAndHasOption(): void
     {
         $this->definition->addArgument(new ArgumentDescriptor('name', ''));
         $this->definition->addOption(new OptionDescriptor('verbose', '', acceptsValue: false));

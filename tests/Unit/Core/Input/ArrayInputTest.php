@@ -12,6 +12,7 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ArrayInput::class)]
@@ -21,7 +22,8 @@ final class ArrayInputTest extends TestCase
      * The point of ArrayInput: a command tested with it must see exactly
      * what ArgvInput produces from the equivalent command line.
      */
-    public function testProducesTheSameStateAsArgvInput(): void
+    #[Test]
+    public function producesTheSameStateAsArgvInput(): void
     {
         $argv  = new ArgvInput(['deploy', '--tag', 'a', '--tag', 'b', '--force'], interactive: false);
         $array = new ArrayInput(['env' => 'deploy'], ['tag' => ['a', 'b'], 'force' => true]);
@@ -34,7 +36,8 @@ final class ArrayInputTest extends TestCase
     }
 
     /** Regression: ArrayInput ignored argument defaults (ArgvInput applied them). */
-    public function testAppliesArgumentAndOptionDefaults(): void
+    #[Test]
+    public function appliesArgumentAndOptionDefaults(): void
     {
         $input = self::parse(['env' => 'prod']);
 
@@ -46,8 +49,8 @@ final class ArrayInputTest extends TestCase
     /** @return iterable<string, array{array<string, mixed>, array<string, mixed>, int}> */
     public static function rejectedInput(): iterable
     {
-        yield 'unknown option'    => [['env' => 'x'], ['nope' => 1], 9004];
-        yield 'unknown argument'  => [['env' => 'x', 'nope' => 1], [], 9003];
+        yield 'unknown option'    => [['env' => 'x'], ['nope' => 1], 9011];
+        yield 'unknown argument'  => [['env' => 'x', 'nope' => 1], [], 9010];
         yield 'missing required'  => [[], [], 9005];
         yield 'non-boolean flag'  => [['env' => 'x'], ['force' => 'maybe'], 9004];
     }
@@ -59,7 +62,8 @@ final class ArrayInputTest extends TestCase
      * @param array<string, mixed> $options
      */
     #[DataProvider('rejectedInput')]
-    public function testRejectsWhatArgvInputRejects(array $arguments, array $options, int $code): void
+    #[Test]
+    public function rejectsWhatArgvInputRejects(array $arguments, array $options, int $code): void
     {
         $this->expectException(ConsoleException::class);
         $this->expectExceptionCode($code);
@@ -68,18 +72,21 @@ final class ArrayInputTest extends TestCase
     }
 
     /** Regression: (bool) 'false' is true in PHP. */
-    public function testFlagStringsAreParsedStrictly(): void
+    #[Test]
+    public function flagStringsAreParsedStrictly(): void
     {
         self::assertFalse(self::parse(['env' => 'x'], ['force' => 'false'])->getOption('force'));
         self::assertTrue(self::parse(['env' => 'x'], ['force' => 'yes'])->getOption('force'));
     }
 
-    public function testArrayOptionWrapsAScalarAndDashedKeysAreAccepted(): void
+    #[Test]
+    public function arrayOptionWrapsAScalarAndDashedKeysAreAccepted(): void
     {
         self::assertSame(['a'], self::parse(['env' => 'x'], ['--tag' => 'a'])->getOption('tag'));
     }
 
-    public function testHasNoRawTokensAndNoValuesBeforeParse(): void
+    #[Test]
+    public function hasNoRawTokensAndNoValuesBeforeParse(): void
     {
         $input = new ArrayInput(['env' => 'x']);
 

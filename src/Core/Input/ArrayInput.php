@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Input;
 
+use KaririCode\Console\Exception\UnknownOptionException;
+use KaririCode\Console\Exception\UnknownArgumentException;
+use KaririCode\Console\Exception\MissingArgumentException;
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 
@@ -88,47 +91,47 @@ final class ArrayInput implements Input
         }
     }
 
-    /** @throws ConsoleException 9003/9004 for names the definition does not declare */
+    /** @throws UnknownArgumentException|UnknownOptionException for names the definition does not declare */
     private function rejectUnknownNames(InputDefinition $definition): void
     {
         $argument = array_find(array_keys($this->rawArguments), static fn(int|string $name): bool => !$definition->hasArgument((string) $name));
 
         if ($argument !== null) {
-            throw ConsoleException::invalidArgument((string) $argument, 'unknown argument');
+            throw UnknownArgumentException::notDefined((string) $argument);
         }
 
         $option = array_find(array_keys($this->rawOptions), static fn(int|string $name): bool => !$definition->hasOption((string) $name));
 
         if ($option !== null) {
-            throw ConsoleException::invalidOption((string) $option, 'unknown option');
+            throw UnknownOptionException::notDefined((string) $option);
         }
     }
 
-    /** @throws ConsoleException 9005 when a required argument is missing */
+    /** @throws MissingArgumentException when a required argument is missing */
     private function argumentValue(ArgumentDescriptor $argument): mixed
     {
         if (array_key_exists($argument->name, $this->rawArguments)) {
-            /** @var mixed $value Programmatic input; typed by the definition. */
+            /** @var mixed $value Psalm reports a mixed assignment without it; programmatic input is typed by the definition (E-077). */
             $value = $this->rawArguments[$argument->name];
 
             return $argument->isArray ? self::toList($value) : $value;
         }
 
         if ($argument->required) {
-            throw ConsoleException::missingRequiredArgument($argument->name);
+            throw MissingArgumentException::notGiven($argument->name);
         }
 
         return $argument->default;
     }
 
-    /** @throws ConsoleException 9004 when a flag value is not a boolean */
+    /** @throws InvalidOptionValueException when a flag value is not a boolean */
     private static function optionValue(OptionDescriptor $option, mixed $value): mixed
     {
         return match (true) {
             // Strict: (bool) 'false' would be true.
             $option->isFlag() => is_bool($value) ? $value
                 : (filter_var($value, filter: FILTER_VALIDATE_BOOL, options: FILTER_NULL_ON_FAILURE)
-                    ?? throw ConsoleException::invalidOption($option->name, 'flag expects a boolean')),
+                    ?? throw InvalidOptionValueException::notYesOrNo($option->name)),
             $option->isArray => self::toList($value),
             default => $value,
         };

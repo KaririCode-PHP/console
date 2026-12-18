@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Terminal commands with typed readonly input, middleware, prompts, escaped output and shell completion.
 
@@ -31,6 +32,8 @@ KaririCode contracts and failure classification.
 - [Shell completion](#shell-completion)
 - [Testing commands](#testing-commands)
 - [Limits](#limits)
+- [Errors](#errors)
+- [Upgrading from 5.x](#upgrading-from-5x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -48,7 +51,7 @@ KaririCode contracts and failure classification.
 | Identity | PHP 8.4 interface properties (`public string $name { get; }`), not accessors (ADR-009) |
 | Parsing | POSIX utility syntax: grouped flags, `--`, `-`; unknown or surplus input is rejected |
 | Testing | `ArrayInput` + `BufferedOutput` apply exactly the rules of `ArgvInput` + `ConsoleOutput` |
-| Errors | Written to stderr; usage errors exit 2, failures exit 1, or the sysexits(3) code of the failure when you opt in (ADR-017) |
+| Errors | One final class per failure, with a `CN` code (ADR-019); written to stderr; usage errors exit 2, failures exit 1, or the sysexits(3) code of the failure when you opt in (ADR-017) |
 | Output safety | Untrusted text is escaped (markup, ESC/CR sequences); completion scripts are injection-tested |
 | Telemetry | PSR-3 logs, PSR-14 events, a duration histogram and one span per command, correlated by a W3C trace id |
 | Dependencies | Runtime: `php ^8.4`, `ext-mbstring`, `kariricode/contract`, `kariricode/exception`, `kariricode/router` (the console normalizer, ADR-018) and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
@@ -137,13 +140,13 @@ app [global-flags] [command] [command-options/arguments]
 | `--` | Ends option parsing: later tokens are operands, even `-v` |
 
 Commands may not declare these names or shortcuts; a collision is reported
-(exit 2) instead of silently losing the command's option.
+(CN_9021, exit 1) instead of silently losing the command's option.
 
 | Exit status | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Failure (unknown command, exception in the command) |
-| 2 | Invalid usage (unknown option, missing or surplus argument, invalid value) |
+| 1 | Failure (unknown command, exception in the command, a definition or a registration the command got wrong) |
+| 2 | Invalid usage (unknown option or argument, missing or surplus argument, invalid value) |
 
 ### Exit codes by failure (sysexits, opt-in)
 
@@ -272,7 +275,7 @@ $normalized = (new ConsoleNormalizer())->normalize($context);
 
 A route for `[ConsoleNormalizer::METHOD]` and `/cache:clear` then reaches
 the same handler from the command line as from any other protocol. Another
-object than a `CommandContext` fails with 9008.
+object than a `CommandContext` fails with `UnsupportedRequestException` (CN_9008).
 
 ## Telemetry
 
@@ -336,9 +339,11 @@ $secret = $prompt->password('API token')->value;
 ```
 
 With `-n` (or `ArrayInput` in tests) every prompt returns its default without
-reading. Invalid choices are re-asked (three attempts); a password is refused
-rather than echoed when the terminal cannot hide input — which includes Windows
-consoles (no `stty`): there, pipe the secret or read it from the environment.
+reading. Invalid choices are re-asked (three attempts, then
+`InvalidAnswerException`, CN_9012); a password is refused
+(`HiddenInputUnavailableException`, CN_9027) rather than echoed when the
+terminal cannot hide input — which includes Windows consoles (no `stty`):
+there, pipe the secret or read it from the environment.
 
 ## Output and escaping
 
@@ -380,13 +385,91 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
 
+## Errors
+
+Codes come from block 9000–9099, which `CODE-BLOCKS.md` of
+`kariricode/exception` registers for kariricode/console under the prefix CN.
+`$e->errorCode` is the `ConsoleCode` case and `getCode()` its integer.
+Messages start with `[CN_90xx]` and state the rule that failed; they name an
+argument, an option or a command only when the definition or the registry
+holds it. What the operator typed that the command does not define, and
+every value, are typed data on the failure (`$commandName`, `$option`,
+`$argumentName`, `$operand`, …), never text of the message, which also
+reaches the log (Specification E-047). The error output shows that word
+before the message, as a JSON string:
+
+```text
+$ app greet Ana --lod
+"--lod": [CN_9011] The command defines no option of that name.
+```
+
+Every failure is one final class, whose private constructor fixes its code,
+on the kariricode/exception base of its family, and each named constructor
+states one rule. Every exception implements `ConsoleException`;
+`InvalidArgumentException` and `InvalidOptionException` take the operator's
+usage errors, which exit 2, or 64 under sysexits. What the command's code
+got wrong is `Configuration`, which exits 1, or 78
+([ADR-019](docs/adr/ADR-019-one-class-per-failure.md)).
+
+| Code | Class | Named constructors | Family |
+|---|---|---|---|
+| CN_9001 | `CommandNotFoundException` | `notRegistered()` | `NotFound` |
+| CN_9002 | `CommandExecutionException` | `threw()` | `Runtime` |
+| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9005 | `MissingArgumentException` (`InvalidArgumentException`) | `notGiven()` | `Validation` |
+| CN_9006 | `CommandLoaderException` | `directoryMissing()` | `Configuration` |
+| CN_9007 | `OutputWriteException` | `cannotOpen()`, `writeFailed()` | `Runtime` |
+| CN_9008 | `UnsupportedRequestException` | `notACommandContext()` | `Configuration` |
+| CN_9009 | `UnexpectedOperandException` (`InvalidArgumentException`) | `beyondTheArguments()` | `Validation` |
+| CN_9010 | `UnknownArgumentException` (`InvalidArgumentException`) | `notDefined()` | `Validation` |
+| CN_9011 | `UnknownOptionException` (`InvalidOptionException`) | `notDefined()`, `notAShortcut()` | `Validation` |
+| CN_9012 | `InvalidAnswerException` | `notYesOrNo()`, `notAnInteger()`, `noValidChoice()` | `Validation` |
+| CN_9020 | `InvalidArgumentDefinitionException` | `malformedName()`, `requiredWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `afterArrayArgument()`, `requiredAfterOptional()` | `Configuration` |
+| CN_9021 | `InvalidOptionDefinitionException` | `malformedName()`, `malformedShortcut()`, `flagWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `shortcutTaken()`, `globalOptionClaimed()` | `Configuration` |
+| CN_9022 | `InvalidCommandException` | `malformedName()`, `aliasTaken()`, `classMissing()`, `notACommand()` | `Configuration` |
+| CN_9023 | `UndefinedInputException` | `argumentNotDefined()`, `optionNotDefined()` | `Configuration` |
+| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()` | `Configuration` |
+| CN_9025 | `InvalidPromptException` | `noChoices()`, `defaultOutsideChoices()` | `Configuration` |
+| CN_9026 | `InvalidStreamException` | `notAnOpenStream()` | `Configuration` |
+| CN_9027 | `HiddenInputUnavailableException` | `noStty()` | `Configuration` |
+| CN_9028 | `InvalidTraceException` | `malformedTraceId()`, `malformedSpanId()`, `spanEndsBeforeStart()` | `Configuration` |
+| CN_9029 | `InvalidSourceLocationException` | `lineBelowOne()`, `columnWithoutLine()`, `columnBelowOne()` | `Configuration` |
+| CN_9030 | `InvalidProgressBarException` | `negativeTotal()`, `widthBelowOne()` | `Configuration` |
+
+## Upgrading from 5.x
+
+6.0.0 gives each failure its own final class and code, and no message repeats
+what the operator typed or a value; `catch` of `ConsoleException`,
+`InvalidArgumentException` and `InvalidOptionException` keeps working, as
+interfaces ([ADR-019](docs/adr/ADR-019-one-class-per-failure.md)). The
+static factories of `ConsoleException` are gone:
+
+| 5.x | 6.0 |
+|---|---|
+| `ConsoleException::commandNotFound($name)` | `CommandNotFoundException::notRegistered($commandName)` |
+| `ConsoleException::executionFailed($name, $reason, $previous)` | `CommandExecutionException::threw($commandName, $previous)` for an exception the command did not catch; `InvalidCommandException::classMissing()`, `notACommand()` for its class; the 3 named constructors of `InvalidMapInputTargetException` for `InputMapper`; `HiddenInputUnavailableException::noStty()` for `password()` |
+| `ConsoleException::invalidArgument($name, $reason)` | the command line: `UnexpectedOperandException::beyondTheArguments()`, `UnknownArgumentException::notDefined()`, the 4 named constructors of `InvalidArgumentValueException`; the command's code: the 6 of `InvalidArgumentDefinitionException`, `UndefinedInputException::argumentNotDefined()`, `InvalidPromptException::noChoices()`, `defaultOutsideChoices()`; a prompt: `InvalidAnswerException::notYesOrNo()`, `notAnInteger()`, `noValidChoice()` |
+| `ConsoleException::invalidOption($name, $reason)` | the command line: `UnknownOptionException::notDefined()`, `notAShortcut()`, the 6 named constructors of `InvalidOptionValueException`; the command's code: the 7 of `InvalidOptionDefinitionException`, `UndefinedInputException::optionNotDefined()` |
+| `ConsoleException::missingRequiredArgument($name)` | `MissingArgumentException::notGiven($argumentName)` |
+| `ConsoleException::loaderFailure($path, $reason)` | `CommandLoaderException::directoryMissing($path)` |
+| `ConsoleException::outputWriteFailure($reason)` | `OutputWriteException::cannotOpen($stream)`, `writeFailed()`; `InvalidStreamException::notAnOpenStream()` for a value that is not a stream |
+| `ConsoleException::unsupportedRequest($type)` | `UnsupportedRequestException::notACommandContext($type)`, now `Configuration` |
+| `\InvalidArgumentException` from `CommandDescriptor`, `CommandRegistry`, `Prompter`, `CommandSpan`, `TraceId`, `SourceLocation` and `ProgressBar` | `InvalidCommandException`, `InvalidStreamException`, `InvalidTraceException`, `InvalidSourceLocationException`, `InvalidProgressBarException`; a `catch (\InvalidArgumentException)` still takes them |
+
+Exit statuses follow the families: a definition or a registration the
+command got wrong exits 1, or 78 under sysexits, where 5.x answered a
+definition with 2 or 64; an invalid answer to a prompt exits 1, or 65,
+instead of 2 or 64. The messages of the error output change: each starts
+with its code, and the word the command does not define comes first.
+
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 
@@ -396,16 +479,17 @@ The 73 public types tagged `@api` are covered: within a major version, a release
 
 ## Development
 
-The Spec v4.3.3 §29 gate, by command (`composer check` runs all but mutation
+The Specification 4.8.1 §29 gate, by command (`composer check` runs all but mutation
 testing, which needs PCOV or Xdebug). The tools come from
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), pinned in
 `devkit.php`, and run this repository's configs (ADR-015):
 
 ```bash
-wget https://github.com/KaririCode-PHP/devkit/releases/download/v1.8.0/kcode.phar
-chmod +x kcode.phar && sudo mv kcode.phar /usr/local/bin/kcode   # once
+curl -fsSLo kcode.phar https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar
+curl -fsSLo kcode.phar.sha256 https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar.sha256
+sha256sum -c kcode.phar.sha256 && sudo install -m 0755 kcode.phar /usr/local/bin/kcode
 composer install && kcode init                                   # runtime, then the toolchain
-composer check && composer infection
+composer check && composer mutation
 ```
 
 | Command | Result |
@@ -415,7 +499,7 @@ composer check && composer infection
 | `composer psalm` | error level 1, 0 errors |
 | `composer complexity` | within the §13 budgets |
 | `composer test` | 360 tests, 790 assertions, 0 failures |
-| `composer infection` | covered MSI 81% |
+| `composer mutation` | covered MSI 81% |
 | `composer security` | audit of the runtime and the toolchain, secret scan and fail-closed tests clean |
 
 Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
@@ -427,7 +511,7 @@ Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 | [SPEC-001](docs/spec/SPEC-001-console-architecture.md) | Architecture, grammar, conformance, verification |
 | [ADR-001](docs/adr/ADR-001-command-discovery-strategy.md) | Command discovery |
 | [ADR-002](docs/adr/ADR-002-exitcode-pure-enum.md) | `ExitCode` pure enum |
-| [ADR-003](docs/adr/ADR-003-error-code-allocation.md) | Error codes 9000–9099 |
+| [ADR-003](docs/adr/ADR-003-error-code-allocation.md) | Error codes 9000–9099 (CN) |
 | [ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md) | Readonly input DTOs |
 | [ADR-005](docs/adr/ADR-005-middleware-pipeline.md) | Middleware pipeline |
 | [ADR-006](docs/adr/ADR-006-diagnostic-output.md) | Diagnostic output |
@@ -443,6 +527,7 @@ Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 | [ADR-016](docs/adr/ADR-016-contract-di-and-config-providers.md) | Contract DI and configuration providers |
 | [ADR-017](docs/adr/ADR-017-exit-codes-by-failure-family.md) | Exit codes by failure family (sysexits, opt-in) |
 | [ADR-018](docs/adr/ADR-018-the-console-normalizer.md) | The console normalizer, and kariricode/router as a dependency |
+| [ADR-019](docs/adr/ADR-019-one-class-per-failure.md) | One class per failure |
 | [CHANGELOG](CHANGELOG.md) | Release history |
 
 ## Security

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\ValueObject;
 
-use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
 
 /**
  * Immutable descriptor for a command argument position.
@@ -33,15 +33,15 @@ final readonly class ArgumentDescriptor
         public bool $isArray = false,
     ) {
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*$/', $name) !== 1) {
-            throw ConsoleException::invalidArgument($name, 'name must start with a letter or digit and contain no spaces');
+            throw InvalidArgumentDefinitionException::malformedName($name);
         }
 
         if ($required && $default !== null) {
-            throw ConsoleException::invalidArgument($name, 'a required argument cannot have a default');
+            throw InvalidArgumentDefinitionException::requiredWithDefault($name);
         }
 
         if ($isArray && $default !== null && !is_array($default)) {
-            throw ConsoleException::invalidArgument($name, 'an array argument default must be an array');
+            throw InvalidArgumentDefinitionException::defaultNotAList($name);
         }
     }
 

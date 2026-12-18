@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Output;
 
+use KaririCode\Console\Exception\OutputWriteException;
+use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Contract\OutputFormatter;
 use KaririCode\Console\Enum\Verbosity;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 
 /**
@@ -49,7 +50,7 @@ final class StreamOutput implements Output
     /**
      * @param mixed $stream An open, writable stream resource (resources cannot be typed).
      *
-     * @throws ConsoleException 9007 when $stream is not an open stream resource
+     * @throws InvalidStreamException when $stream is not an open stream resource
      */
     public function __construct(
         mixed $stream,
@@ -57,7 +58,7 @@ final class StreamOutput implements Output
         ?OutputFormatter $formatter = null,
     ) {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
-            throw ConsoleException::outputWriteFailure('stream argument is not an open stream resource');
+            throw InvalidStreamException::notAnOpenStream();
         }
 
         $this->stream    = $stream;
@@ -74,7 +75,7 @@ final class StreamOutput implements Output
         }
 
         if (@fwrite($this->stream, $this->formatter->format($message)) === false) {
-            throw ConsoleException::outputWriteFailure('fwrite returned false');
+            throw OutputWriteException::writeFailed();
         }
     }
 

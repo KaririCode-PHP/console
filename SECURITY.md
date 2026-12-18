@@ -8,7 +8,7 @@ impact you observed.
 
 ## Supported versions
 
-Security fixes are released for the latest minor version (currently 5.0.x) as
+Security fixes are released for the latest minor version (currently 6.0.x) as
 a patch release.
 
 ## Dependency remediation (OWASP ASVS 5.0 V15.1.1)

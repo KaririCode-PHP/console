@@ -14,6 +14,7 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,7 +43,8 @@ final class CompletionBehaviourTest extends TestCase
     }
 
     #[DataProvider('bashLines')]
-    public function testBash(string $buffer, string $completedLine): void
+    #[Test]
+    public function bash(string $buffer, string $completedLine): void
     {
         self::requireShell('bash');
 
@@ -66,7 +68,8 @@ final class CompletionBehaviourTest extends TestCase
 
     /** @param list<string> $expected */
     #[DataProvider('candidates')]
-    public function testZsh(string $buffer, array $expected): void
+    #[Test]
+    public function zsh(string $buffer, array $expected): void
     {
         self::requireShell('zsh');
 
@@ -79,7 +82,8 @@ final class CompletionBehaviourTest extends TestCase
 
     /** @param list<string> $expected */
     #[DataProvider('candidates')]
-    public function testFish(string $buffer, array $expected): void
+    #[Test]
+    public function fish(string $buffer, array $expected): void
     {
         self::requireShell('fish');
 

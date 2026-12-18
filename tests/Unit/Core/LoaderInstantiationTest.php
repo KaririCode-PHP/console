@@ -15,6 +15,7 @@ use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\Loader\ClassConstantInAttributeCommand;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,7 +27,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CommandRegistry::class)]
 final class LoaderInstantiationTest extends TestCase
 {
-    public function testLoaderRegisteredCommandIsInstantiatedAndRun(): void
+    #[Test]
+    public function loaderRegisteredCommandIsInstantiatedAndRun(): void
     {
         $app = self::appWith(['report:build' => ClassConstantInAttributeCommand::class]);
 
@@ -38,13 +40,14 @@ final class LoaderInstantiationTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function brokenRegistrations(): iterable
     {
-        yield 'class does not exist'        => ['App\\Missing\\Command', 'class App\\Missing\\Command does not exist'];
-        yield 'class is not a Command'      => [\ArrayObject::class, 'ArrayObject does not implement'];
+        yield 'class does not exist'        => ['App\\Missing\\Command', '[CN_9022] The class registered for the command "broken" does not exist.'];
+        yield 'class is not a Command'      => [\ArrayObject::class, '[CN_9022] The class registered for the command "broken" does not implement Command.'];
     }
 
     /** Regression: a missing class was reported as `Command "App\X" is not registered`. */
     #[\PHPUnit\Framework\Attributes\DataProvider('brokenRegistrations')]
-    public function testBrokenRegistrationFailsAgainstTheCommandName(string $className, string $reason): void
+    #[Test]
+    public function brokenRegistrationFailsAgainstTheCommandName(string $className, string $reason): void
     {
         $app    = self::appWith(['broken' => $className]);
         $output = new SplitOutput();
@@ -56,7 +59,8 @@ final class LoaderInstantiationTest extends TestCase
         self::assertStringContainsString($reason, $output->stderr->buffer);
     }
 
-    public function testHelpAndCompletionDegradeGracefullyAroundABrokenCommand(): void
+    #[Test]
+    public function helpAndCompletionDegradeGracefullyAroundABrokenCommand(): void
     {
         $app = self::appWith(['broken' => 'App\\Missing\\Command', 'cache:warm' => AliasedHiddenCommand::class]);
 

@@ -6,12 +6,14 @@ namespace KaririCode\Console\Tests\Unit\Enum;
 
 use KaririCode\Console\Enum\Severity;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Severity::class)]
 final class SeverityTest extends TestCase
 {
-    public function testLabelsArePadded(): void
+    #[Test]
+    public function labelsArePadded(): void
     {
         self::assertSame('ERROR', Severity::Error->label());
         self::assertSame('WARN ', Severity::Warning->label());
@@ -19,14 +21,16 @@ final class SeverityTest extends TestCase
         self::assertSame('HINT ', Severity::Hint->label());
     }
 
-    public function testAnsiColorIsNonEmptyForEveryCase(): void
+    #[Test]
+    public function ansiColorIsNonEmptyForEveryCase(): void
     {
         foreach (Severity::cases() as $severity) {
             self::assertNotSame('', $severity->ansiColor());
         }
     }
 
-    public function testGithubAnnotationMapping(): void
+    #[Test]
+    public function githubAnnotationMapping(): void
     {
         self::assertSame('error', Severity::Error->githubAnnotation());
         self::assertSame('warning', Severity::Warning->githubAnnotation());
@@ -34,7 +38,8 @@ final class SeverityTest extends TestCase
         self::assertSame('notice', Severity::Hint->githubAnnotation());
     }
 
-    public function testIsAtLeastFollowsSeverityOrder(): void
+    #[Test]
+    public function isAtLeastFollowsSeverityOrder(): void
     {
         // Error is the most severe; Hint the least.
         self::assertTrue(Severity::Error->isAtLeast(Severity::Warning));

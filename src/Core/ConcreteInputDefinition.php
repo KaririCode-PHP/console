@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core;
 
+use KaririCode\Console\Exception\UndefinedInputException;
+use KaririCode\Console\Exception\InvalidOptionDefinitionException;
+use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
 use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -44,15 +46,15 @@ final class ConcreteInputDefinition implements InputDefinition
     public function addArgument(ArgumentDescriptor $argument): void
     {
         if ($this->hasArgument($argument->name)) {
-            throw ConsoleException::invalidArgument($argument->name, 'already defined');
+            throw InvalidArgumentDefinitionException::alreadyDefined($argument->name);
         }
 
         if (array_any($this->arguments, static fn(ArgumentDescriptor $a): bool => $a->isArray)) {
-            throw ConsoleException::invalidArgument($argument->name, 'cannot add argument after an array argument');
+            throw InvalidArgumentDefinitionException::afterArrayArgument($argument->name);
         }
 
         if ($argument->required && array_any($this->arguments, static fn(ArgumentDescriptor $a): bool => !$a->required)) {
-            throw ConsoleException::invalidArgument($argument->name, 'required argument cannot follow an optional argument');
+            throw InvalidArgumentDefinitionException::requiredAfterOptional($argument->name);
         }
 
         $this->arguments[] = $argument;
@@ -67,10 +69,10 @@ final class ConcreteInputDefinition implements InputDefinition
     #[\Override]
     public function getArgument(string $name): ArgumentDescriptor
     {
-        /** @var ArgumentDescriptor|null $argument */
+        /** @var ArgumentDescriptor|null $argument Psalm types the result of array_find() as mixed (E-077). */
         $argument = array_find($this->arguments, static fn(ArgumentDescriptor $a): bool => $a->name === $name);
 
-        return $argument ?? throw ConsoleException::invalidArgument($name, 'not defined in this command');
+        return $argument ?? throw UndefinedInputException::argumentNotDefined($name);
     }
 
     // ── Options ──────────────────────────────────────────────────────────
@@ -79,10 +81,10 @@ final class ConcreteInputDefinition implements InputDefinition
     public function addOption(OptionDescriptor $option): void
     {
         if (isset($this->optionsByName[$option->name])) {
-            throw ConsoleException::invalidOption($option->name, 'already defined');
+            throw InvalidOptionDefinitionException::alreadyDefined($option->name);
         }
 
-        /** @var OptionDescriptor|null $clash */
+        /** @var OptionDescriptor|null $clash Psalm types the result of array_find() as mixed (E-077). */
 
         $clash = $option->shortcut === null ? null : array_find(
             $this->optionsByName,
@@ -90,7 +92,7 @@ final class ConcreteInputDefinition implements InputDefinition
         );
 
         if ($clash !== null) {
-            throw ConsoleException::invalidOption($option->name, "shortcut -{$option->shortcut} is already used by --{$clash->name}");
+            throw InvalidOptionDefinitionException::shortcutTaken(optionName: $option->name, shortcut: (string) $option->shortcut, takenBy: $clash->name);
         }
 
         $this->optionsByName[$option->name] = $option;
@@ -106,6 +108,6 @@ final class ConcreteInputDefinition implements InputDefinition
     public function getOption(string $name): OptionDescriptor
     {
         return $this->optionsByName[$name]
-            ?? throw ConsoleException::invalidOption($name, 'not defined in this command');
+            ?? throw UndefinedInputException::optionNotDefined($name);
     }
 }

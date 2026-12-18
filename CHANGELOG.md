@@ -2,6 +2,60 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [6.0.0] - 2026-12-18
+
+Conformance with KaririCode Specification 4.8.1: one final class per
+failure, one named constructor per rule, a family that says who fixes the
+failure, and no message that repeats what the operator typed or a value
+(ADR-019).
+
+### Changed
+
+- **Breaking:** each code has its own final class on the base of its
+  kariricode/contract family, built only by its named constructors: 23 codes
+  in `ConsoleCode` (prefix `CN`) and 58 named constructors, such as
+  `CommandNotFoundException::notRegistered()` and
+  `InvalidOptionValueException::valueMissing()`. `ConsoleException`,
+  `InvalidArgumentException` and `InvalidOptionException` become interfaces,
+  so a `catch` of them keeps working; the static factories of
+  `ConsoleException` are gone, and the README maps each to its named
+  constructors.
+- **Breaking:** what the command's code got wrong is `Configuration`, not a
+  usage error or `Runtime` (E-076): a definition (CN_9020, 9021), a
+  registration (CN_9022), a question for an undefined argument or option
+  (CN_9023), an `InputMapper` target (CN_9024), a prompt (CN_9025), a value
+  that is not a stream (CN_9026), the values of a span, a source location and
+  a progress bar (CN_9028 … 9030), and a secret prompt on a terminal without
+  `stty` (CN_9027). A definition the command got wrong now exits 1, or 78
+  under sysexits, instead of 2 or 64. `UnsupportedRequestException` (CN_9008)
+  moves from `Validation` to `Configuration`.
+- **Breaking:** an unknown argument (CN_9010), an unknown option or shortcut
+  (CN_9011), a surplus operand (CN_9009) and an invalid answer to a prompt
+  (CN_9012) have codes of their own; CN_9003 and CN_9004 keep the values of
+  arguments and options. An invalid answer exits 1, or 65, instead of 2 or 64.
+- **Breaking:** messages state the rule and carry their `[CN_90xx]` tag; what
+  the operator typed that the command does not define, and every value, are
+  typed data on the failure (`$commandName`, `$option`, `$argumentName`,
+  `$operand`, …), not text of the message, which also reaches the log
+  (E-047). The error output shows that word before the message, as a JSON
+  string, and gives the class and message of an exception the command did
+  not catch on the next line (`FailureLine`).
+- The SPL exceptions of `CommandDescriptor`, `CommandRegistry`, `Prompter`,
+  `CommandSpan`, `TraceId`, `SourceLocation` and `ProgressBar` become the
+  `Configuration` failures above; they still extend `\InvalidArgumentException`.
+- Tests carry `#[Test]` and no `test` prefix (§19.8); `ExceptionShapeTest`
+  and `TestNamesTest` check §8.4 and §19.8, and `NamedConstructorsTest` the
+  code, message and data of every named constructor.
+- Devkit 1.9.0 in CI, pinned by its SHA-256; `composer.json` declares
+  Specification 4.8.1.
+
+### Fixed
+
+- A `bool` parameter of a `#[MapInput]` class read an array value as `false`;
+  it is now an invalid value (CN_9003, CN_9004).
+- `tools/named-arguments.php` stopped on a `parent::` call of a class it
+  cannot load.
+
 ## [5.0.0] - 2026-12-17
 
 The folders of `src/` follow the project structure of the KaririCode

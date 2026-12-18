@@ -7,7 +7,7 @@ namespace KaririCode\Console\Enum;
 /**
  * POSIX process exit codes for command results.
  *
- * Pure enum (Spec v4.3.3 §10: pure by default; E-003 reserves backing for external contracts).
+ * Pure enum (Specification 4.8.1 §10: pure by default; E-003 reserves backing for external contracts).
  * Integer values are resolved via exitCode() for use in posix_exit().
  *
  * Success, Failure and Invalid are the statuses scripts already rely on

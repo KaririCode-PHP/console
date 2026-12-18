@@ -12,8 +12,8 @@ use KaririCode\Console\Enum\ExitCodePolicy;
  *
  * The reader closure runs once, on first access — not at construction —
  * so building the service graph never triggers configuration I/O. This
- * lazy resolution is why these are methods and not property hooks: Spec
- * v4.3.3 §11 forbids I/O and lazy initialisation inside hooks.
+ * lazy resolution is why these are methods and not property hooks:
+ * Specification 4.8.1 §11 forbids I/O and lazy initialisation inside hooks.
  *
  * Recognised keys:
  *   name        string        application name        (default Application::DEFAULT_NAME)
@@ -45,7 +45,7 @@ final class ConfiguratorBridge
 
     public function getApplicationName(): string
     {
-        /** @var mixed $name Untyped configuration value; narrowed below. */
+        /** @var mixed $name Psalm reports a mixed assignment without it; a configuration value is untyped, narrowed below (E-077). */
         $name = $this->resolveConfig()['name'] ?? null;
 
         return is_string($name) ? $name : Application::DEFAULT_NAME;
@@ -53,7 +53,7 @@ final class ConfiguratorBridge
 
     public function getApplicationVersion(): string
     {
-        /** @var mixed $version Untyped configuration value; narrowed below. */
+        /** @var mixed $version Psalm reports a mixed assignment without it; a configuration value is untyped, narrowed below (E-077). */
         $version = $this->resolveConfig()['version'] ?? null;
 
         return is_string($version) ? $version : Application::DEFAULT_VERSION;
@@ -62,14 +62,13 @@ final class ConfiguratorBridge
     /** @return list<string> */
     public function getScanPaths(): array
     {
-        /** @var mixed $paths Untyped configuration value; narrowed below. */
         $paths = $this->resolveConfig()['scan_paths'] ?? [];
 
         if (!is_array($paths)) {
             return [];
         }
 
-        /** @var list<string> $strings array_filter(is_string) keeps only strings */
+        /** @var list<string> $strings Psalm does not narrow array_filter() by is_string() (E-077). */
         $strings = array_values(array_filter($paths, is_string(...)));
 
         return $strings;

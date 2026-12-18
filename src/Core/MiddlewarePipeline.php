@@ -51,7 +51,6 @@ final class MiddlewarePipeline
      */
     public function run(CommandContext $context, callable $terminal): CommandResult
     {
-        /** @var \Closure(CommandContext): CommandResult $pipeline */
         $pipeline = array_reduce(
             array_reverse($this->layers),
             /** @param \Closure(CommandContext): CommandResult $carry */

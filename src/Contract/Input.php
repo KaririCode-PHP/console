@@ -36,7 +36,8 @@ interface Input
     /**
      * Validates the raw input against $definition and applies defaults.
      *
-     * @throws \KaririCode\Console\Exception\ConsoleException 9003–9005 on invalid input
+     * @throws \KaririCode\Console\Exception\InvalidArgumentException when the arguments break the definition
+     * @throws \KaririCode\Console\Exception\InvalidOptionException when the options break the definition
      */
     public function parse(InputDefinition $definition): void;
 

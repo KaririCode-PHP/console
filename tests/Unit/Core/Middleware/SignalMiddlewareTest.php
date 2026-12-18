@@ -22,6 +22,7 @@ use KaririCode\Console\ValueObject\TraceId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -41,7 +42,8 @@ final class SignalMiddlewareTest extends TestCase
     }
 
     /** Regression: without async dispatch the handler never ran and SIGTERM was swallowed. */
-    public function testDeliversSignalToCommandWhileItRuns(): void
+    #[Test]
+    public function deliversSignalToCommandWhileItRuns(): void
     {
         $command = self::worker(accept: true, signo: SIGTERM);
 
@@ -51,7 +53,8 @@ final class SignalMiddlewareTest extends TestCase
         self::assertSame(Signal::Terminate, $command->received);
     }
 
-    public function testRestoresPreviousHandlersAndAsyncSetting(): void
+    #[Test]
+    public function restoresPreviousHandlersAndAsyncSetting(): void
     {
         $previous = static function (): void {};
         pcntl_signal(SIGHUP, $previous);
@@ -64,7 +67,8 @@ final class SignalMiddlewareTest extends TestCase
         self::assertFalse(pcntl_async_signals());
     }
 
-    public function testDeclinedSignalIsPassedToThePreviousPhpHandler(): void
+    #[Test]
+    public function declinedSignalIsPassedToThePreviousPhpHandler(): void
     {
         $delivered = null;
         pcntl_signal(SIGHUP, static function (int $signo) use (&$delivered): void {
@@ -78,7 +82,8 @@ final class SignalMiddlewareTest extends TestCase
         self::assertSame(SIGHUP, $delivered);
     }
 
-    public function testDeclinedSignalIsDroppedWhenPreviouslyIgnored(): void
+    #[Test]
+    public function declinedSignalIsDroppedWhenPreviouslyIgnored(): void
     {
         pcntl_signal(SIGHUP, SIG_IGN);
 
@@ -92,7 +97,8 @@ final class SignalMiddlewareTest extends TestCase
      * With SIG_DFL in force the declined signal must terminate the process
      * by that signal (status 128 + 15), exactly as if nobody subscribed.
      */
-    public function testDeclinedSignalTerminatesProcessWhenDispositionWasDefault(): void
+    #[Test]
+    public function declinedSignalTerminatesProcessWhenDispositionWasDefault(): void
     {
         $autoload  = var_export(dirname(__DIR__, 4) . '/vendor/autoload.php', true);
         // The worker is this test class, so the child also needs PHPUnit, which
@@ -117,7 +123,8 @@ final class SignalMiddlewareTest extends TestCase
         self::assertNotContains('survived', $lines);
     }
 
-    public function testPassesThroughCommandsThatAreNotSignalable(): void
+    #[Test]
+    public function passesThroughCommandsThatAreNotSignalable(): void
     {
         $command = new StubCommand();
 

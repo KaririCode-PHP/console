@@ -16,6 +16,7 @@ use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Application::class)]
@@ -46,7 +47,8 @@ final class ApplicationTest extends TestCase
 
     // ── Tests ─────────────────────────────────────────────────────────
 
-    public function testApplicationExposesNameAndVersion(): void
+    #[Test]
+    public function applicationExposesNameAndVersion(): void
     {
         $app = new Application(new CommandRegistry(), 'Test App', '4.0.0');
 
@@ -54,7 +56,8 @@ final class ApplicationTest extends TestCase
         self::assertSame('4.0.0', $app->version);
     }
 
-    public function testRunDispatchesCommandViaFactoryAndReturnsSuccess(): void
+    #[Test]
+    public function runDispatchesCommandViaFactoryAndReturnsSuccess(): void
     {
         $registry = new CommandRegistry();
         $registry->register($this->makeGreetDescriptor());
@@ -69,7 +72,8 @@ final class ApplicationTest extends TestCase
         self::assertStringContainsString('Hello!', $output->buffer);
     }
 
-    public function testRunReturnsFailureForUnregisteredCommand(): void
+    #[Test]
+    public function runReturnsFailureForUnregisteredCommand(): void
     {
         $app = new Application(new CommandRegistry());
 
@@ -80,7 +84,8 @@ final class ApplicationTest extends TestCase
         self::assertSame('missing:command', $result->commandName);
     }
 
-    public function testCommandResultCarriesElapsedTime(): void
+    #[Test]
+    public function commandResultCarriesElapsedTime(): void
     {
         $registry = new CommandRegistry();
         $registry->register($this->makeGreetDescriptor());

@@ -82,9 +82,9 @@ final class CompletionCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        /** @var mixed $shellName Raw CLI value (Input returns mixed by contract); narrowed below. */
+        /** @var mixed $shellName Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $shellName = $input->getArgument('shell');
-        /** @var mixed $program Raw CLI value (Input returns mixed by contract); narrowed below. */
+        /** @var mixed $program Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $program   = $input->getOption('program', 'app');
         $shellName = is_string($shellName) ? $shellName : 'bash';
         $program   = is_string($program) ? $program : 'app';

@@ -4,9 +4,22 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Enum;
 
+use KaririCode\Console\Exception\UnknownOptionException;
+use KaririCode\Console\Exception\UnknownArgumentException;
+use KaririCode\Console\Exception\UnexpectedOperandException;
+use KaririCode\Console\Exception\OutputWriteException;
+use KaririCode\Console\Exception\MissingArgumentException;
+use KaririCode\Console\Exception\InvalidOptionValueException;
+use KaririCode\Console\Exception\InvalidOptionDefinitionException;
+use KaririCode\Console\Exception\InvalidCommandException;
+use KaririCode\Console\Exception\InvalidArgumentValueException;
+use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
+use KaririCode\Console\Exception\InvalidAnswerException;
+use KaririCode\Console\Exception\CommandNotFoundException;
+use KaririCode\Console\Exception\CommandLoaderException;
+use KaririCode\Console\Exception\CommandExecutionException;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\ExitCodePolicy;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\Conflict;
 use KaririCode\Contract\Exception\ContainerFailure;
@@ -20,6 +33,7 @@ use KaririCode\Contract\Exception\Unauthenticated;
 use KaririCode\Contract\Exception\Validation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ExitCodePolicy::class)]
@@ -30,22 +44,29 @@ final class ExitCodePolicyTest extends TestCase
     /** @return iterable<string, array{\Throwable, ExitCode}> */
     public static function conventionalFailures(): iterable
     {
-        yield 'invalid argument' => [ConsoleException::invalidArgument('env', 'unknown'), ExitCode::Invalid];
-        yield 'missing argument' => [ConsoleException::missingRequiredArgument('env'), ExitCode::Invalid];
-        yield 'invalid option' => [ConsoleException::invalidOption('retries', 'not an integer'), ExitCode::Invalid];
-        yield 'unknown command' => [ConsoleException::commandNotFound('deploi'), ExitCode::Failure];
+        yield 'surplus operand' => [UnexpectedOperandException::beyondTheArguments(operand: 'extra', accepted: 1), ExitCode::Invalid];
+        yield 'unknown argument' => [UnknownArgumentException::notDefined('env'), ExitCode::Invalid];
+        yield 'missing argument' => [MissingArgumentException::notGiven('env'), ExitCode::Invalid];
+        yield 'invalid argument value' => [InvalidArgumentValueException::notAnInteger('replicas'), ExitCode::Invalid];
+        yield 'unknown option' => [UnknownOptionException::notDefined('lod'), ExitCode::Invalid];
+        yield 'invalid option value' => [InvalidOptionValueException::notAnInteger('retries'), ExitCode::Invalid];
+        yield 'unknown command' => [CommandNotFoundException::notRegistered('deploi'), ExitCode::Failure];
+        yield 'invalid answer' => [InvalidAnswerException::notAnInteger(), ExitCode::Failure];
+        yield 'invalid definition' => [InvalidOptionDefinitionException::globalOptionClaimed('help'), ExitCode::Failure];
         yield 'not found of the application' => [new class ('user 42') extends \RuntimeException implements NotFound {}, ExitCode::Failure];
         yield 'configuration' => [new class ('no dsn') extends \RuntimeException implements Configuration {}, ExitCode::Failure];
         yield 'no family' => [new \TypeError('null given'), ExitCode::Failure];
     }
 
     #[DataProvider('conventionalFailures')]
-    public function testConventionalKeepsTwoForUsageAndOneForAnythingElse(\Throwable $failure, ExitCode $expected): void
+    #[Test]
+    public function conventionalKeepsTwoForUsageAndOneForAnythingElse(\Throwable $failure, ExitCode $expected): void
     {
         self::assertSame($expected, ExitCodePolicy::Conventional->forFailure($failure));
     }
 
-    public function testConventionalReturnsWhatTheCommandReturned(): void
+    #[Test]
+    public function conventionalReturnsWhatTheCommandReturned(): void
     {
         foreach (ExitCode::cases() as $returned) {
             self::assertSame($returned, ExitCodePolicy::Conventional->forResult($returned));
@@ -78,7 +99,8 @@ final class ExitCodePolicyTest extends TestCase
     }
 
     #[DataProvider('failuresByCategory')]
-    public function testSysexitsAnswersWithTheCodeOfTheCategory(\Throwable $failure, ExitCode $expected, int $status): void
+    #[Test]
+    public function sysexitsAnswersWithTheCodeOfTheCategory(\Throwable $failure, ExitCode $expected, int $status): void
     {
         $exitCode = ExitCodePolicy::Sysexits->forFailure($failure);
 
@@ -89,28 +111,37 @@ final class ExitCodePolicyTest extends TestCase
     /** @return iterable<string, array{\Throwable}> */
     public static function usageErrors(): iterable
     {
-        yield 'unknown command (NotFound)' => [ConsoleException::commandNotFound('deploi')];
-        yield 'invalid argument (Validation)' => [ConsoleException::invalidArgument('env', 'unknown')];
-        yield 'missing argument (Validation)' => [ConsoleException::missingRequiredArgument('env')];
-        yield 'invalid option (Validation)' => [ConsoleException::invalidOption('retries', 'not an integer')];
+        yield 'unknown command (NotFound)' => [CommandNotFoundException::notRegistered('deploi')];
+        yield 'surplus operand (Validation)' => [UnexpectedOperandException::beyondTheArguments(operand: 'extra', accepted: 1)];
+        yield 'unknown argument (Validation)' => [UnknownArgumentException::notDefined('env')];
+        yield 'missing argument (Validation)' => [MissingArgumentException::notGiven('env')];
+        yield 'invalid argument value (Validation)' => [InvalidArgumentValueException::notAnInteger('replicas')];
+        yield 'unknown option (Validation)' => [UnknownOptionException::notAShortcut('z')];
+        yield 'invalid option value (Validation)' => [InvalidOptionValueException::valueMissing('env')];
     }
 
     /** The command line is wrong, not the data: 64, not the 65 or 66 of the family. */
     #[DataProvider('usageErrors')]
-    public function testSysexitsReportsTheUsageErrorsOfConsoleAsUsage(\Throwable $failure): void
+    #[Test]
+    public function sysexitsReportsTheUsageErrorsOfConsoleAsUsage(\Throwable $failure): void
     {
         self::assertSame(ExitCode::Usage, ExitCodePolicy::Sysexits->forFailure($failure));
     }
 
-    public function testSysexitsReadsTheFamiliesOfConsoleItsOwnFailures(): void
+    #[Test]
+    public function sysexitsReadsTheFamiliesOfConsoleItsOwnFailures(): void
     {
-        self::assertSame(ExitCode::TempFail, ExitCodePolicy::Sysexits->forFailure(ConsoleException::executionFailed('deploy', 'remote refused')));
-        self::assertSame(ExitCode::Config, ExitCodePolicy::Sysexits->forFailure(ConsoleException::loaderFailure('/app/Command', 'not a directory')));
-        self::assertSame(ExitCode::TempFail, ExitCodePolicy::Sysexits->forFailure(ConsoleException::outputWriteFailure('broken pipe')));
+        self::assertSame(ExitCode::TempFail, ExitCodePolicy::Sysexits->forFailure(CommandExecutionException::threw('deploy', new \LogicException('remote refused'))));
+        self::assertSame(ExitCode::Config, ExitCodePolicy::Sysexits->forFailure(CommandLoaderException::directoryMissing('/app/Command')));
+        self::assertSame(ExitCode::TempFail, ExitCodePolicy::Sysexits->forFailure(OutputWriteException::writeFailed()));
+        self::assertSame(ExitCode::DataError, ExitCodePolicy::Sysexits->forFailure(InvalidAnswerException::notYesOrNo()));
+        self::assertSame(ExitCode::Config, ExitCodePolicy::Sysexits->forFailure(InvalidArgumentDefinitionException::requiredAfterOptional('path')));
+        self::assertSame(ExitCode::Config, ExitCodePolicy::Sysexits->forFailure(InvalidCommandException::classMissing('deploy', 'App\\Deploy')));
     }
 
     /** Two families: the fault of the server wins, so a mistake fails closed. */
-    public function testSysexitsFailsClosedWhenAThrowableHasTwoFamilies(): void
+    #[Test]
+    public function sysexitsFailsClosedWhenAThrowableHasTwoFamilies(): void
     {
         $notFoundAndRuntime = new class ('ambiguous') extends \RuntimeException implements NotFound, Runtime {};
         $validationAndConfiguration = new class ('ambiguous') extends \RuntimeException implements Validation, Configuration {};
@@ -119,7 +150,8 @@ final class ExitCodePolicyTest extends TestCase
         self::assertSame(ExitCode::Config, ExitCodePolicy::Sysexits->forFailure($validationAndConfiguration));
     }
 
-    public function testSysexitsReportsInvalidAsUsageAndKeepsEveryOtherResult(): void
+    #[Test]
+    public function sysexitsReportsInvalidAsUsageAndKeepsEveryOtherResult(): void
     {
         self::assertSame(ExitCode::Usage, ExitCodePolicy::Sysexits->forResult(ExitCode::Invalid));
 

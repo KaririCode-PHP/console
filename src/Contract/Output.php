@@ -11,7 +11,7 @@ use KaririCode\Console\Enum\Verbosity;
  *
  * Messages may contain formatter markup (<info>, <e>, …). Untrusted text
  * must be passed through AnsiFormatter::escape() before being embedded in
- * markup (Spec v4.3.3 §20 — output is encoded for its sink).
+ * markup (Specification 4.8.1 §20 — output is encoded for its sink).
  *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>

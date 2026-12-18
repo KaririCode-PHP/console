@@ -15,6 +15,7 @@ use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** ADR-017: the exit code of a failure comes from the application's policy. */
@@ -23,33 +24,39 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ExitCodePolicy::class)]
 final class ApplicationExitCodeTest extends TestCase
 {
-    public function testConventionalIsTheDefault(): void
+    #[Test]
+    public function conventionalIsTheDefault(): void
     {
         self::assertSame(ExitCodePolicy::Conventional, (new Application(new CommandRegistry()))->exitCodes);
     }
 
-    public function testConventionalKeepsOneForAFailureOfTheApplication(): void
+    #[Test]
+    public function conventionalKeepsOneForAFailureOfTheApplication(): void
     {
         $output = new BufferedOutput();
         $result = self::app(ExitCodePolicy::Conventional, self::throwing(self::userNotFound()))->run('user:show', new ArgvInput([]), $output);
 
         self::assertSame(1, $result->toExitInt());
-        self::assertSame('Command "user:show" failed: user 42 does not exist', $result->errorMessage);
+        self::assertSame('[CN_9002] The command "user:show" ended on an exception it did not catch.', $result->errorMessage);
     }
 
-    public function testSysexitsAnswersAFailureOfTheApplicationByItsCategory(): void
+    #[Test]
+    public function sysexitsAnswersAFailureOfTheApplicationByItsCategory(): void
     {
         $output = new BufferedOutput();
         $result = self::app(ExitCodePolicy::Sysexits, self::throwing(self::userNotFound()))->run('user:show', new ArgvInput([]), $output);
 
         self::assertSame(ExitCode::NoInput, $result->exitCode);
         self::assertSame(66, $result->toExitInt());
-        // The text the terminal shows does not change with the policy.
-        self::assertSame('Command "user:show" failed: user 42 does not exist', $result->errorMessage);
+        // The text the terminal shows does not change with the policy; the
+        // message of the application's exception reaches the terminal, not
+        // the message of the failure, which also reaches logs (E-047).
+        self::assertSame('[CN_9002] The command "user:show" ended on an exception it did not catch.', $result->errorMessage);
         self::assertStringContainsString('user 42 does not exist', $output->buffer);
     }
 
-    public function testSysexitsAnswersADefectWithSoftware(): void
+    #[Test]
+    public function sysexitsAnswersADefectWithSoftware(): void
     {
         $exit = self::app(ExitCodePolicy::Sysexits, self::throwing(new \TypeError('null given')))
             ->dispatch(new ArgvInput(['user:show']), new BufferedOutput());
@@ -57,16 +64,18 @@ final class ApplicationExitCodeTest extends TestCase
         self::assertSame(70, $exit);
     }
 
-    public function testSysexitsReadsAConsoleFailureThrownByTheCommandAsItIs(): void
+    #[Test]
+    public function sysexitsReadsAConsoleFailureThrownByTheCommandAsItIs(): void
     {
-        $failure = new CommandExecutionException('remote refused', 9002, new \LogicException('cause'));
+        $failure = CommandExecutionException::threw('deploy', new \LogicException('cause'));
         $exit    = self::app(ExitCodePolicy::Sysexits, self::throwing($failure))
             ->dispatch(new ArgvInput(['user:show']), new BufferedOutput());
 
         self::assertSame(75, $exit, 'Runtime, not the category of its previous');
     }
 
-    public function testSysexitsAnswersUsageErrorsWithSixtyFour(): void
+    #[Test]
+    public function sysexitsAnswersUsageErrorsWithSixtyFour(): void
     {
         $app = self::app(ExitCodePolicy::Sysexits, new StubCommand('user:show'));
 
@@ -75,15 +84,19 @@ final class ApplicationExitCodeTest extends TestCase
         self::assertSame(64, $app->run('help', new ArgvInput(['user:shwo']), new BufferedOutput())->toExitInt(), 'help for an unknown command');
     }
 
-    /** A failure of Console itself is reported as it is, not wrapped in 9002. */
-    public function testAConsoleFailureKeepsItsOwnMessage(): void
+    /** A failure of Console itself is reported as it is, not wrapped in CN_9002. */
+    #[Test]
+    public function aConsoleFailureKeepsItsOwnMessage(): void
     {
-        $result = self::app(ExitCodePolicy::Sysexits, new StubCommand('user:show'))->run('user:shwo', new ArgvInput([]), new BufferedOutput());
+        $output = new BufferedOutput();
+        $result = self::app(ExitCodePolicy::Sysexits, new StubCommand('user:show'))->run('user:shwo', new ArgvInput([]), $output);
 
-        self::assertSame('Command "user:shwo" is not registered. Run \'list\' to see available commands.', $result->errorMessage);
+        self::assertSame('[CN_9001] No command is registered under that name; run "list" to see the commands.', $result->errorMessage);
+        self::assertStringContainsString('"user:shwo": [CN_9001]', $output->buffer, 'the terminal shows the name the message leaves out');
     }
 
-    public function testConventionalKeepsTheStatusesScriptsRelyOn(): void
+    #[Test]
+    public function conventionalKeepsTheStatusesScriptsRelyOn(): void
     {
         $app = self::app(ExitCodePolicy::Conventional, new StubCommand('user:show'));
 
@@ -92,7 +105,8 @@ final class ApplicationExitCodeTest extends TestCase
         self::assertSame(1, $app->run('help', new ArgvInput(['user:shwo']), new BufferedOutput())->toExitInt(), 'help for an unknown command');
     }
 
-    public function testSysexitsReportsInvalidReturnedByACommandAsUsage(): void
+    #[Test]
+    public function sysexitsReportsInvalidReturnedByACommandAsUsage(): void
     {
         $invalid = new StubCommand('user:show', body: static fn(): ExitCode => ExitCode::Invalid);
         $retry   = new StubCommand('queue:work', body: static fn(): ExitCode => ExitCode::TempFail);

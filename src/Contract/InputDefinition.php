@@ -33,13 +33,13 @@ interface InputDefinition
 
     public function hasArgument(string $name): bool;
 
-    /** @throws \KaririCode\Console\Exception\ConsoleException 9003 when undeclared */
+    /** @throws \KaririCode\Console\Exception\UndefinedInputException when undeclared */
     public function getArgument(string $name): ArgumentDescriptor;
 
     public function addOption(OptionDescriptor $option): void;
 
     public function hasOption(string $name): bool;
 
-    /** @throws \KaririCode\Console\Exception\ConsoleException 9004 when undeclared */
+    /** @throws \KaririCode\Console\Exception\UndefinedInputException when undeclared */
     public function getOption(string $name): OptionDescriptor;
 }

@@ -7,12 +7,14 @@ namespace KaririCode\Console\Tests\Unit\Core\Output;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BufferedOutput::class)]
 final class BufferedOutputTest extends TestCase
 {
-    public function testWritelnAppendsNewline(): void
+    #[Test]
+    public function writelnAppendsNewline(): void
     {
         $output = new BufferedOutput();
         $output->writeln('hello');
@@ -20,7 +22,8 @@ final class BufferedOutputTest extends TestCase
         self::assertSame("hello\n", $output->buffer);
     }
 
-    public function testFetchClearsBuffer(): void
+    #[Test]
+    public function fetchClearsBuffer(): void
     {
         $output = new BufferedOutput();
         $output->writeln('data');
@@ -31,7 +34,8 @@ final class BufferedOutputTest extends TestCase
         self::assertSame('', $output->buffer);
     }
 
-    public function testVerbosityGateSuppressesLowerPriorityMessages(): void
+    #[Test]
+    public function verbosityGateSuppressesLowerPriorityMessages(): void
     {
         $output = new BufferedOutput(Verbosity::Normal);
         $output->writeln('verbose detail', Verbosity::Verbose);
@@ -39,7 +43,8 @@ final class BufferedOutputTest extends TestCase
         self::assertSame('', $output->buffer);
     }
 
-    public function testVerbosityGatePassesEqualLevel(): void
+    #[Test]
+    public function verbosityGatePassesEqualLevel(): void
     {
         $output = new BufferedOutput(Verbosity::Verbose);
         $output->writeln('verbose detail', Verbosity::Verbose);
@@ -47,7 +52,8 @@ final class BufferedOutputTest extends TestCase
         self::assertStringContainsString('verbose detail', $output->buffer);
     }
 
-    public function testNewLineAddsCorrectNumberOfLineBreaks(): void
+    #[Test]
+    public function newLineAddsCorrectNumberOfLineBreaks(): void
     {
         $output = new BufferedOutput();
         $output->newLine(3);
@@ -55,7 +61,8 @@ final class BufferedOutputTest extends TestCase
         self::assertSame("\n\n\n", $output->buffer);
     }
 
-    public function testClearEmptiesBuffer(): void
+    #[Test]
+    public function clearEmptiesBuffer(): void
     {
         $output = new BufferedOutput();
         $output->write('something');

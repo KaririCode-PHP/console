@@ -7,6 +7,7 @@ namespace KaririCode\Console\Tests\Unit\Core\Formatter;
 use KaririCode\Console\Core\Formatter\TableFormatter;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TableFormatter::class)]
@@ -23,7 +24,8 @@ final class TableFormatterTest extends TestCase
         ));
     }
 
-    public function testRendersHeadersAndRows(): void
+    #[Test]
+    public function rendersHeadersAndRows(): void
     {
         $output = new BufferedOutput();
         $table  = (new TableFormatter($output))
@@ -38,7 +40,8 @@ final class TableFormatterTest extends TestCase
         self::assertStringContainsString('List commands', $buffer);
     }
 
-    public function testEmptyTableRendersNothing(): void
+    #[Test]
+    public function emptyTableRendersNothing(): void
     {
         $output = new BufferedOutput();
         (new TableFormatter($output))->render();
@@ -46,7 +49,8 @@ final class TableFormatterTest extends TestCase
         self::assertSame('', $output->buffer);
     }
 
-    public function testColumnWidthMatchesWidestCell(): void
+    #[Test]
+    public function columnWidthMatchesWidestCell(): void
     {
         $output = new BufferedOutput();
         $table  = (new TableFormatter($output))
@@ -61,7 +65,8 @@ final class TableFormatterTest extends TestCase
         self::assertCount(1, array_unique($widths));
     }
 
-    public function testMultiByteColumnsStayAligned(): void
+    #[Test]
+    public function multiByteColumnsStayAligned(): void
     {
         // Regression guard for mb_strwidth/mb_str_pad: CJK glyphs occupy 2
         // display columns each. With strlen()/str_pad() the border and the
@@ -86,7 +91,8 @@ final class TableFormatterTest extends TestCase
      * Regression: widths were measured on the raw markup, so a cell like
      * "Uses <b>markup</b>" rendered 7 columns short of its border.
      */
-    public function testCellsWithMarkupOrAnsiStayAligned(): void
+    #[Test]
+    public function cellsWithMarkupOrAnsiStayAligned(): void
     {
         foreach ([false, true] as $decorated) {
             $output = new BufferedOutput(decorated: $decorated);

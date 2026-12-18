@@ -7,7 +7,7 @@ namespace KaririCode\Console\Enum;
 /**
  * Output verbosity levels, ordered from least to most verbose.
  *
- * Pure enum (Spec v4.3.3 §10: pure by default; E-003 reserves backing for external contracts).
+ * Pure enum (Specification 4.8.1 §10: pure by default; E-003 reserves backing for external contracts).
  * Integer levels are resolved via level() for threshold comparisons.
  *
  * @package KaririCode\Console\Enum

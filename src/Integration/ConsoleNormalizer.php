@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Integration;
 
+use KaririCode\Console\Exception\UnsupportedRequestException;
 use KaririCode\Console\Contract\CommandContext;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Router\Contract\RequestNormalizer;
 use KaririCode\Router\Core\NormalizedRequest;
 
@@ -22,7 +22,7 @@ use KaririCode\Router\Core\NormalizedRequest;
  * the input, the output and the trace ID from it.
  *
  * Preconditions: normalize() receives a request canNormalize() accepted;
- * another object fails with 9008.
+ * another object fails with UnsupportedRequestException (CN_9008).
  *
  * Side effects: none; the context is carried, not changed.
  *
@@ -44,12 +44,12 @@ final readonly class ConsoleNormalizer implements RequestNormalizer
         return $request instanceof CommandContext;
     }
 
-    /** @throws ConsoleException 9008 for an object that is not a CommandContext */
+    /** @throws UnsupportedRequestException for an object that is not a CommandContext */
     #[\Override]
     public function normalize(object $request): NormalizedRequest
     {
         if (!$request instanceof CommandContext) {
-            throw ConsoleException::unsupportedRequest(get_debug_type($request));
+            throw UnsupportedRequestException::notACommandContext(get_debug_type($request));
         }
 
         return new NormalizedRequest(method: self::METHOD, uri: '/' . $request->commandName, original: $request);

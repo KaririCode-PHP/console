@@ -21,6 +21,7 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,7 +33,8 @@ final class ApplicationGrammarTest extends TestCase
 {
     // ── `--` terminator (regression: flags after it were consumed) ───────
 
-    public function testGlobalFlagsAfterTerminatorReachTheCommandAsOperands(): void
+    #[Test]
+    public function globalFlagsAfterTerminatorReachTheCommandAsOperands(): void
     {
         [$app, $echo] = self::appWithEcho();
         $output       = new SplitOutput();
@@ -44,7 +46,8 @@ final class ApplicationGrammarTest extends TestCase
         self::assertSame(Verbosity::Normal, $output->verbosity);
     }
 
-    public function testCommandNameMayFollowTheTerminator(): void
+    #[Test]
+    public function commandNameMayFollowTheTerminator(): void
     {
         [$app, $echo] = self::appWithEcho();
 
@@ -56,7 +59,8 @@ final class ApplicationGrammarTest extends TestCase
 
     // ── --help / --version (GNU Coding Standards §4.8) ───────────────────
 
-    public function testHelpFlagDescribesTheCommandInsteadOfRunningIt(): void
+    #[Test]
+    public function helpFlagDescribesTheCommandInsteadOfRunningIt(): void
     {
         [$app, $echo] = self::appWithEcho();
         $output       = new SplitOutput();
@@ -68,7 +72,8 @@ final class ApplicationGrammarTest extends TestCase
         self::assertStringContainsString('echo [--] [<words>...]', $output->stdout->buffer);
     }
 
-    public function testHelpFlagAloneDescribesTheApplication(): void
+    #[Test]
+    public function helpFlagAloneDescribesTheApplication(): void
     {
         [$app] = self::appWithEcho();
         $output = new SplitOutput();
@@ -79,7 +84,8 @@ final class ApplicationGrammarTest extends TestCase
         self::assertStringContainsString('echo', $output->stdout->buffer);
     }
 
-    public function testVersionFlagPrintsNameAndVersion(): void
+    #[Test]
+    public function versionFlagPrintsNameAndVersion(): void
     {
         [$app] = self::appWithEcho();
         $output = new SplitOutput();
@@ -90,7 +96,8 @@ final class ApplicationGrammarTest extends TestCase
 
     // ── Reserved options (regression: --debug hijacked command options) ─
 
-    public function testDebugIsNotAGlobalFlagAnymore(): void
+    #[Test]
+    public function debugIsNotAGlobalFlagAnymore(): void
     {
         $command = new StubCommand('build', define: static function (InputDefinition $d): void {
             $d->addOption(new OptionDescriptor('debug', 'Emit debug symbols', acceptsValue: false));
@@ -114,7 +121,8 @@ final class ApplicationGrammarTest extends TestCase
     }
 
     #[DataProvider('reservedOptions')]
-    public function testCommandDeclaringAReservedOptionIsRejected(OptionDescriptor $option): void
+    #[Test]
+    public function commandDeclaringAReservedOptionIsRejected(OptionDescriptor $option): void
     {
         $command = new StubCommand('clash', define: static fn(InputDefinition $d) => $d->addOption($option));
         $app     = ConsoleServiceProvider::buildApplication()->add($command);
@@ -122,14 +130,17 @@ final class ApplicationGrammarTest extends TestCase
 
         $result = $app->run('clash', new ArgvInput([]), $output);
 
-        self::assertSame(ExitCode::Invalid, $result->exitCode);
+        // A definition the command got wrong: Configuration, not a usage error (E-076).
+        self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertSame(0, $command->executions);
-        self::assertStringContainsString('collides with a global option', $output->stderr->buffer);
+        self::assertStringContainsString('[CN_9021]', $output->stderr->buffer);
+        self::assertStringContainsString('claims the name or the shortcut of a global option', $output->stderr->buffer);
     }
 
     // ── Error routing and exit statuses ──────────────────────────────────
 
-    public function testErrorsGoToTheErrorOutputAndNeverToStdout(): void
+    #[Test]
+    public function errorsGoToTheErrorOutputAndNeverToStdout(): void
     {
         $output = new SplitOutput();
 
@@ -137,7 +148,7 @@ final class ApplicationGrammarTest extends TestCase
 
         self::assertSame(1, $status);
         self::assertSame('', $output->stdout->buffer);
-        self::assertStringContainsString('"nope" is not registered', $output->stderr->buffer);
+        self::assertStringContainsString('"nope": [CN_9001] No command is registered under that name', $output->stderr->buffer);
     }
 
     /** @return iterable<string, array{list<string>}> */
@@ -151,7 +162,8 @@ final class ApplicationGrammarTest extends TestCase
 
     /** @param list<string> $tokens */
     #[DataProvider('usageErrors')]
-    public function testUsageErrorsExitWithStatusTwo(array $tokens): void
+    #[Test]
+    public function usageErrorsExitWithStatusTwo(array $tokens): void
     {
         [$app] = self::appWithEcho();
         $app->add(new StubCommand('greet', define: static function (InputDefinition $d): void {
@@ -162,7 +174,8 @@ final class ApplicationGrammarTest extends TestCase
     }
 
     #[Group('security')]
-    public function testErrorTextIsEscapedSoInputCannotForgeMarkup(): void
+    #[Test]
+    public function errorTextIsEscapedSoInputCannotForgeMarkup(): void
     {
         [$app] = self::appWithEcho();
         $output = new SplitOutput();
@@ -173,7 +186,8 @@ final class ApplicationGrammarTest extends TestCase
         self::assertStringContainsString('x</e><info>forged', $output->stderr->buffer);
     }
 
-    public function testStackTraceIsShownOnlyAtDebugVerbosity(): void
+    #[Test]
+    public function stackTraceIsShownOnlyAtDebugVerbosity(): void
     {
         $boom = static fn(Input $i, Output $o): ExitCode => throw new \LogicException('kaboom');
 
@@ -190,7 +204,8 @@ final class ApplicationGrammarTest extends TestCase
 
     // ── add() honours #[AsCommand] like the loaders do ───────────────────
 
-    public function testAddHonoursAsCommandAliasesAndHiddenFlag(): void
+    #[Test]
+    public function addHonoursAsCommandAliasesAndHiddenFlag(): void
     {
         $app = ConsoleServiceProvider::buildApplication()->add(new AliasedHiddenCommand());
 

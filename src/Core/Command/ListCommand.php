@@ -60,7 +60,7 @@ final class ListCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        /** @var mixed $formatName Raw CLI value (Input returns mixed by contract); narrowed below. */
+        /** @var mixed $formatName Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $formatName = $input->getOption('format', 'table');
         $formatName = is_string($formatName) ? $formatName : 'table';
         $format     = OutputFormat::parse($formatName);
@@ -74,7 +74,7 @@ final class ListCommand implements Command
         }
 
         $descriptors = $this->application->registry->all(includeHidden: (bool) $input->getOption('all', default: false));
-        /** @var mixed $prefix Raw CLI value (Input returns mixed by contract); narrowed below. */
+        /** @var mixed $prefix Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $prefix      = $input->getOption('filter');
 
         if (is_string($prefix)) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Prompt;
 
-use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\InvalidAnswerException;
 
 /**
  * Immutable result of a user prompt.
@@ -49,14 +49,14 @@ final readonly class PromptResult
      * (an empty answer is false). Anything else is rejected rather than
      * silently read as "no".
      *
-     * @throws ConsoleException 9003 on an unrecognised answer
+     * @throws InvalidAnswerException on an unrecognised answer
      */
     public function asBoolean(): bool
     {
         return match (strtolower(trim($this->value))) {
             '1', 'true', 'yes', 'y', 'on'       => true,
             '0', 'false', 'no', 'n', 'off', ''  => false,
-            default => throw ConsoleException::invalidArgument('answer', "expects yes/no, got {$this->quoted()}"),
+            default => throw InvalidAnswerException::notYesOrNo(),
         };
     }
 
@@ -64,7 +64,7 @@ final readonly class PromptResult
      * An empty answer yields $default; anything else must be an integer
      * ("1.9" and "abc" are rejected, not truncated or replaced).
      *
-     * @throws ConsoleException 9003 when the answer is not an integer
+     * @throws InvalidAnswerException when the answer is not an integer
      */
     public function asInt(int $default = 0): int
     {
@@ -73,16 +73,11 @@ final readonly class PromptResult
         }
 
         return filter_var(trim($this->value), filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE)
-            ?? throw ConsoleException::invalidArgument('answer', "expects an integer, got {$this->quoted()}");
+            ?? throw InvalidAnswerException::notAnInteger();
     }
 
     public function isEmpty(): bool
     {
         return $this->value === '';
-    }
-
-    private function quoted(): string
-    {
-        return var_export($this->value, return: true);
     }
 }

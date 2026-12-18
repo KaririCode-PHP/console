@@ -14,6 +14,7 @@ use KaririCode\Console\Tests\Fixture\RecordingContainer;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Contract\DI\ServiceProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConsoleServiceProvider::class)]
@@ -22,13 +23,15 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Application::class)]
 final class ConsoleProvidersTest extends TestCase
 {
-    public function testServiceProviderImplementsTheContract(): void
+    #[Test]
+    public function serviceProviderImplementsTheContract(): void
     {
         self::assertInstanceOf(ServiceProvider::class, new ConsoleServiceProvider());
         self::assertInstanceOf(ConfigProvider::class, new ConsoleConfigProvider());
     }
 
-    public function testRegisterBindsApplicationAsALazySingleton(): void
+    #[Test]
+    public function registerBindsApplicationAsALazySingleton(): void
     {
         $reads = 0;
         $configurator = new ConfiguratorBridge(static function () use (&$reads): array {
@@ -54,7 +57,8 @@ final class ConsoleProvidersTest extends TestCase
         self::assertSame(1, $reads);
     }
 
-    public function testBootHasNothingToWire(): void
+    #[Test]
+    public function bootHasNothingToWire(): void
     {
         $container = new RecordingContainer();
         $provider = new ConsoleServiceProvider();
@@ -65,7 +69,8 @@ final class ConsoleProvidersTest extends TestCase
         self::assertFalse($container->has(CommandRegistry::class));
     }
 
-    public function testConfigProviderDeclaresTheKeysConsoleReads(): void
+    #[Test]
+    public function configProviderDeclaresTheKeysConsoleReads(): void
     {
         $provider = new ConsoleConfigProvider();
 
@@ -81,7 +86,8 @@ final class ConsoleProvidersTest extends TestCase
         self::assertSame(array_keys($provider->defaults()), array_keys($provider->schema()));
     }
 
-    public function testExplicitNameAndVersionWinOverConfiguration(): void
+    #[Test]
+    public function explicitNameAndVersionWinOverConfiguration(): void
     {
         $configurator = new ConfiguratorBridge(static fn(): array => ['name' => 'cfg', 'version' => '1.0']);
 
@@ -91,7 +97,8 @@ final class ConsoleProvidersTest extends TestCase
     }
 
     /** ADR-017: Sysexits only when asked; an explicit policy wins over configuration. */
-    public function testSysexitsIsOptInThroughConfigurationOrTheFactories(): void
+    #[Test]
+    public function sysexitsIsOptInThroughConfigurationOrTheFactories(): void
     {
         $sysexits = new ConfiguratorBridge(static fn(): array => ['sysexits' => true]);
         $truthy   = new ConfiguratorBridge(static fn(): array => ['sysexits' => 'yes']);
@@ -105,7 +112,8 @@ final class ConsoleProvidersTest extends TestCase
         self::assertSame(['Tool', '2.0'], [ConsoleServiceProvider::buildApplication('Tool', '2.0', ExitCodePolicy::Sysexits)->name, ConsoleServiceProvider::buildApplication('Tool', '2.0')->version]);
     }
 
-    public function testEveryBuiltInCommandIsRegistered(): void
+    #[Test]
+    public function everyBuiltInCommandIsRegistered(): void
     {
         $app = ConsoleServiceProvider::buildApplication();
 
@@ -114,7 +122,8 @@ final class ConsoleProvidersTest extends TestCase
         }
     }
 
-    public function testBridgeKeepsOnlyStringScanPathsAsAList(): void
+    #[Test]
+    public function bridgeKeepsOnlyStringScanPathsAsAList(): void
     {
         $bridge = new ConfiguratorBridge(static fn(): array => ['scan_paths' => ['src/A', 42, 'src/B', null], 'debug' => true]);
 
@@ -122,7 +131,8 @@ final class ConsoleProvidersTest extends TestCase
         self::assertTrue($bridge->isDebug());
     }
 
-    public function testDefaultsMatchWhatTheBridgeAndApplicationFallBackTo(): void
+    #[Test]
+    public function defaultsMatchWhatTheBridgeAndApplicationFallBackTo(): void
     {
         $defaults = (new ConsoleConfigProvider())->defaults();
         $bridge = new ConfiguratorBridge(static fn(): array => []);

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core;
 
+use KaririCode\Console\Exception\InvalidCommandException;
 use KaririCode\Console\Core\CommandRegistry;
 use KaririCode\Console\Exception\CommandNotFoundException;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CommandRegistry::class)]
@@ -21,7 +23,8 @@ final class CommandRegistryTest extends TestCase
         $this->registry = new CommandRegistry();
     }
 
-    public function testRegisterAndRetrieveDescriptor(): void
+    #[Test]
+    public function registerAndRetrieveDescriptor(): void
     {
         $descriptor = new CommandDescriptor(
             name: 'greet',
@@ -35,7 +38,8 @@ final class CommandRegistryTest extends TestCase
         self::assertSame($descriptor, $this->registry->get('greet'));
     }
 
-    public function testAliasesAreResolvedToSameDescriptor(): void
+    #[Test]
+    public function aliasesAreResolvedToSameDescriptor(): void
     {
         $descriptor = new CommandDescriptor(
             name: 'list',
@@ -51,7 +55,8 @@ final class CommandRegistryTest extends TestCase
         self::assertSame($descriptor, $this->registry->get('ls'));
     }
 
-    public function testGetThrowsOnUnknownCommand(): void
+    #[Test]
+    public function getThrowsOnUnknownCommand(): void
     {
         $this->expectException(CommandNotFoundException::class);
         $this->expectExceptionCode(9001);
@@ -59,7 +64,8 @@ final class CommandRegistryTest extends TestCase
         $this->registry->get('unknown:command');
     }
 
-    public function testAllExcludesHiddenByDefault(): void
+    #[Test]
+    public function allExcludesHiddenByDefault(): void
     {
         $this->registry->register(new CommandDescriptor(
             name: 'visible',
@@ -80,7 +86,8 @@ final class CommandRegistryTest extends TestCase
         self::assertSame('visible', $all[0]->name);
     }
 
-    public function testAllIncludesHiddenWhenRequested(): void
+    #[Test]
+    public function allIncludesHiddenWhenRequested(): void
     {
         $this->registry->register(new CommandDescriptor(
             name: 'hidden',
@@ -92,7 +99,8 @@ final class CommandRegistryTest extends TestCase
         self::assertCount(1, $this->registry->all(includeHidden: true));
     }
 
-    public function testAllResultIsSortedByName(): void
+    #[Test]
+    public function allResultIsSortedByName(): void
     {
         foreach (['zebra', 'apple', 'mango'] as $name) {
             $this->registry->register(new CommandDescriptor($name, '', StubCommand::class));
@@ -104,7 +112,8 @@ final class CommandRegistryTest extends TestCase
     }
 
     /** Regression: an overridden command stayed reachable through its old aliases. */
-    public function testReplacingACommandDropsItsOldAliases(): void
+    #[Test]
+    public function replacingACommandDropsItsOldAliases(): void
     {
         $registry = new CommandRegistry();
         $registry->register(new CommandDescriptor('list', 'built-in', \stdClass::class, aliases: ['commands']));
@@ -114,18 +123,22 @@ final class CommandRegistryTest extends TestCase
         self::assertFalse($registry->has('commands'));
     }
 
-    public function testAnAliasCannotShadowAnotherCommand(): void
+    #[Test]
+    public function anAliasCannotShadowAnotherCommand(): void
     {
         $registry = new CommandRegistry();
         $registry->register(new CommandDescriptor('list', 'built-in', \stdClass::class));
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('already taken by "list"');
-
-        $registry->register(new CommandDescriptor('deploy', 'x', \stdClass::class, aliases: ['list']));
+        try {
+            $registry->register(new CommandDescriptor('deploy', 'x', \stdClass::class, aliases: ['list']));
+            self::fail('an alias shadowed another command');
+        } catch (InvalidCommandException $e) {
+            self::assertSame(['list', 'deploy', 'list'], [$e->alias, $e->commandName, $e->owner]);
+        }
     }
 
-    public function testReRegisteringTheSameCommandIsIdempotent(): void
+    #[Test]
+    public function reRegisteringTheSameCommandIsIdempotent(): void
     {
         $registry = new CommandRegistry();
         $descriptor = new CommandDescriptor('cache:warm', 'x', \stdClass::class, aliases: ['warm']);

@@ -78,7 +78,7 @@ final class AnsiFormatter implements OutputFormatter
     #[\Override]
     public function format(string $message): string
     {
-        /** @var list<string> $open */
+        /** @var list<string> $open Psalm keeps the empty literal as array<never, never> and misses the pushes below (E-077). */
         $open = [];
 
         $formatted = preg_replace_callback(

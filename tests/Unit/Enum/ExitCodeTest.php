@@ -6,12 +6,14 @@ namespace KaririCode\Console\Tests\Unit\Enum;
 
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ExitCode::class)]
 final class ExitCodeTest extends TestCase
 {
-    public function testExitCodeValues(): void
+    #[Test]
+    public function exitCodeValues(): void
     {
         self::assertSame(0, ExitCode::Success->exitCode());
         self::assertSame(1, ExitCode::Failure->exitCode());
@@ -19,7 +21,8 @@ final class ExitCodeTest extends TestCase
     }
 
     /** sysexits(3): the values of <sysexits.h> since 4.0BSD. */
-    public function testSysexitsCasesCarryTheirBsdValuesBothWays(): void
+    #[Test]
+    public function sysexitsCasesCarryTheirBsdValuesBothWays(): void
     {
         $values = [
             64 => ExitCode::Usage,
@@ -40,17 +43,20 @@ final class ExitCodeTest extends TestCase
         self::assertCount(10, ExitCode::cases());
     }
 
-    public function testFromIntMapsZeroToSuccess(): void
+    #[Test]
+    public function fromIntMapsZeroToSuccess(): void
     {
         self::assertSame(ExitCode::Success, ExitCode::fromInt(0));
     }
 
-    public function testFromIntMapsOneToFailure(): void
+    #[Test]
+    public function fromIntMapsOneToFailure(): void
     {
         self::assertSame(ExitCode::Failure, ExitCode::fromInt(1));
     }
 
-    public function testFromIntMapsTwoToInvalidAndAnyOtherFailureToFailure(): void
+    #[Test]
+    public function fromIntMapsTwoToInvalidAndAnyOtherFailureToFailure(): void
     {
         // Only 2 means "invalid usage"; every other non-zero status is a failure.
         self::assertSame(ExitCode::Invalid, ExitCode::fromInt(2));
@@ -62,7 +68,8 @@ final class ExitCodeTest extends TestCase
         self::assertSame(ExitCode::Failure, ExitCode::fromInt(74));
     }
 
-    public function testIsSuccessReturnsTrueOnlyForSuccess(): void
+    #[Test]
+    public function isSuccessReturnsTrueOnlyForSuccess(): void
     {
         self::assertTrue(ExitCode::Success->isSuccess());
         self::assertFalse(ExitCode::Failure->isSuccess());
