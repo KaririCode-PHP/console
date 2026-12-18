@@ -2,6 +2,15 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [6.0.1] — 2026-12-18
+
+### Changed
+
+- Requires kariricode/router ^6.0, the release of the router that follows
+  KaririCode Specification 4.8.1. The package reads only its `RequestNormalizer` contract and `NormalizedRequest`, which 6.0 keeps as
+  they were, so its behaviour does not change; the lock moves to
+  kariricode/router 6.0.0 and kariricode/exception 2.2.1.
+
 ## [6.0.0] - 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: one final class per
