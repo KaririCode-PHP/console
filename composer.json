@@ -78,7 +78,10 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.8.1"
+            "spec": "4.8.1",
+            "providers": [
+                "KaririCode\\Console\\Provider\\ConsoleServiceProvider"
+            ]
         }
     },
     "config": {
