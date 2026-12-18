@@ -12,6 +12,7 @@ use KaririCode\Console\Core\Output\DiagnosticOutput;
 use KaririCode\Console\ValueObject\SourceLocation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DiagnosticOutput::class)]
@@ -19,7 +20,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SourceLocation::class)]
 final class DiagnosticOutputTest extends TestCase
 {
-    public function testHumanFormatWritesLocationLabelAndMessage(): void
+    #[Test]
+    public function humanFormatWritesLocationLabelAndMessage(): void
     {
         $inner = new BufferedOutput();
 
@@ -29,7 +31,8 @@ final class DiagnosticOutputTest extends TestCase
     }
 
     #[Group('security')]
-    public function testHumanFormatNeutralisesMarkupAndEscapeSequences(): void
+    #[Test]
+    public function humanFormatNeutralisesMarkupAndEscapeSequences(): void
     {
         $inner = new BufferedOutput();
 
@@ -39,7 +42,8 @@ final class DiagnosticOutputTest extends TestCase
         self::assertStringNotContainsString("\e", $inner->buffer);
     }
 
-    public function testGithubFormatEmitsAnnotation(): void
+    #[Test]
+    public function githubFormatEmitsAnnotation(): void
     {
         $inner = new BufferedOutput();
 
@@ -54,7 +58,8 @@ final class DiagnosticOutputTest extends TestCase
      * workflow command (the CVE-2020-15228 class of injection).
      */
     #[Group('security')]
-    public function testGithubFormatCannotInjectWorkflowCommands(): void
+    #[Test]
+    public function githubFormatCannotInjectWorkflowCommands(): void
     {
         $inner = new BufferedOutput();
 
@@ -68,7 +73,8 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame(1, substr_count($inner->buffer, "\n"), 'exactly one workflow command line');
     }
 
-    public function testJsonFormatBuffersUntilFlush(): void
+    #[Test]
+    public function jsonFormatBuffersUntilFlush(): void
     {
         $inner       = new BufferedOutput();
         $diagnostics = new DiagnosticOutput($inner, DiagnosticFormat::Json);
@@ -88,7 +94,8 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame(0, $diagnostics->countBuffered());
     }
 
-    public function testJsonFormatSurvivesInvalidUtf8AndMarkup(): void
+    #[Test]
+    public function jsonFormatSurvivesInvalidUtf8AndMarkup(): void
     {
         $inner       = new BufferedOutput();
         $diagnostics = new DiagnosticOutput($inner, DiagnosticFormat::Json);
@@ -102,7 +109,8 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame("bad \u{FFFD}( <info>x</info>", $decoded[0]['message'] ?? null);
     }
 
-    public function testFlushIsNoOpForNonJsonFormats(): void
+    #[Test]
+    public function flushIsNoOpForNonJsonFormats(): void
     {
         $inner = new BufferedOutput();
 
@@ -111,7 +119,8 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame('', $inner->buffer);
     }
 
-    public function testStandardWritesAndSettingsDelegateToInner(): void
+    #[Test]
+    public function standardWritesAndSettingsDelegateToInner(): void
     {
         $inner       = new BufferedOutput();
         $diagnostics = new DiagnosticOutput($inner);
@@ -124,13 +133,15 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame($inner, $diagnostics->errorOutput);
     }
 
-    public function testFormatParsingFailsClosed(): void
+    #[Test]
+    public function formatParsingFailsClosed(): void
     {
         self::assertSame(DiagnosticFormat::GitHub, DiagnosticFormat::parse(' GitHub '));
         self::assertNull(DiagnosticFormat::parse('sarif'));
     }
 
-    public function testSourceLocationRejectsInvalidPositions(): void
+    #[Test]
+    public function sourceLocationRejectsInvalidPositions(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 

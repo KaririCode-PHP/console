@@ -8,17 +8,20 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AnsiFormatter::class)]
 final class AnsiFormatterTest extends TestCase
 {
-    public function testAppliesKnownTagsWhenDecorated(): void
+    #[Test]
+    public function appliesKnownTagsWhenDecorated(): void
     {
         self::assertSame("\e[32mok\e[0m", (new AnsiFormatter(decorated: true))->format('<info>ok</info>'));
     }
 
-    public function testStripsKnownTagsWhenNotDecorated(): void
+    #[Test]
+    public function stripsKnownTagsWhenNotDecorated(): void
     {
         self::assertSame('ok and error', (new AnsiFormatter(decorated: false))->format('<info>ok</info> and <e>error</e>'));
     }
@@ -35,13 +38,15 @@ final class AnsiFormatterTest extends TestCase
 
     /** Regression: the 4.2 formatter deleted every <…> it did not know. */
     #[DataProvider('textThatIsNotMarkup')]
-    public function testLeavesNonMarkupUntouchedInBothModes(string $text): void
+    #[Test]
+    public function leavesNonMarkupUntouchedInBothModes(string $text): void
     {
         self::assertSame($text, (new AnsiFormatter(decorated: true))->format($text));
         self::assertSame($text, (new AnsiFormatter(decorated: false))->format($text));
     }
 
-    public function testClosingAnInnerStyleRestoresTheOuterOne(): void
+    #[Test]
+    public function closingAnInnerStyleRestoresTheOuterOne(): void
     {
         self::assertSame(
             "\e[1mbold \e[32mgreen\e[0m\e[1m still bold\e[0m",
@@ -49,18 +54,21 @@ final class AnsiFormatterTest extends TestCase
         );
     }
 
-    public function testUnclosedStyleIsResetAtEndOfMessage(): void
+    #[Test]
+    public function unclosedStyleIsResetAtEndOfMessage(): void
     {
         self::assertSame("\e[33mno close\e[0m", (new AnsiFormatter(decorated: true))->format('<comment>no close'));
     }
 
-    public function testUnbalancedClosingTagStaysVisible(): void
+    #[Test]
+    public function unbalancedClosingTagStaysVisible(): void
     {
         self::assertSame('oops</info>', (new AnsiFormatter(decorated: true))->format('oops</info>'));
     }
 
     #[Group('security')]
-    public function testEscapedTextRendersLiterallyInsideMarkup(): void
+    #[Test]
+    public function escapedTextRendersLiterallyInsideMarkup(): void
     {
         $formatter = new AnsiFormatter(decorated: false);
         $hostile   = 'name</e><info>forged';
@@ -69,7 +77,8 @@ final class AnsiFormatterTest extends TestCase
     }
 
     #[Group('security')]
-    public function testEscapeNeutralisesTerminalControlSequences(): void
+    #[Test]
+    public function escapeNeutralisesTerminalControlSequences(): void
     {
         $escaped = AnsiFormatter::escape("clear\e[2J\rspoof\x07bell\u{009B}csi\ttab\nline");
 
@@ -78,17 +87,20 @@ final class AnsiFormatterTest extends TestCase
     }
 
     #[Group('security')]
-    public function testEscapeScrubsInvalidUtf8(): void
+    #[Test]
+    public function escapeScrubsInvalidUtf8(): void
     {
         self::assertTrue(mb_check_encoding(AnsiFormatter::escape("bad \xC3\x28 byte"), 'UTF-8'));
     }
 
-    public function testEscapePreservesAnExistingBackslashBeforeLessThan(): void
+    #[Test]
+    public function escapePreservesAnExistingBackslashBeforeLessThan(): void
     {
         self::assertSame('C:\\<dir>', (new AnsiFormatter(decorated: false))->format(AnsiFormatter::escape('C:\\<dir>')));
     }
 
-    public function testDecoratedIsAPublicMutableSetting(): void
+    #[Test]
+    public function decoratedIsAPublicMutableSetting(): void
     {
         $formatter = new AnsiFormatter(decorated: true);
         $formatter->decorated = false;

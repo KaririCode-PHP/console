@@ -18,6 +18,7 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Application::class)]
@@ -40,7 +41,8 @@ final class ApplicationDispatchTest extends TestCase
 
     // ── Command-name stripping (regression: name must not become arg[0]) ──
 
-    public function testDispatchStripsCommandNameFromPositionalArguments(): void
+    #[Test]
+    public function dispatchStripsCommandNameFromPositionalArguments(): void
     {
         $command = new class implements Command {
             public ?string $receivedName = null;
@@ -66,7 +68,8 @@ final class ApplicationDispatchTest extends TestCase
         self::assertSame('World', $command->receivedName);
     }
 
-    public function testDispatchDefaultsToListCommand(): void
+    #[Test]
+    public function dispatchDefaultsToListCommand(): void
     {
         $command = new class implements Command {
             public bool $ran = false;
@@ -89,7 +92,8 @@ final class ApplicationDispatchTest extends TestCase
 
     // ── Global verbosity flags ───────────────────────────────────────────
 
-    public function testVerboseFlagRaisesOutputVerbosity(): void
+    #[Test]
+    public function verboseFlagRaisesOutputVerbosity(): void
     {
         $command = new class implements Command {
             public string $name = 'noisy';
@@ -112,7 +116,8 @@ final class ApplicationDispatchTest extends TestCase
         self::assertStringContainsString('verbose detail', $verbose->buffer);
     }
 
-    public function testGlobalFlagIsNotPassedToCommandParser(): void
+    #[Test]
+    public function globalFlagIsNotPassedToCommandParser(): void
     {
         // The command declares NO -v option; dispatch must consume it globally
         // rather than letting ArgvInput reject it as an unknown shortcut.
@@ -132,7 +137,8 @@ final class ApplicationDispatchTest extends TestCase
         self::assertSame(0, $exit);
     }
 
-    public function testNoInteractionFlagDisablesInteractivity(): void
+    #[Test]
+    public function noInteractionFlagDisablesInteractivity(): void
     {
         $command = new class implements Command {
             public ?bool $interactive = null;
@@ -158,7 +164,8 @@ final class ApplicationDispatchTest extends TestCase
 
     // ── Throwable handling (no PHP fatal escapes dispatch) ───────────────
 
-    public function testUncaughtThrowableBecomesFailureExitCode(): void
+    #[Test]
+    public function uncaughtThrowableBecomesFailureExitCode(): void
     {
         $command = new class implements Command {
             public string $name = 'boom';

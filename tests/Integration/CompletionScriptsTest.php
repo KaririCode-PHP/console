@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +37,8 @@ final class CompletionScriptsTest extends TestCase
     }
 
     #[DataProvider('shells')]
-    public function testScriptIsValidAndSourcingItExecutesNothing(string $shell, string $check, string $source): void
+    #[Test]
+    public function scriptIsValidAndSourcingItExecutesNothing(string $shell, string $check, string $source): void
     {
         if (trim((string) shell_exec('command -v ' . escapeshellarg($shell))) === '') {
             self::markTestSkipped("{$shell} is not installed.");

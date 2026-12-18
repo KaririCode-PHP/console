@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Formatter;
 
+use KaririCode\Console\Exception\InvalidProgressBarException;
 use KaririCode\Console\Contract\Output;
 
 /**
@@ -56,15 +57,19 @@ final class ProgressBar
      * @param int $total    Units of work; 0 means unknown (spinner mode).
      * @param int $barWidth Bar length in columns.
      *
-     * @throws \InvalidArgumentException when $total < 0 or $barWidth < 1
+     * @throws InvalidProgressBarException when $total < 0 or $barWidth < 1
      */
     public function __construct(
         private readonly Output $output,
         public readonly int $total = 0,
         private readonly int $barWidth = 40,
     ) {
-        if ($total < 0 || $barWidth < 1) {
-            throw new \InvalidArgumentException("ProgressBar needs total >= 0 and barWidth >= 1, got {$total} and {$barWidth}.");
+        if ($total < 0) {
+            throw InvalidProgressBarException::negativeTotal();
+        }
+
+        if ($barWidth < 1) {
+            throw InvalidProgressBarException::widthBelowOne();
         }
     }
 

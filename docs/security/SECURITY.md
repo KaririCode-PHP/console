@@ -1,6 +1,6 @@
 # Security — KaririCode\Console
 
-Spec v4.3.3 §22 (ASVS alignment) and §24 (Security Conformance Gate).
+Specification 4.8.1 §22 (ASVS alignment) and §24 (Security Conformance Gate).
 Declared in `composer.json`: `extra.kariricode.asvs = { version: "5.0", level: 1 }`.
 
 ## Threat model
@@ -18,20 +18,23 @@ logs and to telemetry closures.
 | T3 | CI workflow-command injection through diagnostics | GitHub mode percent-encodes data and properties (`@actions/toolkit` rules) | `DiagnosticOutputTest` |
 | T4 | Secret disclosure or alteration at a password prompt | Echo disabled with `stty` only on a TTY, always restored (`finally`); **fails closed** when a TTY cannot hide input; the secret is used exactly as typed (ASVS V6.2.8) | `PasswordPromptTest` (real pseudo-terminal), `PrompterTest` |
 | T5 | Loading unintended code through discovery | Only autoloadable classes implementing `Command` under configured paths; files are never `include`d | `AttributeCommandLoaderTest`, `LoaderInstantiationTest` |
-| T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and error message | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest` |
+| T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and the failure's message, which states its rule and never repeats what the operator typed or a value (E-047, ADR-019) | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest`, `NamedConstructorsTest` |
 | T7 | A process that cannot be stopped (availability) | Asynchronous signal delivery; declined signals get their previous disposition | `SignalMiddlewareTest` (real `posix_kill`) |
 | T8 | Supply chain (A03) | Runtime dependencies limited to two PSR interface packages; CI actions pinned by commit SHA; checklist below | `SpecConformanceTest`, `composer security` |
 
-**Residual risk.** Exception messages are printed to stderr and passed to
-the logging closure unchanged; if a command throws with secrets in the
-message (e.g. a DSN), the host must redact them (§23.7 redaction processor).
+**Residual risk.** Console's own failures never repeat what the operator
+typed or a value; stderr shows the word of the command line a usage error
+rejects, escaped. An exception a command does not catch keeps its own
+message: it reaches stderr, and the PSR-3 logger as the `exception` of
+`console.command.error`. If a command throws with secrets in the message
+(e.g. a DSN), the host must redact them (§23.7 redaction processor).
 
 ## ASVS 5.0 — Level 1 scope
 
 ASVS verifies applications; for this library the applicable area is output
 encoding and injection prevention (ASVS chapter 1, *Encoding and
 Sanitization*, including the 1.2.x injection-prevention requirements, which
-Spec v4.3.3 maps explicitly), plus input validation at the CLI boundary and
+Specification 4.8.1 maps explicitly), plus input validation at the CLI boundary and
 security-relevant logging. Authentication, sessions, access control,
 cryptography, web front-end and API chapters do not apply: Console has no such
 surface.

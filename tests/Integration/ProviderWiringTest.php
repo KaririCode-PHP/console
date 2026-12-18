@@ -18,6 +18,7 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandSpan;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConsoleServiceProvider::class)]
@@ -26,7 +27,8 @@ use PHPUnit\Framework\TestCase;
 final class ProviderWiringTest extends TestCase
 {
     /** Regression: scan_paths was read by nothing. */
-    public function testConfiguredScanPathsAreDiscovered(): void
+    #[Test]
+    public function configuredScanPathsAreDiscovered(): void
     {
         $reads        = 0;
         $configurator = new ConfiguratorBridge(static function () use (&$reads): array {
@@ -42,7 +44,8 @@ final class ProviderWiringTest extends TestCase
         self::assertSame(1, $reads, 'configuration is read once, lazily');
     }
 
-    public function testEveryTelemetrySignalIsEmittedForOneCommandAndShareOneTraceId(): void
+    #[Test]
+    public function everyTelemetrySignalIsEmittedForOneCommandAndShareOneTraceId(): void
     {
         $signals = new \ArrayObject();
         $logger  = new RecordingLogger($signals);
@@ -80,7 +83,8 @@ final class ProviderWiringTest extends TestCase
     }
 
     /** ADR-017: with 'sysexits' configured, the span and the process agree on the code. */
-    public function testConfiguredSysexitsReachesTheSpanAndTheExitStatus(): void
+    #[Test]
+    public function configuredSysexitsReachesTheSpanAndTheExitStatus(): void
     {
         $spans    = [];
         $provider = new ConsoleServiceProvider(

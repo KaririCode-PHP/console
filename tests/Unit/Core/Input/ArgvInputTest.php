@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Input;
 
+use KaririCode\Console\Exception\UnknownOptionException;
 use KaririCode\Console\Core\ConcreteInputDefinition;
 use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ArgvInput::class)]
@@ -17,7 +19,8 @@ final class ArgvInputTest extends TestCase
 {
     // ── Positional arguments ──────────────────────────────────────────
 
-    public function testParsesPositionalArgument(): void
+    #[Test]
+    public function parsesPositionalArgument(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('name', 'User name'));
@@ -28,7 +31,8 @@ final class ArgvInputTest extends TestCase
         self::assertSame('walmir', $input->getArgument('name'));
     }
 
-    public function testThrowsOnMissingRequiredArgument(): void
+    #[Test]
+    public function throwsOnMissingRequiredArgument(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('name', 'Required'));
@@ -42,7 +46,8 @@ final class ArgvInputTest extends TestCase
 
     // ── Long options ──────────────────────────────────────────────────
 
-    public function testParsesLongOptionWithEquals(): void
+    #[Test]
+    public function parsesLongOptionWithEquals(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addOption(new OptionDescriptor('format', 'Format'));
@@ -53,7 +58,8 @@ final class ArgvInputTest extends TestCase
         self::assertSame('json', $input->getOption('format'));
     }
 
-    public function testParsesLongOptionWithSeparateValue(): void
+    #[Test]
+    public function parsesLongOptionWithSeparateValue(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addOption(new OptionDescriptor('output', 'Output path'));
@@ -64,7 +70,8 @@ final class ArgvInputTest extends TestCase
         self::assertSame('/tmp/result.txt', $input->getOption('output'));
     }
 
-    public function testParsesBooleanFlag(): void
+    #[Test]
+    public function parsesBooleanFlag(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addOption(new OptionDescriptor('verbose', 'Verbose mode', acceptsValue: false));
@@ -77,7 +84,8 @@ final class ArgvInputTest extends TestCase
 
     // ── End-of-options sentinel ───────────────────────────────────────
 
-    public function testEndOfOptionsSentinelTreatsRemainingTokensAsArguments(): void
+    #[Test]
+    public function endOfOptionsSentinelTreatsRemainingTokensAsArguments(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('script', 'Script name'));
@@ -90,7 +98,8 @@ final class ArgvInputTest extends TestCase
 
     // ── Option default ────────────────────────────────────────────────
 
-    public function testOptionDefaultIsAppliedWhenAbsent(): void
+    #[Test]
+    public function optionDefaultIsAppliedWhenAbsent(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addOption(new OptionDescriptor('env', 'Environment', default: 'production'));
@@ -103,12 +112,13 @@ final class ArgvInputTest extends TestCase
 
     // ── Unknown option ────────────────────────────────────────────────
 
-    public function testThrowsOnUnknownLongOption(): void
+    #[Test]
+    public function throwsOnUnknownLongOption(): void
     {
         $definition = new ConcreteInputDefinition();
 
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9004);
+        $this->expectException(UnknownOptionException::class);
+        $this->expectExceptionCode(9011);
 
         $input = new ArgvInput(['--ghost']);
         $input->parse($definition);
@@ -116,7 +126,8 @@ final class ArgvInputTest extends TestCase
 
     // ── Array argument (regression: greedy capture) ───────────────────
 
-    public function testArrayArgumentCapturesAllTokens(): void
+    #[Test]
+    public function arrayArgumentCapturesAllTokens(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('files', 'Files', required: false, isArray: true));
@@ -127,7 +138,8 @@ final class ArgvInputTest extends TestCase
         self::assertSame(['a.php', 'b.php', 'c.php'], $input->getArgument('files'));
     }
 
-    public function testArrayArgumentFollowsScalarArgument(): void
+    #[Test]
+    public function arrayArgumentFollowsScalarArgument(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('command', 'Command'));
@@ -142,7 +154,8 @@ final class ArgvInputTest extends TestCase
 
     // ── Argument default (regression: parity with options) ────────────
 
-    public function testOptionalArgumentDefaultIsApplied(): void
+    #[Test]
+    public function optionalArgumentDefaultIsApplied(): void
     {
         $definition = new ConcreteInputDefinition();
         $definition->addArgument(new ArgumentDescriptor('env', 'Environment', required: false, default: 'production'));

@@ -6,6 +6,7 @@ namespace KaririCode\Console\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,15 +21,17 @@ final class ConsoleProcessTest extends TestCase
     {
         yield 'command output on stdout' => [['greet', 'Walmir'], 0, "Hello, Walmir\n", ''];
         yield 'version flag'             => [['--version'], 0, "demo 1.0.0\n", ''];
-        yield 'unknown command'          => [['nope'], 1, '', 'Command "nope" is not registered'];
-        yield 'missing argument'         => [['greet'], 2, '', 'Required argument "name" was not provided'];
-        yield 'unknown option'           => [['greet', 'x', '--loud'], 2, '', 'Option "--loud" is invalid'];
+        yield 'unknown command'          => [['nope'], 1, '', '"nope": [CN_9001] No command is registered under that name'];
+        yield 'missing argument'         => [['greet'], 2, '', '[CN_9005] The required argument "name" was not given.'];
+        yield 'unknown option'           => [['greet', 'x', '--loud'], 2, '', '"--loud": [CN_9011] The command defines no option of that name.'];
+        yield 'surplus operand'          => [['greet', 'x', 'y'], 2, '', '"y": [CN_9009] The command line holds more operands'];
         yield 'operand after --'         => [['greet', '--', '-v'], 0, "Hello, -v\n", ''];
     }
 
     /** @param list<string> $arguments */
     #[DataProvider('invocations')]
-    public function testExitStatusAndStreams(array $arguments, int $status, string $stdout, string $stderr): void
+    #[Test]
+    public function exitStatusAndStreams(array $arguments, int $status, string $stdout, string $stderr): void
     {
         [$code, $out, $err] = self::runDemo($arguments);
 
@@ -37,7 +40,8 @@ final class ConsoleProcessTest extends TestCase
         $stderr === '' ? self::assertSame('', $err) : self::assertStringContainsString($stderr, $err);
     }
 
-    public function testMachineReadableOutputStaysCleanWhenAnotherCommandFails(): void
+    #[Test]
+    public function machineReadableOutputStaysCleanWhenAnotherCommandFails(): void
     {
         [$code, $out] = self::runDemo(['list', '--format=json']);
 

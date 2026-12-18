@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Input;
 
+use KaririCode\Console\Exception\InvalidOptionValueException;
+use KaririCode\Console\Exception\InvalidMapInputTargetException;
+use KaririCode\Console\Exception\InvalidArgumentValueException;
 use KaririCode\Console\Attribute\Argument;
 use KaririCode\Console\Attribute\MapInput;
 use KaririCode\Console\Attribute\Option;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -19,7 +21,7 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * The constructor signature is read via reflection, all argument/option
  * values are collected, and the DTO is built with a single
  * `new $class(...$values)`. Because nothing is assigned after
- * construction, the DTO can be a final readonly class (a DPO — Spec v4.3.3
+ * construction, the DTO can be a final readonly class (a DPO — Specification 4.8.1
  * §5.1). For comparison, Symfony 7.4's #[MapInput] populates public
  * properties of the DTO.
  *
@@ -49,6 +51,10 @@ final class InputMapper
      * @template T of object
      * @param class-string<T> $dtoClass
      * @return T
+     *
+     * @throws InvalidMapInputTargetException when $dtoClass does not exist, is not marked #[MapInput] or declares no constructor
+     * @throws InvalidArgumentValueException when an argument's value cannot represent its parameter's type
+     * @throws InvalidOptionValueException when an option's value cannot represent its parameter's type
      * @throws \ReflectionException
      */
     public static function map(string $dtoClass, Input $input): object
@@ -57,10 +63,7 @@ final class InputMapper
 
         $reflection = new \ReflectionClass($dtoClass);
         $constructor = $reflection->getConstructor()
-            ?? throw ConsoleException::executionFailed(
-                $dtoClass,
-                'InputMapper requires a constructor with typed parameters',
-            );
+            ?? throw InvalidMapInputTargetException::noConstructor($dtoClass);
 
         $args = array_map(
             static fn(\ReflectionParameter $param): mixed => self::resolveParameter($param, $input),
@@ -91,7 +94,6 @@ final class InputMapper
             $optAttrs = $param->getAttributes(Option::class);
 
             if ($argAttrs !== []) {
-                /** @var Argument $attr */
                 $attr = $argAttrs[0]->newInstance();
                 $definition->addArgument(new ArgumentDescriptor(
                     name: $attr->name ?? $param->getName(),
@@ -101,7 +103,6 @@ final class InputMapper
                     isArray: $attr->isArray,
                 ));
             } elseif ($optAttrs !== []) {
-                /** @var Option $attr */
                 $attr = $optAttrs[0]->newInstance();
                 $definition->addOption(new OptionDescriptor(
                     name: $attr->name ?? $param->getName(),
@@ -119,7 +120,7 @@ final class InputMapper
 
     private static function resolveParameter(\ReflectionParameter $param, Input $input): mixed
     {
-        /** @var mixed $default The DTO parameter's declared default, of any type. */
+        /** @var mixed $default Psalm reports a mixed assignment without it; a parameter's default has any type (E-077). */
         $default  = $param->isOptional() ? $param->getDefaultValue() : null;
         $type     = $param->getType();
         $typeName = $type instanceof \ReflectionNamedType ? $type->getName() : 'string';
@@ -127,23 +128,13 @@ final class InputMapper
         $argumentName = self::argumentNameOf($param);
 
         if ($argumentName !== null && $input->hasArgument($argumentName)) {
-            return self::convert(
-                raw: $input->getArgument($argumentName),
-                type: $typeName,
-                default: $default,
-                reject: static fn(string $reason): ConsoleException => ConsoleException::invalidArgument($argumentName, $reason),
-            );
+            return self::argumentValue(name: $argumentName, raw: $input->getArgument($argumentName), type: $typeName, default: $default);
         }
 
         $optionName = self::optionNameOf($param);
 
         if ($optionName !== null && $input->hasOption($optionName)) {
-            return self::convert(
-                raw: $input->getOption($optionName),
-                type: $typeName,
-                default: $default,
-                reject: static fn(string $reason): ConsoleException => ConsoleException::invalidOption($optionName, $reason),
-            );
+            return self::optionValue(name: $optionName, raw: $input->getOption($optionName), type: $typeName, default: $default);
         }
 
         return $default;
@@ -166,59 +157,70 @@ final class InputMapper
     }
 
     /**
-     * @param \Closure(string): ConsoleException $reject Builds the error for this input.
+     * The value of an argument as its parameter's type.
      *
-     * @throws ConsoleException 9003/9004 when the value cannot represent the type
+     * @throws InvalidArgumentValueException when the value cannot represent the type
      */
-    private static function convert(mixed $raw, string $type, mixed $default, \Closure $reject): mixed
-    {
-        try {
-            return self::coerce(raw: $raw, type: $type, default: $default);
-        } catch (\UnexpectedValueException $e) {
-            throw $reject($e->getMessage());
-        }
-    }
-
-    /**
-     * Converts a raw CLI value to the parameter's declared type, strictly:
-     * malformed input is an error, never silently replaced by a default
-     * ("abc" for an int, "1.5" for an int, "nope" for a bool).
-     *
-     * @throws \UnexpectedValueException when $raw cannot represent $type
-     */
-    private static function coerce(mixed $raw, string $type, mixed $default): mixed
+    private static function argumentValue(string $name, mixed $raw, string $type, mixed $default): mixed
     {
         if ($raw === null) {
             return $default;
         }
 
-        return match ($type) {
-            'bool'  => is_bool($raw) ? $raw : self::toBool($raw),
-            'int'   => is_int($raw) ? $raw : (filter_var($raw, filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE)
-                ?? throw new \UnexpectedValueException('expects an integer, got ' . self::describe($raw))),
-            'float' => is_float($raw) ? $raw : (filter_var($raw, filter: FILTER_VALIDATE_FLOAT, options: FILTER_NULL_ON_FAILURE)
-                ?? throw new \UnexpectedValueException('expects a number, got ' . self::describe($raw))),
-            'array' => is_array($raw) ? $raw : [$raw],
-            default => is_scalar($raw) ? (string) $raw
-                : throw new \UnexpectedValueException('expects a single value, got ' . self::describe($raw)),
+        return self::read(raw: $raw, type: $type) ?? throw match ($type) {
+            'int'   => InvalidArgumentValueException::notAnInteger($name),
+            'float' => InvalidArgumentValueException::notANumber($name),
+            'bool'  => InvalidArgumentValueException::notYesOrNo($name),
+            default => InvalidArgumentValueException::notASingleValue($name),
         };
     }
 
-    /** @throws \UnexpectedValueException */
-    private static function toBool(mixed $raw): bool
+    /**
+     * The value of an option as its parameter's type.
+     *
+     * @throws InvalidOptionValueException when the value cannot represent the type
+     */
+    private static function optionValue(string $name, mixed $raw, string $type, mixed $default): mixed
     {
-        $word = is_scalar($raw) ? strtolower(trim((string) $raw)) : '';
+        if ($raw === null) {
+            return $default;
+        }
+
+        return self::read(raw: $raw, type: $type) ?? throw match ($type) {
+            'int'   => InvalidOptionValueException::notAnInteger($name),
+            'float' => InvalidOptionValueException::notANumber($name),
+            'bool'  => InvalidOptionValueException::notYesOrNo($name),
+            default => InvalidOptionValueException::notASingleValue($name),
+        };
+    }
+
+    /**
+     * A raw CLI value as the parameter's declared type, strictly, or null
+     * when it cannot represent the type: "abc" and "1.5" are no integers,
+     * "nope" is no boolean and an array no single value. Malformed input is
+     * an error, never silently replaced by a default.
+     */
+    private static function read(mixed $raw, string $type): mixed
+    {
+        return match ($type) {
+            'bool'  => is_bool($raw) ? $raw : self::truthOf($raw),
+            'int'   => is_int($raw) ? $raw : filter_var($raw, filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE),
+            'float' => is_float($raw) ? $raw : filter_var($raw, filter: FILTER_VALIDATE_FLOAT, options: FILTER_NULL_ON_FAILURE),
+            'array' => is_array($raw) ? $raw : [$raw],
+            default => is_scalar($raw) ? (string) $raw : null,
+        };
+    }
+
+    /** The truth of a yes/no word, or null for any other value. */
+    private static function truthOf(mixed $raw): ?bool
+    {
+        $word = is_scalar($raw) ? strtolower(trim((string) $raw)) : null;
 
         return match ($word) {
-            '1', 'true', 'yes', 'y', 'on'       => true,
-            '0', 'false', 'no', 'n', 'off', ''  => false,
-            default => throw new \UnexpectedValueException('expects yes/no, true/false, on/off or 1/0, got ' . self::describe($raw)),
+            '1', 'true', 'yes', 'y', 'on'      => true,
+            '0', 'false', 'no', 'n', 'off', '' => false,
+            default                            => null,
         };
-    }
-
-    private static function describe(mixed $raw): string
-    {
-        return is_scalar($raw) ? var_export($raw, return: true) : get_debug_type($raw);
     }
 
     /**
@@ -227,16 +229,13 @@ final class InputMapper
     private static function assertIsMapInputTarget(string $dtoClass): void
     {
         if (!class_exists($dtoClass)) {
-            throw ConsoleException::executionFailed($dtoClass, 'class does not exist');
+            throw InvalidMapInputTargetException::classMissing($dtoClass);
         }
 
         $attrs = (new \ReflectionClass($dtoClass))->getAttributes(MapInput::class);
 
         if ($attrs === []) {
-            throw ConsoleException::executionFailed(
-                $dtoClass,
-                "InputMapper requires the class to be annotated with #[MapInput]",
-            );
+            throw InvalidMapInputTargetException::notMarked($dtoClass);
         }
     }
 }

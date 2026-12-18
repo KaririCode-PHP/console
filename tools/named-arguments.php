@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Spec v4.3.3 §30: named arguments "at call sites with 3+ parameters or
+ * Specification 4.8.1 §30: named arguments "at call sites with 3+ parameters or
  * ambiguous booleans". Reports offending calls; --fix inserts the parameter
  * names, resolved by reflection (PHPStan then validates every name).
  *
@@ -88,7 +88,7 @@ function resolveClass(Node\Name $name, ?string $class): ?string
 {
     return match (strtolower($name->toString())) {
         'self', 'static' => $class,
-        'parent'         => $class === null ? null : (get_parent_class($class) ?: null),
+        'parent'         => $class === null || !class_exists($class) ? null : (get_parent_class($class) ?: null),
         default          => $name->toString(),
     };
 }

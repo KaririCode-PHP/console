@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Prompt;
 
+use KaririCode\Console\Exception\InvalidAnswerException;
 use KaririCode\Console\Attribute\MapInput;
 use KaririCode\Console\Attribute\Option;
 use KaririCode\Console\Core\ConcreteInputDefinition;
@@ -13,12 +14,14 @@ use KaririCode\Console\Core\Input\InputMapper;
 use KaririCode\Console\Core\Prompt\PromptResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PromptResult::class)]
 final class PromptResultTest extends TestCase
 {
-    public function testFromUserInputMarksAsNotDefault(): void
+    #[Test]
+    public function fromUserInputMarksAsNotDefault(): void
     {
         $result = PromptResult::fromUserInput('hello');
 
@@ -26,7 +29,8 @@ final class PromptResultTest extends TestCase
         self::assertFalse($result->isDefault);
     }
 
-    public function testFromDefaultMarksAsDefault(): void
+    #[Test]
+    public function fromDefaultMarksAsDefault(): void
     {
         $result = PromptResult::fromDefault('fallback');
 
@@ -34,7 +38,8 @@ final class PromptResultTest extends TestCase
         self::assertTrue($result->isDefault);
     }
 
-    public function testAsBooleanRecognizesTrueValues(): void
+    #[Test]
+    public function asBooleanRecognizesTrueValues(): void
     {
         foreach (['y', 'yes', 'Y', 'YES', '1', 'true', 'TRUE'] as $val) {
             self::assertTrue(
@@ -44,7 +49,8 @@ final class PromptResultTest extends TestCase
         }
     }
 
-    public function testAsBooleanRecognizesFalseValues(): void
+    #[Test]
+    public function asBooleanRecognizesFalseValues(): void
     {
         foreach (['n', 'no', '0', 'false', ''] as $val) {
             self::assertFalse(
@@ -54,13 +60,15 @@ final class PromptResultTest extends TestCase
         }
     }
 
-    public function testAsIntConvertsNumericString(): void
+    #[Test]
+    public function asIntConvertsNumericString(): void
     {
         self::assertSame(42, PromptResult::fromUserInput('42')->asInt());
     }
 
     /** Regression: "abc" silently became the default and "1.9" became 1. */
-    public function testAsIntIsStrictAndOnlyAnEmptyAnswerTakesTheDefault(): void
+    #[Test]
+    public function asIntIsStrictAndOnlyAnEmptyAnswerTakesTheDefault(): void
     {
         self::assertSame(99, PromptResult::fromUserInput('')->asInt(99));
         self::assertSame(42, PromptResult::fromUserInput(' 42 ')->asInt());
@@ -69,8 +77,9 @@ final class PromptResultTest extends TestCase
             try {
                 PromptResult::fromUserInput($answer)->asInt(99);
                 self::fail("accepted {$answer}");
-            } catch (ConsoleException $e) {
-                self::assertSame(9003, $e->getCode());
+            } catch (InvalidAnswerException $e) {
+                self::assertSame(9012, $e->getCode());
+                self::assertStringNotContainsString($answer, $e->getMessage(), 'the answer stays out of the message (E-047)');
             }
         }
     }
@@ -95,7 +104,8 @@ final class PromptResultTest extends TestCase
      * silently false). Both are now checked against the same table.
      */
     #[DataProvider('booleanWords')]
-    public function testBooleanVocabularyMatchesInputMapper(string $word, ?bool $expected): void
+    #[Test]
+    public function booleanVocabularyMatchesInputMapper(string $word, ?bool $expected): void
     {
         self::assertSame($expected, self::attempt(static fn(): bool => PromptResult::fromUserInput($word)->asBoolean()));
 
@@ -117,7 +127,8 @@ final class PromptResultTest extends TestCase
         }
     }
 
-    public function testIsEmptyDetectsEmptyValue(): void
+    #[Test]
+    public function isEmptyDetectsEmptyValue(): void
     {
         self::assertTrue(PromptResult::fromDefault('')->isEmpty());
         self::assertFalse(PromptResult::fromDefault('x')->isEmpty());

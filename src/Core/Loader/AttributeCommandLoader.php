@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Loader;
 
+use KaririCode\Console\Exception\CommandLoaderException;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\CommandLoader;
-use KaririCode\Console\Exception\ConsoleException;
 
 /**
  * Discovers command classes by scanning for #[AsCommand] attributes.
@@ -67,7 +67,7 @@ final class AttributeCommandLoader implements CommandLoader
 
         foreach ($this->paths as $path) {
             if (!is_dir($path)) {
-                throw ConsoleException::loaderFailure($path, 'directory does not exist');
+                throw CommandLoaderException::directoryMissing($path);
             }
 
             foreach ($this->globPhpFiles($path) as $file) {
@@ -106,7 +106,7 @@ final class AttributeCommandLoader implements CommandLoader
 
         $files = [];
 
-        /** @var \SplFileInfo $file */
+        /** @var \SplFileInfo $file PHPStan and Psalm type the items of a RecursiveIteratorIterator as mixed; a RecursiveDirectoryIterator yields SplFileInfo (E-077). */
         foreach ($iterator as $file) {
             if ($file->isFile() && $file->getExtension() === 'php') {
                 $files[] = (string) $file->getRealPath();

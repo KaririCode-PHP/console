@@ -1,6 +1,6 @@
 # ADR-014 — Contract Exception Families
 
-**Status:** Accepted
+**Status:** Accepted; amended by ADR-019 (6.0.0)
 **Date:** 2026-11-27
 **Component:** KaririCode\Console 4.6
 **ARFA:** 1.3 (P4 isolation at the edge)
@@ -51,3 +51,12 @@ instances of it, so they belonged to no family.
   released).
 - `DI\ServiceProvider` and `Configuration\ConfigProvider`, also deferred in
   4.5.0, stayed open here; ADR-016 decides them.
+
+## Amendment — 6.0.0 (2026-12-18)
+
+ADR-019 replaces two decisions of this record. Messages no longer name what
+the operator typed that the command does not define, nor any value: those
+are typed data on the failure, and `FailureLine` shows the word on the
+terminal before the message (errata E-047). Messages now carry their
+`[CN_90xx]` tag. The families of this record stay for the operator's usage
+errors; what the command's code got wrong is `Configuration` (E-076).

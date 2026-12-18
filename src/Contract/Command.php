@@ -11,7 +11,7 @@ use KaririCode\Console\Enum\ExitCode;
  *
  * Commands are plain objects — no base class. Identity is exposed as
  * interface properties (PHP 8.4) rather than getName()/getDescription()
- * accessors (Spec v4.3.3 §18: no getters without hooks). Implementations
+ * accessors (Specification 4.8.1 §18: no getters without hooks). Implementations
  * typically satisfy them with virtual get hooks:
  *
  *   public string $name { get => 'greet'; }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\ValueObject;
 
+use KaririCode\Console\Exception\InvalidTraceException;
+
 /**
  * A finished command-execution span, shaped after the OpenTelemetry
  * semantic conventions for CLI programs (span kind INTERNAL).
@@ -32,7 +34,7 @@ final readonly class CommandSpan
      * @param array<string, int|string> $attributes process.exit.code, process.pid, process.executable.name,
      *                                              console.command.name, and error.type on failure.
      *
-     * @throws \InvalidArgumentException when the span id is malformed or the span ends before it starts
+     * @throws InvalidTraceException when the span id is malformed or the span ends before it starts
      */
     public function __construct(
         public string $name,
@@ -43,11 +45,11 @@ final readonly class CommandSpan
         public array $attributes,
     ) {
         if (preg_match('/^(?!0{16})[0-9a-f]{16}$/', $spanId) !== 1) {
-            throw new \InvalidArgumentException('A span id is 16 lowercase hex characters and not all zeros.');
+            throw InvalidTraceException::malformedSpanId();
         }
 
         if ($endUnixNano < $startUnixNano) {
-            throw new \InvalidArgumentException('A span cannot end before it starts.');
+            throw InvalidTraceException::spanEndsBeforeStart();
         }
     }
 

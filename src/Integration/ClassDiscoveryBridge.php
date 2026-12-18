@@ -65,7 +65,6 @@ final class ClassDiscoveryBridge implements CommandLoader
     /** @return array<string, class-string<Command>> */
     private function discover(): array
     {
-        /** @var list<class-string> $classes */
         $classes = ($this->scanner)(AsCommand::class);
 
         $commands = [];

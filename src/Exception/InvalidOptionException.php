@@ -4,12 +4,34 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Exception;
 
-use KaririCode\Contract\Exception\Validation;
-
 /**
- * Raised for unknown options, missing values or invalid option declarations (9004).
+ * A usage error about the options of a command: an option or a shortcut
+ * the command does not define, a value where none is taken, none where one
+ * is needed, or one that cannot be read as its type. Application answers
+ * it with exit status 2, or 64 under sysexits (ADR-017).
  *
- * Application maps this type to its exit status; ADR-003 lists the codes.
+ * Implemented by the final Validation failures InvalidOptionValueException
+ * (CN_9004), UnknownOptionException (CN_9011). Since 6.0.0 it is an
+ * interface: each failure is its own final class (ADR-019), and a catch of
+ * this name keeps working.
+ *
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     try {
+ *         $input->parse($definition);
+ *     } catch (InvalidOptionException $e) {
+ *         return ExitCode::Invalid;
+ *     }
+ *
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-014, ADR-017,
+ * ADR-019.
  *
  * @package KaririCode\Console\Exception
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -18,4 +40,4 @@ use KaririCode\Contract\Exception\Validation;
  *
  * @api
  */
-final class InvalidOptionException extends ConsoleException implements Validation {}
+interface InvalidOptionException extends ConsoleException {}

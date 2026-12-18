@@ -32,6 +32,7 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Console\ValueObject\TraceId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,7 +72,8 @@ final class GoldenOutputTest extends TestCase
 
     /** @param list<string> $tokens */
     #[DataProvider('commandLines')]
-    public function testBuiltInCommandOutput(array $tokens): void
+    #[Test]
+    public function builtInCommandOutput(array $tokens): void
     {
         $output = new BufferedOutput();
 
@@ -79,7 +81,8 @@ final class GoldenOutputTest extends TestCase
         self::assertGolden((string) $this->dataName(), $output->buffer);
     }
 
-    public function testTableLayout(): void
+    #[Test]
+    public function tableLayout(): void
     {
         $output = new BufferedOutput();
         (new TableFormatter($output))
@@ -92,7 +95,8 @@ final class GoldenOutputTest extends TestCase
         self::assertGolden('table', $output->buffer);
     }
 
-    public function testProgressBarOnTerminalAndLog(): void
+    #[Test]
+    public function progressBarOnTerminalAndLog(): void
     {
         $terminal = new BufferedOutput(decorated: true);
         $bar      = new ProgressBar($terminal, total: 3, barWidth: 6);
@@ -116,7 +120,8 @@ final class GoldenOutputTest extends TestCase
         self::assertGolden('progress-log', $log->buffer);
     }
 
-    public function testPromptTranscripts(): void
+    #[Test]
+    public function promptTranscripts(): void
     {
         $output   = new BufferedOutput();
         $prompter = new Prompter(new ArrayInput(interactive: true), $output, self::answers("\n7\n0\n0, 2\ny\nn\nhunter2\n"));
@@ -131,7 +136,8 @@ final class GoldenOutputTest extends TestCase
         self::assertGolden('prompts', $output->buffer);
     }
 
-    public function testLoggingRecords(): void
+    #[Test]
+    public function loggingRecords(): void
     {
         $logger     = new RecordingLogger();
         $middleware = new LoggingMiddleware($logger);
@@ -162,13 +168,15 @@ final class GoldenOutputTest extends TestCase
     }
 
     /** level() is public API: pin the values, not only their order. */
-    public function testVerbosityLevels(): void
+    #[Test]
+    public function verbosityLevels(): void
     {
         self::assertSame([0, 1, 2, 3, 4], array_map(static fn(Verbosity $v): int => $v->level(), Verbosity::cases()));
     }
 
     /** Spans are stamped in Unix nanoseconds (OTel), not micro- or milliseconds. */
-    public function testSpanTimestampsAreUnixNanoseconds(): void
+    #[Test]
+    public function spanTimestampsAreUnixNanoseconds(): void
     {
         $spans      = [];
         $middleware = new ObservabilityMiddleware(new ObservabilityBridge(spanExporter: static function (CommandSpan $span) use (&$spans): void {

@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Command;
 
+use KaririCode\Console\Exception\CommandNotFoundException;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Application;
+use KaririCode\Console\Core\FailureLine;
 use KaririCode\Console\Enum\ExitCode;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\CommandDescriptor;
@@ -72,7 +73,7 @@ final class HelpCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        /** @var mixed $commandName Raw CLI value (Input returns mixed by contract); narrowed below. */
+        /** @var mixed $commandName Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $commandName = $input->getArgument('command');
 
         return is_string($commandName)
@@ -115,8 +116,8 @@ final class HelpCommand implements Command
         $registry = $this->application->registry;
 
         if (!$registry->has($name)) {
-            $error = ConsoleException::commandNotFound($name);
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape($error->getMessage()) . '</e>');
+            $error = CommandNotFoundException::notRegistered($name);
+            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
 
             return $this->application->exitCodes->forFailure($error);
         }

@@ -13,6 +13,7 @@ use KaririCode\Console\Tests\Fixture\Loader\AnnotatedButNotACommand;
 use KaririCode\Console\Tests\Fixture\Loader\ClassConstantInAttributeCommand;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AttributeCommandLoader::class)]
@@ -24,14 +25,16 @@ final class AttributeCommandLoaderTest extends TestCase
     private const string FIXTURES = __DIR__ . '/../../../Fixture/Loader';
 
     /** Regression: a `::class` before the declaration made the file invisible. */
-    public function testDiscoversCommandWhoseAttributeUsesAClassConstant(): void
+    #[Test]
+    public function discoversCommandWhoseAttributeUsesAClassConstant(): void
     {
         $commands = (new AttributeCommandLoader([self::FIXTURES]))->load();
 
         self::assertSame(ClassConstantInAttributeCommand::class, $commands['report:build'] ?? null);
     }
 
-    public function testReturnsCanonicalNamesOnlyAndSkipsNonCommands(): void
+    #[Test]
+    public function returnsCanonicalNamesOnlyAndSkipsNonCommands(): void
     {
         $commands = (new AttributeCommandLoader([self::FIXTURES]))->load();
 
@@ -39,7 +42,8 @@ final class AttributeCommandLoaderTest extends TestCase
     }
 
     /** Regression: loader alias keys + registry expansion listed commands twice. */
-    public function testAliasedCommandIsListedOnceAndReachableByAlias(): void
+    #[Test]
+    public function aliasedCommandIsListedOnceAndReachableByAlias(): void
     {
         $registry = new CommandRegistry();
         $registry->addLoader(new AttributeCommandLoader([self::FIXTURES]));
@@ -48,14 +52,16 @@ final class AttributeCommandLoaderTest extends TestCase
         self::assertSame('report:build', $registry->get('rb')->name);
     }
 
-    public function testMissingDirectoryFailsFast(): void
+    #[Test]
+    public function missingDirectoryFailsFast(): void
     {
         $this->expectException(ConsoleException::class);
 
         (new AttributeCommandLoader([self::FIXTURES . '/nope']))->load();
     }
 
-    public function testDiscoveryBridgeAlsoSkipsNonCommandsAndAliasKeys(): void
+    #[Test]
+    public function discoveryBridgeAlsoSkipsNonCommandsAndAliasKeys(): void
     {
         $bridge = new ClassDiscoveryBridge(static fn(string $attribute): array => [
             ClassConstantInAttributeCommand::class,

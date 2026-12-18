@@ -10,7 +10,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Groups the optional telemetry sinks for ConsoleServiceProvider (P5 signals:
  * logs, lifecycle events, metrics and spans). Logs and events use the PSR
- * standards the ecosystem shares (PSR-3, PSR-14, Spec v4.3.3 §31); metrics and
+ * standards the ecosystem shares (PSR-3, PSR-14, Specification 4.8.1 §31); metrics and
  * spans use ObservabilityBridge until the ecosystem settles a metrics port.
  *
  *   new Instrumentation(

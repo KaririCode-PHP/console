@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Output;
 
+use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Formatter\ProgressBar;
@@ -14,6 +15,7 @@ use KaririCode\Console\Core\Output\StreamOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BufferedOutput::class)]
@@ -24,7 +26,8 @@ use PHPUnit\Framework\TestCase;
 final class OutputSemanticsTest extends TestCase
 {
     /** Regression: BufferedOutput stored raw markup that users never see. */
-    public function testBufferedOutputHoldsWhatTheUserWouldSee(): void
+    #[Test]
+    public function bufferedOutputHoldsWhatTheUserWouldSee(): void
     {
         $plain = new BufferedOutput();
         $plain->write('<info>ok</info>');
@@ -37,7 +40,8 @@ final class OutputSemanticsTest extends TestCase
     }
 
     /** Regression: BufferedOutput::newLine() printed even in --quiet mode. */
-    public function testNewLineHonoursVerbosityAndZeroCount(): void
+    #[Test]
+    public function newLineHonoursVerbosityAndZeroCount(): void
     {
         $quiet = new BufferedOutput(Verbosity::Quiet);
         $quiet->newLine(3);
@@ -50,7 +54,8 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame('', $normal->buffer);
     }
 
-    public function testStreamOutputWritesFormattedTextToItsStream(): void
+    #[Test]
+    public function streamOutputWritesFormattedTextToItsStream(): void
     {
         $stream = fopen('php://memory', 'r+');
         self::assertIsResource($stream);
@@ -65,15 +70,17 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame($output, $output->errorOutput);
     }
 
-    public function testStreamOutputRejectsNonStreams(): void
+    #[Test]
+    public function streamOutputRejectsNonStreams(): void
     {
-        $this->expectException(ConsoleException::class);
-        $this->expectExceptionCode(9007);
+        $this->expectException(InvalidStreamException::class);
+        $this->expectExceptionCode(9026);
 
         new StreamOutput('php://stdout');
     }
 
-    public function testConsoleOutputKeepsStderrSeparateAndInSync(): void
+    #[Test]
+    public function consoleOutputKeepsStderrSeparateAndInSync(): void
     {
         $output = new ConsoleOutput(decorated: false);
         $output->verbosity = Verbosity::Debug;
@@ -83,7 +90,8 @@ final class OutputSemanticsTest extends TestCase
         self::assertFalse($output->errorOutput->decorated);
     }
 
-    public function testNullOutputIgnoresSettings(): void
+    #[Test]
+    public function nullOutputIgnoresSettings(): void
     {
         $output = new NullOutput();
         $output->verbosity = Verbosity::Debug;
@@ -111,7 +119,8 @@ final class OutputSemanticsTest extends TestCase
      */
     #[DataProvider('terminalEnvironments')]
     #[RequiresOperatingSystemFamily('Linux')]
-    public function testColourDetectionOnARealTerminal(array $env, string $expected): void
+    #[Test]
+    public function colourDetectionOnARealTerminal(array $env, string $expected): void
     {
         $autoload = dirname(__DIR__, 4) . '/vendor/autoload.php';
         $code     = 'require ' . var_export($autoload, true) . ';'
@@ -132,7 +141,8 @@ final class OutputSemanticsTest extends TestCase
     // ── ProgressBar ──────────────────────────────────────────────────────
 
     /** Regression: a negative step made str_repeat() throw ValueError. */
-    public function testProgressBarClampsNegativeStepsAndPadsPercentOnTheLeft(): void
+    #[Test]
+    public function progressBarClampsNegativeStepsAndPadsPercentOnTheLeft(): void
     {
         $output = new BufferedOutput(decorated: true);
         $bar    = new ProgressBar($output, total: 20, barWidth: 4);
@@ -145,7 +155,8 @@ final class OutputSemanticsTest extends TestCase
     }
 
     /** Regression: on a log every advance() packed a `\r` redraw into one line. */
-    public function testProgressBarWritesOneLinePerTenPercentOnUndecoratedOutput(): void
+    #[Test]
+    public function progressBarWritesOneLinePerTenPercentOnUndecoratedOutput(): void
     {
         $log = new BufferedOutput();
         $bar = new ProgressBar($log, total: 50, barWidth: 10);
@@ -161,7 +172,8 @@ final class OutputSemanticsTest extends TestCase
         self::assertStringEndsWith("[██████████] 100% 50/50\n", $log->buffer);
     }
 
-    public function testProgressBarFinishIsIdempotentAndSpinnerReportsOnce(): void
+    #[Test]
+    public function progressBarFinishIsIdempotentAndSpinnerReportsOnce(): void
     {
         $tty = new BufferedOutput(decorated: true);
         $bar = new ProgressBar($tty, total: 2, barWidth: 2);
@@ -178,7 +190,8 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame("✓ 7 items processed\n", $log->buffer);
     }
 
-    public function testProgressBarRejectsImpossibleDimensions(): void
+    #[Test]
+    public function progressBarRejectsImpossibleDimensions(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -186,7 +199,8 @@ final class OutputSemanticsTest extends TestCase
     }
 
     /** Regression: fwrite() failures were not surfaced consistently. */
-    public function testStreamOutputReportsFailedWrites(): void
+    #[Test]
+    public function streamOutputReportsFailedWrites(): void
     {
         $readOnly = fopen('php://memory', 'r');
         self::assertIsResource($readOnly);

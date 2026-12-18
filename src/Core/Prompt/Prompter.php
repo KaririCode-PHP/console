@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Prompt;
 
+use KaririCode\Console\Exception\InvalidStreamException;
+use KaririCode\Console\Exception\InvalidPromptException;
+use KaririCode\Console\Exception\InvalidAnswerException;
+use KaririCode\Console\Exception\HiddenInputUnavailableException;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\Output;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 
 /**
@@ -16,14 +19,14 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * returns its default immediately, without reading or blocking.
  *
  * Answers are validated, never guessed: an out-of-range or malformed
- * choice is re-asked up to MAX_ATTEMPTS times and then rejected (9003),
+ * choice is re-asked up to MAX_ATTEMPTS times and then rejected (CN_9012),
  * instead of silently selecting an option the user did not pick.
  *
  * Secrets fail closed: when the input is an interactive terminal whose
  * echo cannot be disabled, password() refuses rather than display the
- * secret (Spec v4.3.3 §20, fail closed; same policy as Symfony's QuestionHelper).
+ * secret (Specification 4.8.1 §20, fail closed; same policy as Symfony's QuestionHelper).
  *
- * Renamed from InteractiveHelper in 4.3.0 (Spec v4.3.3 §18: no Helper names).
+ * Renamed from InteractiveHelper in 4.3.0 (Specification 4.8.1 §18: no Helper names).
  *
  *   $prompter = new Prompter($input, $output);
  *   $database = $prompter->select('Database', ['MySQL', 'PostgreSQL']);
@@ -50,7 +53,7 @@ final class Prompter
      * @param resource|null $inputStream Readable stream; defaults to STDIN. Tests
      *                                   pass php://memory to script the answers.
      *
-     * @throws \InvalidArgumentException when $inputStream is not an open stream
+     * @throws InvalidStreamException when $inputStream is not an open stream
      */
     public function __construct(
         private readonly Input $input,
@@ -60,7 +63,7 @@ final class Prompter
         $stream = $inputStream ?? (\defined('STDIN') ? \STDIN : fopen('php://stdin', 'r'));
 
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
-            throw new \InvalidArgumentException('Prompter input must be an open stream resource.');
+            throw InvalidStreamException::notAnOpenStream();
         }
 
         $this->inputStream = $stream;
@@ -98,7 +101,7 @@ final class Prompter
     // ── Password ─────────────────────────────────────────────────────────
 
     /**
-     * @throws ConsoleException 9002 when the terminal cannot hide the input
+     * @throws HiddenInputUnavailableException when the terminal cannot hide the input
      */
     public function password(string $label, string $default = ''): PromptResult
     {
@@ -137,18 +140,19 @@ final class Prompter
     /**
      * @param array<array-key, string> $choices Re-indexed from 0 (associative arrays accepted).
      *
-     * @throws ConsoleException 9003 on empty choices, a bad default, or MAX_ATTEMPTS invalid answers
+     * @throws InvalidPromptException on empty choices or a default outside them
+     * @throws InvalidAnswerException after MAX_ATTEMPTS invalid answers
      */
     public function select(string $label, array $choices, int $defaultIndex = 0): string
     {
         $choices = array_values($choices);
 
         if ($choices === []) {
-            throw ConsoleException::invalidArgument('choices', 'select() needs at least one choice');
+            throw InvalidPromptException::noChoices();
         }
 
         if (!isset($choices[$defaultIndex])) {
-            throw ConsoleException::invalidArgument('defaultIndex', "{$defaultIndex} is outside 0.." . (count($choices) - 1));
+            throw InvalidPromptException::defaultOutsideChoices($defaultIndex, count($choices));
         }
 
         if (!$this->input->interactive) {
@@ -176,7 +180,7 @@ final class Prompter
             $this->output->errorOutput->writeln('<e>' . AnsiFormatter::escape("\"{$raw}\" is not one of 0.." . (count($choices) - 1)) . '</e>');
         }
 
-        throw ConsoleException::invalidArgument('choice', 'no valid answer after ' . self::MAX_ATTEMPTS . ' attempts');
+        throw InvalidAnswerException::noValidChoice(self::MAX_ATTEMPTS);
     }
 
     // ── Multi-select ─────────────────────────────────────────────────────
@@ -189,7 +193,8 @@ final class Prompter
      * @param list<int>|null           $defaults Indices pre-selected.
      * @return list<string> Selected choices, in choice order, without duplicates.
      *
-     * @throws ConsoleException 9003 on a default outside the choices or MAX_ATTEMPTS invalid answers
+     * @throws InvalidPromptException on a default outside the choices
+     * @throws InvalidAnswerException after MAX_ATTEMPTS invalid answers
      */
     public function multiselect(string $label, array $choices, ?array $defaults = null): array
     {
@@ -198,7 +203,7 @@ final class Prompter
 
         foreach ($defaults as $index) {
             if (!isset($choices[$index])) {
-                throw ConsoleException::invalidArgument('defaults', "index {$index} is outside the choices");
+                throw InvalidPromptException::defaultOutsideChoices($index, count($choices));
             }
         }
 
@@ -229,7 +234,7 @@ final class Prompter
             $this->output->errorOutput->writeln('<e>' . AnsiFormatter::escape("\"{$raw}\" must be indices between 0 and " . (count($choices) - 1)) . '</e>');
         }
 
-        throw ConsoleException::invalidArgument('choices', 'no valid answer after ' . self::MAX_ATTEMPTS . ' attempts');
+        throw InvalidAnswerException::noValidChoice(self::MAX_ATTEMPTS);
     }
 
     // ── Spin ─────────────────────────────────────────────────────────────
@@ -273,7 +278,7 @@ final class Prompter
      * the echo is turned off with stty and always restored (finally), even
      * if reading throws.
      *
-     * @throws ConsoleException 9002 when the input is a TTY that cannot hide echo
+     * @throws HiddenInputUnavailableException when the input is a TTY that cannot hide echo
      */
     private function readHidden(): string
     {
@@ -284,7 +289,7 @@ final class Prompter
         $sttyMode = self::canUseStty() ? trim((string) shell_exec('stty -g 2>/dev/null')) : '';
 
         if ($sttyMode === '') {
-            throw ConsoleException::executionFailed('password', 'unable to hide input on this terminal; refusing to echo a secret');
+            throw HiddenInputUnavailableException::noStty();
         }
 
         shell_exec('stty -echo');

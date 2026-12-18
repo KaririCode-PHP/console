@@ -13,13 +13,15 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\TraceId;
 use KaririCode\Router\Contract\RequestNormalizer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 #[CoversClass(ConsoleNormalizer::class)]
 final class ConsoleNormalizerTest extends TestCase
 {
-    public function testACommandRunBecomesRunAndThePathOfTheCommandName(): void
+    #[Test]
+    public function aCommandRunBecomesRunAndThePathOfTheCommandName(): void
     {
         $context = self::context('cache:clear');
         $normalizer = new ConsoleNormalizer();
@@ -33,7 +35,8 @@ final class ConsoleNormalizerTest extends TestCase
         self::assertSame($context, $normalized->original, 'the context travels as the original request');
     }
 
-    public function testOnlyACommandContextIsAccepted(): void
+    #[Test]
+    public function onlyACommandContextIsAccepted(): void
     {
         $normalizer = new ConsoleNormalizer();
 
@@ -41,13 +44,17 @@ final class ConsoleNormalizerTest extends TestCase
         self::assertFalse($normalizer->canNormalize(new stdClass()));
     }
 
-    public function testAnotherObjectFailsWith9008(): void
+    #[Test]
+    public function anotherObjectFailsWith9008(): void
     {
-        $this->expectException(UnsupportedRequestException::class);
-        $this->expectExceptionCode(9008);
-        $this->expectExceptionMessage('ConsoleNormalizer normalizes CommandContext objects only, not stdClass.');
-
-        (new ConsoleNormalizer())->normalize(new stdClass());
+        try {
+            (new ConsoleNormalizer())->normalize(new stdClass());
+            self::fail('normalized a stdClass');
+        } catch (UnsupportedRequestException $e) {
+            self::assertSame(9008, $e->getCode());
+            self::assertSame('stdClass', $e->type, 'the type is data, not text of the message (E-047)');
+            self::assertStringNotContainsString('stdClass', $e->getMessage());
+        }
     }
 
     private static function context(string $name): ConcreteCommandContext

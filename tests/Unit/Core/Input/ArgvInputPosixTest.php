@@ -11,6 +11,7 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,7 +20,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ArgvInput::class)]
 final class ArgvInputPosixTest extends TestCase
 {
-    public function testGroupedFlagsAreEachSet(): void
+    #[Test]
+    public function groupedFlagsAreEachSet(): void
     {
         $input = self::parse(['-abc']);
 
@@ -29,7 +31,8 @@ final class ArgvInputPosixTest extends TestCase
     }
 
     /** Regression: "-xyz" set only -x and silently dropped "yz". */
-    public function testGroupMayEndWithAnOptionThatTakesTheRestAsItsValue(): void
+    #[Test]
+    public function groupMayEndWithAnOptionThatTakesTheRestAsItsValue(): void
     {
         self::assertSame('out.txt', self::parse(['-abo', 'out.txt'])->getOption('output'));
         self::assertSame('out.txt', self::parse(['-aboout.txt'])->getOption('output'));
@@ -37,17 +40,20 @@ final class ArgvInputPosixTest extends TestCase
     }
 
     /** Regression: the short form overwrote array options instead of appending. */
-    public function testArrayOptionAccumulatesAcrossShortAndLongForms(): void
+    #[Test]
+    public function arrayOptionAccumulatesAcrossShortAndLongForms(): void
     {
         self::assertSame(['a', 'b', 'c'], self::parse(['-I', 'a', '--include', 'b', '-Ic'])->getOption('include'));
     }
 
-    public function testLoneDashIsAnOperand(): void
+    #[Test]
+    public function loneDashIsAnOperand(): void
     {
         self::assertSame('-', self::parse(['-'])->getArgument('file'));
     }
 
-    public function testReparsingStartsFromAFreshState(): void
+    #[Test]
+    public function reparsingStartsFromAFreshState(): void
     {
         $input = new ArgvInput(['-a'], interactive: false);
         $input->parse(self::definition());
@@ -63,15 +69,16 @@ final class ArgvInputPosixTest extends TestCase
     public static function rejectedTokens(): iterable
     {
         yield 'value given to a flag' => [['--all=yes'], 9004];
-        yield 'unknown shortcut'      => [['-z'], 9004];
+        yield 'unknown shortcut'      => [['-z'], 9011];
         yield 'value missing at end'  => [['--output'], 9004];
         yield 'value missing in group' => [['-ao'], 9004];
-        yield 'surplus operand'       => [['one', 'two'], 9003];
+        yield 'surplus operand'       => [['one', 'two'], 9009];
     }
 
     /** @param list<string> $tokens */
     #[DataProvider('rejectedTokens')]
-    public function testRejectsInsteadOfSilentlyIgnoring(array $tokens, int $code): void
+    #[Test]
+    public function rejectsInsteadOfSilentlyIgnoring(array $tokens, int $code): void
     {
         $this->expectException(ConsoleException::class);
         $this->expectExceptionCode($code);

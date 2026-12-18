@@ -1,6 +1,6 @@
 # ADR-017 — Exit codes by failure family (sysexits, opt-in)
 
-**Status:** Accepted
+**Status:** Accepted; amended in 6.0.0 (ADR-019)
 **Date:** 2026-12-12
 **Component:** KaririCode\Console 4.7
 **ARFA:** 1.3 (§7.2 protocol adapters; step 13, encodeErrors)
@@ -102,3 +102,13 @@ kariricode/contract.
   decisions 1, 3 and 5.
 - [kariricode/exception ADR-005](https://github.com/KaririCode-PHP/exception/blob/main/docs/adr/ADR-005-failure-classification.md) (`Category`).
 - ADR-002 (`ExitCode`), ADR-003 (error codes), ADR-014 (contract families).
+
+## Amendment — 6.0.0 (2026-12-18)
+
+The usage errors are the failures that implement `InvalidArgumentException`
+(CN_9003, 9005, 9009, 9010) or `InvalidOptionException` (CN_9004, 9011), now
+interfaces, and the unknown command (CN_9001); the rule above is unchanged.
+What ADR-019 moved out of them follows its own family: a definition or a
+registration the command got wrong (CN_9020 … 9022) is `Configuration` and
+exits 1, or 78 under sysexits, where 5.x answered a definition with 2 or 64;
+an invalid answer to a prompt (CN_9012) is `Validation` and exits 1, or 65.

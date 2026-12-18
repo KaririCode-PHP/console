@@ -9,7 +9,7 @@ namespace KaririCode\Console\Enum;
  *
  * Pure enum — integer values are resolved via pcntlConstant() to
  * insulate call sites from the PCNTL extension requirement
- * (pure by default, Spec v4.3.3 §10; E-003 allows backing only for an external contract).
+ * (pure by default, Specification 4.8.1 §10; E-003 allows backing only for an external contract).
  *
  * When the PCNTL extension is absent (e.g. Windows), pcntlConstant()
  * returns 0 so callers can guard with isSupported().

@@ -15,6 +15,7 @@ use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Core\Input\InputMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(InputMapper::class)]
@@ -23,7 +24,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(MapInput::class)]
 final class InputMapperTest extends TestCase
 {
-    public function testMapsArgumentAndOptionsToReadonlyDto(): void
+    #[Test]
+    public function mapsArgumentAndOptionsToReadonlyDto(): void
     {
         $dto = InputMapper::map(DeployInput::class, self::parsed(DeployInput::class, new ArrayInput(
             arguments: ['environment' => 'production'],
@@ -35,7 +37,8 @@ final class InputMapperTest extends TestCase
         self::assertSame('v2.3', $dto->tag);
     }
 
-    public function testUsesDefaultsWhenInputIsEmpty(): void
+    #[Test]
+    public function usesDefaultsWhenInputIsEmpty(): void
     {
         $dto = InputMapper::map(DeployInput::class, self::parsed(DeployInput::class, new ArrayInput()));
 
@@ -44,7 +47,8 @@ final class InputMapperTest extends TestCase
         self::assertSame('latest', $dto->tag);
     }
 
-    public function testCoercesIntegerParameter(): void
+    #[Test]
+    public function coercesIntegerParameter(): void
     {
         $dto = InputMapper::map(CountInput::class, self::parsed(CountInput::class, new ArgvInput(['42'])));
 
@@ -60,7 +64,8 @@ final class InputMapperTest extends TestCase
     }
 
     #[DataProvider('malformedIntegers')]
-    public function testRejectsMalformedIntegerInsteadOfFallingBackToDefault(string $raw): void
+    #[Test]
+    public function rejectsMalformedIntegerInsteadOfFallingBackToDefault(string $raw): void
     {
         $input = self::parsed(CountInput::class, new ArgvInput([$raw]));
 
@@ -83,14 +88,16 @@ final class InputMapperTest extends TestCase
     }
 
     #[DataProvider('booleanWords')]
-    public function testCoercesBooleanWordsFromOptionValues(string $word, bool $expected): void
+    #[Test]
+    public function coercesBooleanWordsFromOptionValues(string $word, bool $expected): void
     {
         $dto = InputMapper::map(ToggleInput::class, self::parsed(ToggleInput::class, new ArgvInput(["--dry-run={$word}"])));
 
         self::assertSame($expected, $dto->dryRun);
     }
 
-    public function testRejectsUnrecognisedBooleanWord(): void
+    #[Test]
+    public function rejectsUnrecognisedBooleanWord(): void
     {
         $input = self::parsed(ToggleInput::class, new ArgvInput(['--dry-run=nope']));
 
@@ -100,14 +107,16 @@ final class InputMapperTest extends TestCase
         InputMapper::map(ToggleInput::class, $input);
     }
 
-    public function testRegisterIntoForwardsArrayOptions(): void
+    #[Test]
+    public function registerIntoForwardsArrayOptions(): void
     {
         $dto = InputMapper::map(TagsInput::class, self::parsed(TagsInput::class, new ArgvInput(['--tag', 'a', '--tag=b'])));
 
         self::assertSame(['a', 'b'], $dto->tag);
     }
 
-    public function testCoercesFloatStrictly(): void
+    #[Test]
+    public function coercesFloatStrictly(): void
     {
         $dto = InputMapper::map(RatioInput::class, self::parsed(RatioInput::class, new ArgvInput(['--ratio=0.25'])));
         self::assertSame(0.25, $dto->ratio);
@@ -116,14 +125,16 @@ final class InputMapperTest extends TestCase
         InputMapper::map(RatioInput::class, self::parsed(RatioInput::class, new ArgvInput(['--ratio=quarter'])));
     }
 
-    public function testThrowsForClassWithoutMapInputAttribute(): void
+    #[Test]
+    public function throwsForClassWithoutMapInputAttribute(): void
     {
         $this->expectException(ConsoleException::class);
 
         InputMapper::map(NoAttributeDto::class, new ArrayInput());
     }
 
-    public function testResultIsActuallyReadonly(): void
+    #[Test]
+    public function resultIsActuallyReadonly(): void
     {
         $dto = InputMapper::map(DeployInput::class, self::parsed(DeployInput::class, new ArrayInput()));
 

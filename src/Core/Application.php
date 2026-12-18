@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core;
 
+use KaririCode\Console\Exception\InvalidOptionDefinitionException;
+use KaririCode\Console\Exception\InvalidCommandException;
+use KaririCode\Console\Exception\CommandExecutionException;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\CommandContext;
 use KaririCode\Console\Contract\CommandMiddleware;
@@ -173,12 +176,13 @@ final class Application
                 $this->terminal($startNs),
             );
         } catch (\Throwable $e) {
-            // Foreign throwables are reported as 9002 instead of a PHP fatal;
-            // the original stays reachable via getPrevious() and decides the
-            // exit code, so a NotFound of the application keeps its meaning.
+            // Foreign throwables are reported as CN_9002 instead of a PHP
+            // fatal; the original stays reachable via getPrevious() and
+            // decides the exit code, so a NotFound of the application keeps
+            // its meaning.
             $error = $e instanceof ConsoleException
                 ? $e
-                : ConsoleException::executionFailed(name: $commandName, reason: $e->getMessage(), previous: $e);
+                : CommandExecutionException::threw($commandName, $e);
             $this->reportError($error, $output);
 
             return new CommandResult(
@@ -206,13 +210,13 @@ final class Application
 
     // ── Internals ────────────────────────────────────────────────────────
 
-    /** @throws ConsoleException 9004 when the command claims a global option */
+    /** @throws InvalidOptionDefinitionException when the command claims a global option */
     private function defineInputFor(Command $command): InputDefinition
     {
         $definition = new ConcreteInputDefinition();
         $command->configure($definition);
 
-        /** @var OptionDescriptor|null $collision */
+        /** @var OptionDescriptor|null $collision Psalm types the result of array_find() as mixed (E-077). */
 
         $collision = array_find(
             $definition->options,
@@ -221,22 +225,29 @@ final class Application
         );
 
         if ($collision !== null) {
-            throw ConsoleException::invalidOption($collision->name, 'collides with a global option (--help, --quiet, --verbose, --version, --no-interaction, -h, -q, -v, -V, -n)');
+            throw InvalidOptionDefinitionException::globalOptionClaimed($collision->name);
         }
 
         return $definition;
     }
 
     /**
-     * Error summary always; origin at -v; stack trace at -vvv. All text is
-     * escaped: exception messages routinely echo user input.
+     * The failure's line always, and the message of the exception a command
+     * ended on; origin at -v; stack trace at -vvv. All text is escaped: the
+     * line carries the word the operator typed, and the message of an
+     * exception of the application may carry anything (ADR-011, ADR-019).
      */
     private function reportError(ConsoleException $error, Output $output): void
     {
         $errors = $output->errorOutput;
         $origin = $error->getPrevious() ?? $error;
 
-        $errors->writeln('<e>' . AnsiFormatter::escape($error->getMessage()) . '</e>');
+        $errors->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
+
+        if ($origin !== $error) {
+            $errors->writeln(AnsiFormatter::escape($origin::class . ': ' . $origin->getMessage()));
+        }
+
         $errors->writeln(
             AnsiFormatter::escape(sprintf('%s at %s:%d', $origin::class, $origin->getFile(), $origin->getLine())),
             Verbosity::Verbose,
@@ -273,13 +284,13 @@ final class Application
         $className = $descriptor->className;
 
         // The command *is* registered; what is broken is its class, so report
-        // it against the command name the user typed (9002, exit 1).
+        // it against the command's name as a Configuration failure (CN_9022).
         if (!class_exists($className)) {
-            throw ConsoleException::executionFailed($descriptor->name, "class {$className} does not exist");
+            throw InvalidCommandException::classMissing($descriptor->name, $className);
         }
 
         if (!is_a($className, class: Command::class, allow_string: true)) {
-            throw ConsoleException::executionFailed($descriptor->name, "{$className} does not implement " . Command::class);
+            throw InvalidCommandException::notACommand($descriptor->name, $className);
         }
 
         return new $className();

@@ -69,3 +69,16 @@ Codes 9008–9099 are reserved for future Console features.
 - Codes are unchanged. 9006 and 9007 now have their own classes
   (`CommandLoaderException`, `OutputWriteException`), and every class
   implements one kariricode/contract family (ADR-014).
+
+## Amendment — 6.0.0 (2026-12-18)
+
+- Each code has its own final class, and `ConsoleCode` (prefix `CN`) lists
+  them (ADR-019). 9001, 9002, 9005 … 9008 keep their meaning. 9003 and 9004
+  narrow to a value of an argument or an option that cannot be read as its
+  type, or an option given a value it does not take or none it needs.
+- New codes: 9009 a surplus operand, 9010 an unknown argument, 9011 an
+  unknown option or shortcut, 9012 an invalid answer to a prompt; 9020 … 9030
+  the faults of the calling code (definitions, registrations, `InputMapper`
+  targets, prompts, streams, telemetry values, source locations, progress
+  bars), which were 9002 … 9004 or untyped SPL exceptions in 5.x.
+- 9013 … 9019 and 9031 … 9099 stay free.

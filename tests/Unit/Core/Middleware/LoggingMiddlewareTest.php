@@ -14,12 +14,14 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandResult;
 use KaririCode\Console\ValueObject\TraceId;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(LoggingMiddleware::class)]
 final class LoggingMiddlewareTest extends TestCase
 {
-    public function testLogsStartAndFinishWithTheRunsTraceId(): void
+    #[Test]
+    public function logsStartAndFinishWithTheRunsTraceId(): void
     {
         $logger  = new RecordingLogger();
         $context = self::context();
@@ -31,7 +33,8 @@ final class LoggingMiddlewareTest extends TestCase
         self::assertSame(['info', 'console.command.finish', $correlation + ['exit_code' => 0, 'duration_ms' => 2.5]], $logger->records[1]);
     }
 
-    public function testAFailedResultIsLoggedAsAnErrorWithItsMessage(): void
+    #[Test]
+    public function aFailedResultIsLoggedAsAnErrorWithItsMessage(): void
     {
         $logger = new RecordingLogger();
 
@@ -43,7 +46,8 @@ final class LoggingMiddlewareTest extends TestCase
     }
 
     /** PSR-3 §1.3: a throwable travels in the context under the "exception" key. */
-    public function testAThrowableIsLoggedUnderTheExceptionKeyAndRethrown(): void
+    #[Test]
+    public function aThrowableIsLoggedUnderTheExceptionKeyAndRethrown(): void
     {
         $logger = new RecordingLogger();
         $error  = new \RuntimeException('kaput');

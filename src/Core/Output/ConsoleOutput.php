@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Output;
 
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Enum\Verbosity;
-use KaririCode\Console\Exception\ConsoleException;
 
 /**
  * Default CLI output: regular text to STDOUT, diagnostics to STDERR.
  *
  * Composes two StreamOutputs instead of extending one (composition over
- * inheritance — Spec v4.3.3 §18). Keeping errors on STDERR means
+ * inheritance — Specification 4.8.1 §18). Keeping errors on STDERR means
  * `app list --format=json | jq` never receives an error message as JSON
  * input (POSIX: diagnostics belong on standard error).
  *
@@ -70,14 +70,14 @@ final class ConsoleOutput implements Output
      *
      * @return resource
      *
-     * @throws ConsoleException 9007 when the stream cannot be opened
+     * @throws OutputWriteException when the stream cannot be opened
      */
     private static function openStream(string $constant, string $url): mixed
     {
-        /** @var mixed $stream constant() is untyped; checked below. */
+        /** @var mixed $stream Psalm reports a mixed assignment without it; constant() returns mixed, checked below (E-077). */
         $stream = \defined($constant) ? \constant($constant) : @fopen($url, 'w');
 
-        return is_resource($stream) ? $stream : throw ConsoleException::outputWriteFailure("cannot open {$url}");
+        return is_resource($stream) ? $stream : throw OutputWriteException::cannotOpen($url);
     }
 
     #[\Override]

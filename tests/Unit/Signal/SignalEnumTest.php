@@ -6,19 +6,22 @@ namespace KaririCode\Console\Tests\Unit\Signal;
 
 use KaririCode\Console\Enum\Signal;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Signal::class)]
 final class SignalEnumTest extends TestCase
 {
-    public function testLabelReturnsHumanReadableName(): void
+    #[Test]
+    public function labelReturnsHumanReadableName(): void
     {
         self::assertSame('SIGINT', Signal::Interrupt->label());
         self::assertSame('SIGTERM', Signal::Terminate->label());
         self::assertSame('SIGHUP', Signal::Hangup->label());
     }
 
-    public function testPcntlConstantReturnsZeroWhenExtensionAbsent(): void
+    #[Test]
+    public function pcntlConstantReturnsZeroWhenExtensionAbsent(): void
     {
         if (Signal::isSupported()) {
             $this->markTestSkipped('PCNTL is available — zero-fallback path not exercised');
@@ -27,7 +30,8 @@ final class SignalEnumTest extends TestCase
         self::assertSame(0, Signal::Interrupt->pcntlConstant());
     }
 
-    public function testFromPcntlIntReturnsNullForUnknown(): void
+    #[Test]
+    public function fromPcntlIntReturnsNullForUnknown(): void
     {
         if (!Signal::isSupported()) {
             $this->markTestSkipped('PCNTL unavailable');
@@ -36,7 +40,8 @@ final class SignalEnumTest extends TestCase
         self::assertNull(Signal::fromPcntlInt(99999));
     }
 
-    public function testFromPcntlIntResolvesKnownSignals(): void
+    #[Test]
+    public function fromPcntlIntResolvesKnownSignals(): void
     {
         if (!Signal::isSupported()) {
             $this->markTestSkipped('PCNTL unavailable');

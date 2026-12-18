@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Input;
 
+use KaririCode\Console\Exception\UnknownOptionException;
+use KaririCode\Console\Exception\UnexpectedOperandException;
+use KaririCode\Console\Exception\MissingArgumentException;
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -49,7 +52,7 @@ final class ArgvInput implements Input
      */
     public function __construct(?array $tokens = null, public readonly bool $interactive = true)
     {
-        /** @var list<string> $argv */
+        /** @var list<string> $argv PHPStan types $_SERVER['argv'] as mixed; the CLI SAPI sets a list of strings (E-077). */
         $argv         = $_SERVER['argv'] ?? [];
         $this->tokens = $tokens ?? array_slice($argv, 1);
     }
@@ -123,14 +126,14 @@ final class ArgvInput implements Input
         $value  = $equals === false ? null : substr($body, $equals + 1);
 
         if (!$definition->hasOption($name)) {
-            throw ConsoleException::invalidOption($name, 'unknown option');
+            throw UnknownOptionException::notDefined($name);
         }
 
         $option = $definition->getOption($name);
 
         if ($option->isFlag()) {
             if ($value !== null) {
-                throw ConsoleException::invalidOption($name, 'does not accept a value');
+                throw InvalidOptionValueException::takesNoValue($name);
             }
 
             $this->options[$name] = true;
@@ -143,7 +146,7 @@ final class ArgvInput implements Input
         }
 
         if ($value === null) {
-            throw ConsoleException::invalidOption($name, 'expects a value');
+            throw InvalidOptionValueException::valueMissing($name);
         }
 
         $this->assignOption($option, $value);
@@ -164,11 +167,11 @@ final class ArgvInput implements Input
 
         for ($position = 0; $position < $length; $position++) {
             $shortcut = $cluster[$position];
-            /** @var OptionDescriptor $option (null throws below) */
+            /** @var OptionDescriptor $option Psalm types the result of array_find() as mixed; null throws below (E-077). */
             $option   = array_find(
                 $definition->options,
                 static fn(OptionDescriptor $o): bool => $o->shortcut === $shortcut,
-            ) ?? throw ConsoleException::invalidOption($shortcut, 'unknown shortcut');
+            ) ?? throw UnknownOptionException::notAShortcut($shortcut);
 
             if ($option->isFlag()) {
                 $this->options[$option->name] = true;
@@ -184,7 +187,7 @@ final class ArgvInput implements Input
             } elseif (isset($tokens[$index + 1]) && !str_starts_with($tokens[$index + 1], '-')) {
                 $this->assignOption($option, $tokens[++$index]);
             } else {
-                throw ConsoleException::invalidOption($option->name, 'expects a value');
+                throw InvalidOptionValueException::valueMissing($option->name);
             }
 
             break;
@@ -200,10 +203,10 @@ final class ArgvInput implements Input
     private function parseOperand(string $token, array $arguments, int $index): int
     {
         $argument = $arguments[$index]
-            ?? throw ConsoleException::invalidArgument($token, sprintf('unexpected operand (command accepts %d argument(s))', count($arguments)));
+            ?? throw UnexpectedOperandException::beyondTheArguments(operand: $token, accepted: count($arguments));
 
         if ($argument->isArray) {
-            /** @var list<string> $values */
+            /** @var list<string> $values PHPStan and Psalm type an entry of the parsed arrays as mixed; an array slot holds a list of strings (E-077). */
             $values                            = $this->arguments[$argument->name] ?? [];
             $values[]                          = $token;
             $this->arguments[$argument->name] = $values;
@@ -224,7 +227,7 @@ final class ArgvInput implements Input
             return;
         }
 
-        /** @var list<string> $values */
+        /** @var list<string> $values PHPStan and Psalm type an entry of the parsed arrays as mixed; an array slot holds a list of strings (E-077). */
         $values                        = $this->options[$option->name] ?? [];
         $values[]                      = $value;
         $this->options[$option->name] = $values;
@@ -234,7 +237,7 @@ final class ArgvInput implements Input
     {
         foreach ($definition->arguments as $argument) {
             if ($argument->required && !array_key_exists($argument->name, $this->arguments)) {
-                throw ConsoleException::missingRequiredArgument($argument->name);
+                throw MissingArgumentException::notGiven($argument->name);
             }
 
             if (!array_key_exists($argument->name, $this->arguments)) {

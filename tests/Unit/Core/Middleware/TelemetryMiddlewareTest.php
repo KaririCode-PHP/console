@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Middleware;
 
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\Contract\CommandContext;
 use KaririCode\Console\Core\ConcreteCommandContext;
 use KaririCode\Console\Enum\ExitCode;
@@ -11,7 +12,6 @@ use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Event\CommandFailed;
 use KaririCode\Console\Event\CommandFinished;
 use KaririCode\Console\Event\CommandStarted;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Integration\ObservabilityBridge;
 use KaririCode\Console\Core\Middleware\EventMiddleware;
@@ -24,6 +24,7 @@ use KaririCode\Console\ValueObject\CommandSpan;
 use KaririCode\Console\ValueObject\TraceId;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(EventMiddleware::class)]
@@ -37,7 +38,8 @@ final class TelemetryMiddlewareTest extends TestCase
 {
     // ── PSR-14 events ────────────────────────────────────────────────────
 
-    public function testPublishesStartedThenFinishedWithTheRunsTraceId(): void
+    #[Test]
+    public function publishesStartedThenFinishedWithTheRunsTraceId(): void
     {
         $events  = new RecordingDispatcher();
         $context = self::context();
@@ -53,7 +55,8 @@ final class TelemetryMiddlewareTest extends TestCase
         self::assertSame($context->traceId, $finished->traceId);
     }
 
-    public function testPublishesFailedAndRethrowsOnThrowable(): void
+    #[Test]
+    public function publishesFailedAndRethrowsOnThrowable(): void
     {
         $events = new RecordingDispatcher();
         $error  = new \RuntimeException('boom');
@@ -73,7 +76,8 @@ final class TelemetryMiddlewareTest extends TestCase
 
     // ── Metrics and spans (OTel CLI semantic conventions) ────────────────
 
-    public function testRecordsDurationInSecondsAndASpanCorrelatedByTraceId(): void
+    #[Test]
+    public function recordsDurationInSecondsAndASpanCorrelatedByTraceId(): void
     {
         [$middleware, $sink] = self::observabilityMiddleware();
         $context             = self::context();
@@ -98,7 +102,8 @@ final class TelemetryMiddlewareTest extends TestCase
         self::assertGreaterThanOrEqual($span->startUnixNano, $span->endUnixNano);
     }
 
-    public function testFailedResultAndThrowableCarryErrorType(): void
+    #[Test]
+    public function failedResultAndThrowableCarryErrorType(): void
     {
         [$middleware, $sink] = self::observabilityMiddleware();
         $middleware->handle(self::context(), static fn(): CommandResult => CommandResult::invalid('demo', 'bad'));
@@ -117,10 +122,11 @@ final class TelemetryMiddlewareTest extends TestCase
     }
 
     /** ADR-017: a Throwable records the code Application will exit with. */
-    public function testAThrowableRecordsTheExitCodeOfThePolicy(): void
+    #[Test]
+    public function aThrowableRecordsTheExitCodeOfThePolicy(): void
     {
         $notFound = new class ('user 42') extends \RuntimeException implements NotFound {};
-        $usage    = ConsoleException::invalidOption('retries', 'not an integer');
+        $usage    = InvalidOptionValueException::notAnInteger('retries');
 
         [$conventional, $conventionalSink] = self::observabilityMiddleware();
         [$sysexits, $sysexitsSink]         = self::observabilityMiddleware(ExitCodePolicy::Sysexits);
@@ -138,7 +144,8 @@ final class TelemetryMiddlewareTest extends TestCase
         self::assertSame([66, 64], array_map(static fn(CommandSpan $span): mixed => $span->attributes['process.exit.code'] ?? null, $sysexitsSink->spans));
     }
 
-    public function testSpanRejectsMalformedIdsAndNegativeDuration(): void
+    #[Test]
+    public function spanRejectsMalformedIdsAndNegativeDuration(): void
     {
         $valid = ['name' => 'x', 'traceId' => TraceId::generate(), 'spanId' => '0123456789abcdef', 'startUnixNano' => 10, 'endUnixNano' => 11, 'attributes' => []];
 

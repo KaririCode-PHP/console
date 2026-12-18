@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\ValueObject;
 
+use KaririCode\Console\Exception\InvalidCommandException;
 use KaririCode\Console\Contract\Command;
 
 /**
@@ -17,7 +18,7 @@ use KaririCode\Console\Contract\Command;
  * This avoids a circular dependency: Application cannot pass itself to
  * built-in command constructors at registration time (Application does
  * not yet exist), so the factory closes over the Application after
- * construction (Value Object, Spec v4.3.3 §5.2).
+ * construction (Value Object, Specification 4.8.1 §5.2).
  *
  *   $registry->register(new CommandDescriptor(
  *       name: 'cache:warm', description: 'Warms the cache',
@@ -56,10 +57,7 @@ final readonly class CommandDescriptor
     ) {
         foreach ([$name, ...$aliases] as $candidate) {
             if (preg_match(self::NAME_PATTERN, $candidate) !== 1) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Invalid command name %s: use letters, digits and ":._-", starting with a letter or digit.',
-                    var_export($candidate, return: true),
-                ));
+                throw InvalidCommandException::malformedName($candidate);
             }
         }
     }

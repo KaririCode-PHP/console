@@ -58,17 +58,16 @@ final readonly class SignalMiddleware implements CommandMiddleware
 
         $wasAsync = pcntl_async_signals(enable: true);
 
-        /** @var array<int, (callable(int, mixed=): void)|int> $previous signo => disposition to restore */
         $previous = [];
 
-        /** @var list<Signal> $signals Signalable::$subscribedSignals (interface property). */
+        /** @var list<Signal> $signals Psalm types the interface property Signalable::$subscribedSignals as mixed (E-077). */
 
         $signals = $command->subscribedSignals;
 
 
         foreach ($signals as $signal) {
             $signo            = $signal->pcntlConstant();
-            /** @var (callable(int, mixed=): void)|int $handler Documented return type; stubs disagree across analysers. */
+            /** @var (callable(int, mixed=): void)|int $handler The PHPStan and Psalm stubs of pcntl_signal_get_handler() disagree; this is its documented return type (E-077). */
             $handler          = pcntl_signal_get_handler($signo); // @phpstan-ignore varTag.nativeType (stubs disagree; Psalm needs the handler signature pcntl_signal() declares)
             $previous[$signo] = $handler;
 

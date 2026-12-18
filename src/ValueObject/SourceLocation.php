@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\ValueObject;
 
+use KaririCode\Console\Exception\InvalidSourceLocationException;
+
 /**
  * Position of a diagnostic in a source file (1-based line and column).
  *
@@ -19,7 +21,7 @@ namespace KaririCode\Console\ValueObject;
 final readonly class SourceLocation
 {
     /**
-     * @throws \InvalidArgumentException when line/column are not 1-based, or a
+     * @throws InvalidSourceLocationException when line/column are not 1-based, or a
      *         column is given without a line
      */
     public function __construct(
@@ -28,11 +30,15 @@ final readonly class SourceLocation
         public ?int $column = null,
     ) {
         if ($line !== null && $line < 1) {
-            throw new \InvalidArgumentException("Line must be >= 1, got {$line}.");
+            throw InvalidSourceLocationException::lineBelowOne();
         }
 
-        if ($column !== null && ($line === null || $column < 1)) {
-            throw new \InvalidArgumentException('Column must be >= 1 and requires a line.');
+        if ($column !== null && $line === null) {
+            throw InvalidSourceLocationException::columnWithoutLine();
+        }
+
+        if ($column !== null && $column < 1) {
+            throw InvalidSourceLocationException::columnBelowOne();
         }
     }
 }

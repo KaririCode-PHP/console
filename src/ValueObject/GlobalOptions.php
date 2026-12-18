@@ -57,7 +57,7 @@ final readonly class GlobalOptions
 
         $levels = array_values(array_filter(array_map(Verbosity::fromFlag(...), $flags)));
         $rest   = array_values(array_filter($flags, static fn(string $token): bool => !self::isGlobalFlag($token)));
-        /** @var int|null $index */
+        /** @var int|null $index Psalm types the key array_find_key() returns as array-key, not the int keys of a list (E-077). */
         $index  = array_find_key($rest, static fn(string $token): bool => !str_starts_with($token, '-'));
 
         if ($index !== null) {

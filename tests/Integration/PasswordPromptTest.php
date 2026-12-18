@@ -8,6 +8,7 @@ use KaririCode\Console\Core\Prompt\Prompter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,7 +20,8 @@ use PHPUnit\Framework\TestCase;
 #[Group('security')]
 final class PasswordPromptTest extends TestCase
 {
-    public function testSecretIsNotEchoedAndTerminalIsRestored(): void
+    #[Test]
+    public function secretIsNotEchoedAndTerminalIsRestored(): void
     {
         $process = @proc_open(
             [PHP_BINARY, __DIR__ . '/bin/password'],

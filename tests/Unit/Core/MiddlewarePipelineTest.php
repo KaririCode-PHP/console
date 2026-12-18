@@ -11,6 +11,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Tests\Fixture\RecordingMiddleware;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(MiddlewarePipeline::class)]
@@ -33,7 +34,8 @@ final class MiddlewarePipelineTest extends TestCase
 
     // ── Tests ─────────────────────────────────────────────────────────
 
-    public function testEmptyPipelineCallsTerminalDirectly(): void
+    #[Test]
+    public function emptyPipelineCallsTerminalDirectly(): void
     {
         $pipeline = new MiddlewarePipeline();
         $context  = $this->makeContext();
@@ -48,7 +50,8 @@ final class MiddlewarePipelineTest extends TestCase
         self::assertTrue($result->isSuccess());
     }
 
-    public function testMiddlewareExecutesAroundTerminal(): void
+    #[Test]
+    public function middlewareExecutesAroundTerminal(): void
     {
         $layer = $this->makePassing();
 
@@ -59,7 +62,8 @@ final class MiddlewarePipelineTest extends TestCase
         self::assertSame(['m-before', 'm-after'], $layer->log->getArrayCopy());
     }
 
-    public function testMultipleLayersExecuteInRegistrationOrder(): void
+    #[Test]
+    public function multipleLayersExecuteInRegistrationOrder(): void
     {
         /** @var \ArrayObject<int, string> $order */
         $order  = new \ArrayObject();
@@ -76,7 +80,8 @@ final class MiddlewarePipelineTest extends TestCase
         );
     }
 
-    public function testMiddlewareCanShortCircuit(): void
+    #[Test]
+    public function middlewareCanShortCircuit(): void
     {
         $terminal = false;
 
@@ -98,7 +103,8 @@ final class MiddlewarePipelineTest extends TestCase
         self::assertSame(2, $result->toExitInt());
     }
 
-    public function testPipeReturnsNewImmutableInstance(): void
+    #[Test]
+    public function pipeReturnsNewImmutableInstance(): void
     {
         $pipeline = new MiddlewarePipeline();
         $piped    = $pipeline->pipe($this->makePassing());

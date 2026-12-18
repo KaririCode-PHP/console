@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Command;
 
+use KaririCode\Console\Exception\InvalidCommandException;
 use KaririCode\Console\Core\Command\CompletionCommand;
 use KaririCode\Console\Core\Command\HelpCommand;
 use KaririCode\Console\Core\Command\ListCommand;
@@ -20,6 +21,7 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(HelpCommand::class)]
@@ -32,7 +34,8 @@ final class BuiltinCommandsTest extends TestCase
     // ── help ─────────────────────────────────────────────────────────────
 
     /** Regression: `help <command>` never showed arguments or options. */
-    public function testHelpDescribesUsageArgumentsOptionsAndAliases(): void
+    #[Test]
+    public function helpDescribesUsageArgumentsOptionsAndAliases(): void
     {
         $out = self::dispatch(['help', 'deploy']);
 
@@ -45,26 +48,29 @@ final class BuiltinCommandsTest extends TestCase
     }
 
     /** An argument named "e" must not turn the synopsis red (<e> is the error style). */
-    public function testHelpEscapesNamesThatCollideWithStyleTags(): void
+    #[Test]
+    public function helpEscapesNamesThatCollideWithStyleTags(): void
     {
         $out = self::dispatch(['help', 'tagged']);
 
         self::assertStringContainsString('tagged [--] <e> [<info>]', $out->stdout->buffer);
     }
 
-    public function testHelpForUnknownCommandFailsOnTheErrorOutput(): void
+    #[Test]
+    public function helpForUnknownCommandFailsOnTheErrorOutput(): void
     {
         $out = new SplitOutput();
 
         self::assertSame(1, self::app()->dispatch(new ArgvInput(['help', 'nope']), $out));
         self::assertSame('', $out->stdout->buffer);
-        self::assertStringContainsString('"nope" is not registered', $out->stderr->buffer);
+        self::assertStringContainsString('"nope": [CN_9001] No command is registered under that name', $out->stderr->buffer);
     }
 
     // ── list ─────────────────────────────────────────────────────────────
 
     /** Regression: an unknown format silently fell back to a table. */
-    public function testListRejectsUnknownFormat(): void
+    #[Test]
+    public function listRejectsUnknownFormat(): void
     {
         $out = new SplitOutput();
 
@@ -74,7 +80,8 @@ final class BuiltinCommandsTest extends TestCase
     }
 
     /** Regression: JSON went through the markup formatter. */
-    public function testListJsonIsValidAndKeepsDescriptionsVerbatim(): void
+    #[Test]
+    public function listJsonIsValidAndKeepsDescriptionsVerbatim(): void
     {
         $out = self::dispatch(['list', '--format=json', '--filter=tag']);
 
@@ -84,7 +91,8 @@ final class BuiltinCommandsTest extends TestCase
         );
     }
 
-    public function testListHidesHiddenCommandsUnlessAllIsGiven(): void
+    #[Test]
+    public function listHidesHiddenCommandsUnlessAllIsGiven(): void
     {
         self::assertStringNotContainsString('cache:warm', self::dispatch(['list', '--format=plain'])->stdout->buffer);
         self::assertStringContainsString('cache:warm', self::dispatch(['list', '--format=plain', '--all'])->stdout->buffer);
@@ -94,7 +102,8 @@ final class BuiltinCommandsTest extends TestCase
 
     /** Regression (CWE-78): --program was spliced raw into the generated script. */
     #[Group('security')]
-    public function testCompletionRejectsProgramNamesThatCouldInjectShellCode(): void
+    #[Test]
+    public function completionRejectsProgramNamesThatCouldInjectShellCode(): void
     {
         $out = new SplitOutput();
 
@@ -105,12 +114,14 @@ final class BuiltinCommandsTest extends TestCase
         self::assertStringContainsString('Invalid program name', $out->stderr->buffer);
     }
 
-    public function testCompletionRejectsUnsupportedShell(): void
+    #[Test]
+    public function completionRejectsUnsupportedShell(): void
     {
         self::assertSame(2, self::app()->dispatch(new ArgvInput(['completion', 'powershell']), new SplitOutput()));
     }
 
-    public function testCompletionScriptIsWrittenVerbatimNotAsMarkup(): void
+    #[Test]
+    public function completionScriptIsWrittenVerbatimNotAsMarkup(): void
     {
         $script = self::dispatch(['completion', 'fish', '--program', 'my-app'])->stdout->buffer;
 
@@ -119,24 +130,26 @@ final class BuiltinCommandsTest extends TestCase
     }
 
     /** Regression: `_describe` split namespaced names at the first colon. */
-    public function testZshCompletionEscapesColonsInCommandNames(): void
+    #[Test]
+    public function zshCompletionEscapesColonsInCommandNames(): void
     {
         self::assertStringContainsString("'cache\\:warm:Warms'", self::zshWith('cache:warm'));
     }
 
     /** Names are spliced into shell code, so only inert characters are accepted. */
-    public function testCommandNamesAreRestrictedToShellInertCharacters(): void
+    #[Test]
+    public function commandNamesAreRestrictedToShellInertCharacters(): void
     {
         foreach (['x;touch p', 'a b', '$(id)', 'cmd)', ''] as $name) {
             try {
                 new \KaririCode\Console\ValueObject\CommandDescriptor($name, '', StubCommand::class);
                 self::fail("accepted: {$name}");
-            } catch (\InvalidArgumentException) {
-                $this->addToAssertionCount(1);
+            } catch (InvalidCommandException $e) {
+                self::assertSame($name, $e->commandName);
             }
         }
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidCommandException::class);
         new \KaririCode\Console\ValueObject\CommandDescriptor('ok', '', StubCommand::class, aliases: ['bad alias']);
     }
 
@@ -148,7 +161,8 @@ final class BuiltinCommandsTest extends TestCase
         return $out->stdout->buffer;
     }
 
-    public function testHelpWithoutArgumentDescribesTheApplication(): void
+    #[Test]
+    public function helpWithoutArgumentDescribesTheApplication(): void
     {
         $out = self::dispatch(['help']);
 
@@ -158,12 +172,14 @@ final class BuiltinCommandsTest extends TestCase
         self::assertStringNotContainsString('cache:warm', $out->stdout->buffer, 'hidden commands stay hidden');
     }
 
-    public function testHelpListsAliases(): void
+    #[Test]
+    public function helpListsAliases(): void
     {
         self::assertMatchesRegularExpression('/Aliases:\s+warm/', self::dispatch(['help', 'cache:warm'])->stdout->buffer);
     }
 
-    public function testListDefaultsToAnAlignedTable(): void
+    #[Test]
+    public function listDefaultsToAnAlignedTable(): void
     {
         $lines = array_values(array_filter(explode("\n", self::dispatch(['list'])->stdout->buffer)));
 

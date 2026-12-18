@@ -7,7 +7,7 @@ namespace KaririCode\Console\Enum;
 /**
  * Rendering format for commands that support multiple output modes.
  *
- * Pure enum (Spec v4.3.3 §10: pure by default; E-003 reserves backing for external contracts).
+ * Pure enum (Specification 4.8.1 §10: pure by default; E-003 reserves backing for external contracts).
  *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>

@@ -11,7 +11,7 @@ use KaririCode\Console\Contract\Output;
 use KaririCode\Console\ValueObject\TraceId;
 
 /**
- * Immutable per-dispatch context (Value Object, Spec v4.3.3 §5.2).
+ * Immutable per-dispatch context (Value Object, Specification 4.8.1 §5.2).
  *
  *   $context = new ConcreteCommandContext(
  *       commandName: 'deploy', input: $input, output: $output,

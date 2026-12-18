@@ -14,7 +14,7 @@ use Attribute;
  * reflection and injects parsed input values without mutating state.
  *
  * Values reach the DTO through its constructor in a single call, so the
- * DTO can be a final readonly class (a DPO, Spec v4.3.3 §5.1). Declare the
+ * DTO can be a final readonly class (a DPO, Specification 4.8.1 §5.1). Declare the
  * matching arguments/options by calling InputMapper::registerInto() from
  * the command's configure() — nothing is registered automatically.
  *

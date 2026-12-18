@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core;
 
+use KaririCode\Console\Exception\InvalidCommandException;
+use KaririCode\Console\Exception\CommandNotFoundException;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\CommandLoader;
-use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 
 /**
@@ -56,7 +57,7 @@ final class CommandRegistry
      * an overridden `list` is not still reachable as `commands`. An alias may
      * not shadow a different command's name or alias.
      *
-     * @throws \InvalidArgumentException when an alias belongs to another command
+     * @throws InvalidCommandException when an alias belongs to another command
      */
     public function register(CommandDescriptor $descriptor): void
     {
@@ -73,9 +74,7 @@ final class CommandRegistry
             $owner = $this->descriptors[$alias] ?? null;
 
             if ($owner !== null && $owner->name !== $descriptor->name) {
-                throw new \InvalidArgumentException(
-                    "Alias \"{$alias}\" of command \"{$descriptor->name}\" is already taken by \"{$owner->name}\".",
-                );
+                throw InvalidCommandException::aliasTaken(alias: $alias, commandName: $descriptor->name, owner: $owner->name);
             }
         }
 
@@ -118,7 +117,7 @@ final class CommandRegistry
         $this->ensureLoaded();
 
         return $this->descriptors[$name]
-            ?? throw ConsoleException::commandNotFound($name);
+            ?? throw CommandNotFoundException::notRegistered($name);
     }
 
     /**
