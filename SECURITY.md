@@ -15,7 +15,7 @@ applicable law. This policy is not permission to test any system.
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately to [security@kariricode.org](mailto:security@kariricode.org) — please do
+Report vulnerabilities privately to <security@kariricode.org> — please do
 not open a public issue. Include the affected version, a reproduction and the
 impact you observed.
 
