@@ -21,8 +21,9 @@ impact you observed.
 
 ## Supported versions
 
-Security fixes are released for the latest minor version (currently 6.0.x) as
-a patch release.
+Start with the [latest stable release](https://github.com/KaririCode-PHP/console/releases/latest).
+If an older version is affected, include it in the report. An older release
+is not a backport commitment unless it is explicitly listed as maintained.
 
 ## Dependency remediation (OWASP ASVS 5.0 V15.1.1)
 
