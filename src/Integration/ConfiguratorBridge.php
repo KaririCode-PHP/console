@@ -6,6 +6,7 @@ namespace KaririCode\Console\Integration;
 
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Enum\ExitCodePolicy;
+use KaririCode\Console\Exception\InvalidSettingException;
 
 /**
  * Typed, lazy view over the application's 'console' configuration.
@@ -21,6 +22,12 @@ use KaririCode\Console\Enum\ExitCodePolicy;
  *   scan_paths  list<string>  directories for #[AsCommand] discovery
  *   debug       bool          free-form flag for the host application
  *   sysexits    bool          exit with the sysexits(3) code of each failure (default false, ADR-017)
+ *
+ * A setting that is absent or null reads as its default; one of another type
+ * fails with CN_9031, which names it. A boolean is a bool or one of the
+ * words "true"/"false", "1"/"0", "on"/"off", "yes"/"no", as filter_var()
+ * reads them; the schema of ConsoleConfigProvider is stricter and takes only
+ * a bool.
  *
  * Side effects: calls the configuration reader on first access.
  *
@@ -43,46 +50,66 @@ final class ConfiguratorBridge
 
     // ── Typed accessors ──────────────────────────────────────────────────
 
+    /** @throws InvalidSettingException when 'name' is not a string (CN_9031) */
     public function getApplicationName(): string
     {
-        /** @var mixed $name Psalm reports a mixed assignment without it; a configuration value is untyped, narrowed below (E-077). */
-        $name = $this->resolveConfig()['name'] ?? null;
-
-        return is_string($name) ? $name : Application::DEFAULT_NAME;
+        return $this->text('name', Application::DEFAULT_NAME);
     }
 
+    /** @throws InvalidSettingException when 'version' is not a string (CN_9031) */
     public function getApplicationVersion(): string
     {
-        /** @var mixed $version Psalm reports a mixed assignment without it; a configuration value is untyped, narrowed below (E-077). */
-        $version = $this->resolveConfig()['version'] ?? null;
-
-        return is_string($version) ? $version : Application::DEFAULT_VERSION;
+        return $this->text('version', Application::DEFAULT_VERSION);
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     *
+     * @throws InvalidSettingException when 'scan_paths' is not an array of strings (CN_9031)
+     */
     public function getScanPaths(): array
     {
         $paths = $this->resolveConfig()['scan_paths'] ?? [];
 
-        if (!is_array($paths)) {
-            return [];
+        if (!is_array($paths) || !array_all($paths, static fn(mixed $path): bool => is_string($path))) {
+            throw InvalidSettingException::notAListOfPaths('console.scan_paths');
         }
 
-        /** @var list<string> $strings Psalm does not narrow array_filter() by is_string() (E-077). */
-        $strings = array_values(array_filter($paths, is_string(...)));
-
-        return $strings;
+        /** @var array<array-key, string> $paths Psalm does not narrow by array_all() (E-077). */
+        return array_values($paths);
     }
 
+    /** @throws InvalidSettingException when 'debug' is not a boolean (CN_9031) */
     public function isDebug(): bool
     {
-        return (bool) ($this->resolveConfig()['debug'] ?? false);
+        return $this->flag('debug');
     }
 
-    /** Sysexits only when 'sysexits' is true: 1 and 2 stay the default for scripts. */
+    /**
+     * Sysexits only when 'sysexits' is true: 1 and 2 stay the default for scripts.
+     *
+     * @throws InvalidSettingException when 'sysexits' is not a boolean (CN_9031)
+     */
     public function getExitCodePolicy(): ExitCodePolicy
     {
-        return ($this->resolveConfig()['sysexits'] ?? false) === true ? ExitCodePolicy::Sysexits : ExitCodePolicy::Conventional;
+        return $this->flag('sysexits') ? ExitCodePolicy::Sysexits : ExitCodePolicy::Conventional;
+    }
+
+    // ── Reading one setting ──────────────────────────────────────────────
+
+    private function text(string $key, string $default): string
+    {
+        /** @var mixed $value Psalm reports a mixed assignment without it; a configuration value is untyped, narrowed below (E-077). */
+        $value = $this->resolveConfig()[$key] ?? $default;
+
+        return is_string($value) ? $value : throw InvalidSettingException::notAString('console.' . $key);
+    }
+
+    /** The boolean words are those of filter_var(). */
+    private function flag(string $key): bool
+    {
+        return filter_var(value: $this->resolveConfig()[$key] ?? false, filter: FILTER_VALIDATE_BOOL, options: FILTER_NULL_ON_FAILURE)
+            ?? throw InvalidSettingException::notABoolean('console.' . $key);
     }
 
     // ── Lazy resolution ──────────────────────────────────────────────────

@@ -351,6 +351,7 @@ every value, are typed data on the failure, never text of the message (E-047).
 | CN_9028 | `InvalidTraceException` | `malformedTraceId()`, `malformedSpanId()`, `spanEndsBeforeStart()` | `Configuration` |
 | CN_9029 | `InvalidSourceLocationException` | `lineBelowOne()`, `columnWithoutLine()`, `columnBelowOne()` | `Configuration` |
 | CN_9030 | `InvalidProgressBarException` | `negativeTotal()`, `widthBelowOne()` | `Configuration` |
+| CN_9031 | `InvalidSettingException` | `notAString()`, `notABoolean()`, `notAListOfPaths()` | `Configuration` |
 
 ## §14 Integration Bridges
 
@@ -360,7 +361,7 @@ construction.
 
 | Bridge | Purpose |
 |---|---|
-| `ConfiguratorBridge` | Lazy `console` config: `name`, `version`, `scan_paths` (wired to `AttributeCommandLoader`), `debug` |
+| `ConfiguratorBridge` | Lazy `console` config: `name`, `version`, `scan_paths` (wired to `AttributeCommandLoader`), `debug`, `sysexits`; a value of another type is CN_9031 |
 | `ClassDiscoveryBridge` | `CommandLoader` over an external scanner; keeps only `Command` implementations |
 | `LoggingBridge` | PSR-3-shaped `(level, message, context)` |
 | `EventDispatcherBridge` | `(event, payload)`; wired by `EventMiddleware` |

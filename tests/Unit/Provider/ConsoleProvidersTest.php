@@ -7,6 +7,8 @@ namespace KaririCode\Console\Tests\Unit\Provider;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
 use KaririCode\Console\Enum\ExitCodePolicy;
+use KaririCode\Console\Exception\ConsoleCode;
+use KaririCode\Console\Exception\InvalidSettingException;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Provider\ConsoleConfigProvider;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
@@ -14,6 +16,7 @@ use KaririCode\Console\Tests\Fixture\RecordingContainer;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Contract\DI\ServiceProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -101,10 +104,8 @@ final class ConsoleProvidersTest extends TestCase
     public function sysexitsIsOptInThroughConfigurationOrTheFactories(): void
     {
         $sysexits = new ConfiguratorBridge(static fn(): array => ['sysexits' => true]);
-        $truthy   = new ConfiguratorBridge(static fn(): array => ['sysexits' => 'yes']);
 
         self::assertSame(ExitCodePolicy::Sysexits, $sysexits->getExitCodePolicy());
-        self::assertSame(ExitCodePolicy::Conventional, $truthy->getExitCodePolicy(), 'only true opts in');
         self::assertSame(ExitCodePolicy::Sysexits, (new ConsoleServiceProvider(configurator: $sysexits))->build()->exitCodes);
         self::assertSame(ExitCodePolicy::Conventional, (new ConsoleServiceProvider(configurator: $sysexits))->build(exitCodes: ExitCodePolicy::Conventional)->exitCodes);
         self::assertSame(ExitCodePolicy::Conventional, (new ConsoleServiceProvider())->build()->exitCodes);
@@ -123,12 +124,63 @@ final class ConsoleProvidersTest extends TestCase
     }
 
     #[Test]
-    public function bridgeKeepsOnlyStringScanPathsAsAList(): void
+    public function scanPathsAreAListWhateverTheirKeys(): void
     {
-        $bridge = new ConfiguratorBridge(static fn(): array => ['scan_paths' => ['src/A', 42, 'src/B', null], 'debug' => true]);
+        $bridge = new ConfiguratorBridge(static fn(): array => ['scan_paths' => ['app' => 'src/A', 7 => 'src/B']]);
 
         self::assertSame(['src/A', 'src/B'], $bridge->getScanPaths());
-        self::assertTrue($bridge->isDebug());
+    }
+
+    /** The words of filter_var(): "false" is false. */
+    #[DataProvider('booleanSettings')]
+    #[Test]
+    public function aFlagReadsABooleanOrItsWords(mixed $value, bool $expected): void
+    {
+        $bridge = new ConfiguratorBridge(static fn(): array => ['debug' => $value, 'sysexits' => $value]);
+
+        self::assertSame($expected, $bridge->isDebug());
+        self::assertSame($expected ? ExitCodePolicy::Sysexits : ExitCodePolicy::Conventional, $bridge->getExitCodePolicy());
+    }
+
+    /** @return iterable<string, array{mixed, bool}> */
+    public static function booleanSettings(): iterable
+    {
+        yield 'true' => [true, true];
+        yield 'the word true' => ['true', true];
+        yield 'one' => ['1', true];
+        yield 'false' => [false, false];
+        yield 'the word false' => ['false', false];
+        yield 'zero' => ['0', false];
+        yield 'an empty text' => ['', false];
+        yield 'null reads as the default' => [null, false];
+    }
+
+    /** @param \Closure(ConfiguratorBridge): mixed $read */
+    #[DataProvider('settingsOfAnotherType')]
+    #[Test]
+    public function aSettingOfAnotherTypeIsRefusedByName(string $key, mixed $value, \Closure $read): void
+    {
+        $bridge = new ConfiguratorBridge(static fn(): array => [$key => $value]);
+
+        try {
+            $read($bridge);
+            self::fail('the setting was accepted');
+        } catch (InvalidSettingException $failure) {
+            self::assertSame(ConsoleCode::InvalidSetting, $failure->errorCode);
+            self::assertSame('console.' . $key, $failure->setting);
+        }
+    }
+
+    /** @return iterable<string, array{string, mixed, \Closure(ConfiguratorBridge): mixed}> */
+    public static function settingsOfAnotherType(): iterable
+    {
+        yield 'name' => ['name', 42, static fn(ConfiguratorBridge $bridge): string => $bridge->getApplicationName()];
+        yield 'version' => ['version', 1.5, static fn(ConfiguratorBridge $bridge): string => $bridge->getApplicationVersion()];
+        yield 'scan_paths as a text' => ['scan_paths', 'src', static fn(ConfiguratorBridge $bridge): array => $bridge->getScanPaths()];
+        yield 'scan_paths with a number' => ['scan_paths', ['src/A', 42], static fn(ConfiguratorBridge $bridge): array => $bridge->getScanPaths()];
+        yield 'debug' => ['debug', 'maybe', static fn(ConfiguratorBridge $bridge): bool => $bridge->isDebug()];
+        yield 'debug as an array' => ['debug', [], static fn(ConfiguratorBridge $bridge): bool => $bridge->isDebug()];
+        yield 'sysexits' => ['sysexits', 'maybe', static fn(ConfiguratorBridge $bridge): ExitCodePolicy => $bridge->getExitCodePolicy()];
     }
 
     #[Test]

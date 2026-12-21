@@ -112,3 +112,12 @@ What ADR-019 moved out of them follows its own family: a definition or a
 registration the command got wrong (CN_9020 … 9022) is `Configuration` and
 exits 1, or 78 under sysexits, where 5.x answered a definition with 2 or 64;
 an invalid answer to a prompt (CN_9012) is `Validation` and exits 1, or 65.
+
+## Amendment — 6.2.0 (2026-12-21)
+
+`console.sysexits` opts in with `true` or a word filter_var() reads as true
+(`"true"`, `"1"`, `"on"`, `"yes"`), when no schema refuses the word first, as
+the one of ConsoleConfigProvider does; absent, null, `false` and the words of false
+keep `Conventional`. Any other value is refused with CN_9031. Before, every
+value but `true` was `Conventional` without a word, so a `"true"` that came
+from the environment did nothing. An explicit policy still wins.

@@ -19,6 +19,7 @@ use KaririCode\Console\Exception\InvalidOptionDefinitionException;
 use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\Exception\InvalidProgressBarException;
 use KaririCode\Console\Exception\InvalidPromptException;
+use KaririCode\Console\Exception\InvalidSettingException;
 use KaririCode\Console\Exception\InvalidSourceLocationException;
 use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Exception\InvalidTraceException;
@@ -56,6 +57,7 @@ use ReflectionMethod;
 #[CoversClass(InvalidOptionValueException::class)]
 #[CoversClass(InvalidProgressBarException::class)]
 #[CoversClass(InvalidPromptException::class)]
+#[CoversClass(InvalidSettingException::class)]
 #[CoversClass(InvalidSourceLocationException::class)]
 #[CoversClass(InvalidStreamException::class)]
 #[CoversClass(InvalidTraceException::class)]
@@ -476,6 +478,27 @@ final class NamedConstructorsTest extends TestCase
                 ConsoleCode::InvalidProgressBar,
                 '[CN_9030] A progress bar is at least one column wide.',
                 [],
+                false,
+            ],
+            'InvalidSettingException::notAString' => [
+                static fn(): ConsoleException => InvalidSettingException::notAString(setting: 'console.name'),
+                ConsoleCode::InvalidSetting,
+                '[CN_9031] The setting console.name must be a string.',
+                ['setting' => 'console.name'],
+                false,
+            ],
+            'InvalidSettingException::notABoolean' => [
+                static fn(): ConsoleException => InvalidSettingException::notABoolean(setting: 'console.debug'),
+                ConsoleCode::InvalidSetting,
+                '[CN_9031] The setting console.debug must be a boolean.',
+                ['setting' => 'console.debug'],
+                false,
+            ],
+            'InvalidSettingException::notAListOfPaths' => [
+                static fn(): ConsoleException => InvalidSettingException::notAListOfPaths(setting: 'console.scan_paths'),
+                ConsoleCode::InvalidSetting,
+                '[CN_9031] The setting console.scan_paths must be an array of strings.',
+                ['setting' => 'console.scan_paths'],
                 false,
             ],
         ];
