@@ -16,6 +16,9 @@ All notable changes to KaririCode\Console are documented here.
   1/0, on/off and yes/no. A number other than 1 and 0 is refused.
   `debug` was cast with `(bool)`, so the text `"false"` turned it on;
   `sysexits` ignored `"true"`.
+- `main` declares itself as 6.x, so an application can try it before a
+  release next to kariricode/framework, which conflicts with a console
+  outside 6.x.
 
 ## [6.1.0] - 2026-12-18
 
