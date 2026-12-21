@@ -82,3 +82,8 @@ Codes 9008–9099 are reserved for future Console features.
   targets, prompts, streams, telemetry values, source locations, progress
   bars), which were 9002 … 9004 or untyped SPL exceptions in 5.x.
 - 9013 … 9019 and 9031 … 9099 stay free.
+
+## Amendment — 6.2.0 (2026-12-21)
+
+- New code: 9031 a `console` setting of another type. 9013 … 9019 and
+  9032 … 9099 stay free.

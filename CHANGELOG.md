@@ -2,6 +2,20 @@
 
 All notable changes to KaririCode\Console are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- `ConfiguratorBridge` refuses a `console` setting of another type with
+  `InvalidSettingException` (CN_9031), which names the setting. It used to
+  go on without a word: a `name` or `version` that is not a string became the
+  default, a `scan_paths` entry that is not a string was dropped, and a
+  `scan_paths` that is not an array became empty. An absent or null setting
+  still reads as its default.
+- `debug` and `sysexits` read boolean words as kariricode/configurator does.
+  `debug` was cast with `(bool)`, so the text `"false"` turned it on;
+  `sysexits` ignored `"true"`.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added

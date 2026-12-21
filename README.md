@@ -253,6 +253,10 @@ $container->register(new ConsoleServiceProvider(
 $app = $container->get(Application::class);            // built once, on first use
 ```
 
+A setting that is absent or null reads as its default. One of another type
+fails with CN_9031, which names the setting; a boolean may also be a word
+such as `"true"` or `"off"`, as environment variables bring it.
+
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
 
@@ -443,6 +447,7 @@ got wrong is `Configuration`, which exits 1, or 78
 | CN_9028 | `InvalidTraceException` | `malformedTraceId()`, `malformedSpanId()`, `spanEndsBeforeStart()` | `Configuration` |
 | CN_9029 | `InvalidSourceLocationException` | `lineBelowOne()`, `columnWithoutLine()`, `columnBelowOne()` | `Configuration` |
 | CN_9030 | `InvalidProgressBarException` | `negativeTotal()`, `widthBelowOne()` | `Configuration` |
+| CN_9031 | `InvalidSettingException` | `notAString()`, `notABoolean()`, `notAListOfPaths()` | `Configuration` |
 
 ## Upgrading from 5.x
 

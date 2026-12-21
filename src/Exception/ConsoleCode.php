@@ -87,6 +87,8 @@ enum ConsoleCode: int implements ErrorCode
     case InvalidSourceLocation = 9029;
     /** A progress bar with a negative total or a width below one column. */
     case InvalidProgressBar = 9030;
+    /** A 'console' setting is present with a value of another type. */
+    case InvalidSetting = 9031;
 
     #[\Override]
     public static function prefix(): string
