@@ -25,8 +25,9 @@ use KaririCode\Console\Exception\InvalidSettingException;
  *
  * A setting that is absent or null reads as its default; one of another type
  * fails with CN_9031, which names it. A boolean is a bool or one of the
- * words "true"/"false", "1"/"0", "on"/"off", "yes"/"no", so a value read
- * from the environment works unchanged.
+ * words "true"/"false", "1"/"0", "on"/"off", "yes"/"no", as filter_var()
+ * reads them; the schema of ConsoleConfigProvider is stricter and takes only
+ * a bool.
  *
  * Side effects: calls the configuration reader on first access.
  *
@@ -104,7 +105,7 @@ final class ConfiguratorBridge
         return is_string($value) ? $value : throw InvalidSettingException::notAString('console.' . $key);
     }
 
-    /** The boolean words are those of filter_var(), as in the getBool() of kariricode/configurator. */
+    /** The boolean words are those of filter_var(). */
     private function flag(string $key): bool
     {
         return filter_var(value: $this->resolveConfig()[$key] ?? false, filter: FILTER_VALIDATE_BOOL, options: FILTER_NULL_ON_FAILURE)

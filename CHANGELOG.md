@@ -12,7 +12,8 @@ All notable changes to KaririCode\Console are documented here.
   default, a `scan_paths` entry that is not a string was dropped, and a
   `scan_paths` that is not an array became empty. An absent or null setting
   still reads as its default.
-- `debug` and `sysexits` read boolean words as kariricode/configurator does.
+- `debug` and `sysexits` read the boolean words of `filter_var()`: true/false,
+  1/0, on/off and yes/no. A number other than 1 and 0 is refused.
   `debug` was cast with `(bool)`, so the text `"false"` turned it on;
   `sysexits` ignored `"true"`.
 

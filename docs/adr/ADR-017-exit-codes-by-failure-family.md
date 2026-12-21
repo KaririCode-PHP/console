@@ -116,8 +116,8 @@ an invalid answer to a prompt (CN_9012) is `Validation` and exits 1, or 65.
 ## Amendment — 6.2.0 (2026-12-21)
 
 `console.sysexits` opts in with `true` or a word filter_var() reads as true
-(`"true"`, `"1"`, `"on"`, `"yes"`), as the getBool() of
-kariricode/configurator does; absent, null, `false` and the words of false
+(`"true"`, `"1"`, `"on"`, `"yes"`), when no schema refuses the word first, as
+the one of ConsoleConfigProvider does; absent, null, `false` and the words of false
 keep `Conventional`. Any other value is refused with CN_9031. Before, every
 value but `true` was `Conventional` without a word, so a `"true"` that came
 from the environment did nothing. An explicit policy still wins.

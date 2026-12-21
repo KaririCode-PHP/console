@@ -131,7 +131,7 @@ final class ConsoleProvidersTest extends TestCase
         self::assertSame(['src/A', 'src/B'], $bridge->getScanPaths());
     }
 
-    /** The same words as getBool() of kariricode/configurator: "false" is false. */
+    /** The words of filter_var(): "false" is false. */
     #[DataProvider('booleanSettings')]
     #[Test]
     public function aFlagReadsABooleanOrItsWords(mixed $value, bool $expected): void

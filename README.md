@@ -254,8 +254,10 @@ $app = $container->get(Application::class);            // built once, on first u
 ```
 
 A setting that is absent or null reads as its default. One of another type
-fails with CN_9031, which names the setting; a boolean may also be a word
-such as `"true"` or `"off"`, as environment variables bring it.
+fails with CN_9031, which names the setting. Read without the provider, a
+boolean may also be a word such as `"true"` or `"off"`; with
+`ConsoleConfigProvider`, the schema accepts only a bool, so cast an
+environment variable in the configuration (`bool:`).
 
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
