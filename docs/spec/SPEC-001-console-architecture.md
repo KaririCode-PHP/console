@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 6.0.0 |
+| Version | 7.0.0 |
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
 | Standard | KaririCode Specification 4.8.1 · ARFA 1.3 |

@@ -33,7 +33,7 @@ use KaririCode\Exception\ConfigurationException;
  * @package KaririCode\Console\Exception
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT
- * @since   6.2.0
+ * @since   7.0.0
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
