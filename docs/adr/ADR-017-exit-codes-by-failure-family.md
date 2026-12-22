@@ -113,7 +113,7 @@ registration the command got wrong (CN_9020 … 9022) is `Configuration` and
 exits 1, or 78 under sysexits, where 5.x answered a definition with 2 or 64;
 an invalid answer to a prompt (CN_9012) is `Validation` and exits 1, or 65.
 
-## Amendment — 6.2.0 (2026-12-21)
+## Amendment — 7.0.0 (2026-12-21)
 
 `console.sysexits` opts in with `true` or a word filter_var() reads as true
 (`"true"`, `"1"`, `"on"`, `"yes"`), when no schema refuses the word first, as

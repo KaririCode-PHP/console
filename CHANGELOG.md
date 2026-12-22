@@ -4,21 +4,35 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
-### Fixed
+## [7.0.0] - 2026-12-22
 
-- `ConfiguratorBridge` refuses a `console` setting of another type with
-  `InvalidSettingException` (CN_9031), which names the setting. It used to
-  go on without a word: a `name` or `version` that is not a string became the
-  default, a `scan_paths` entry that is not a string was dropped, and a
-  `scan_paths` that is not an array became empty. An absent or null setting
-  still reads as its default.
-- `debug` and `sysexits` read the boolean words of `filter_var()`: true/false,
-  1/0, on/off and yes/no. A number other than 1 and 0 is refused.
-  `debug` was cast with `(bool)`, so the text `"false"` turned it on;
-  `sysexits` ignored `"true"`.
-- `main` declares itself as 6.x, so an application can try it before a
-  release next to kariricode/framework, which conflicts with a console
-  outside 6.x.
+A major release: five methods of `ConfiguratorBridge`, which documented no
+exception, throw for a `console` setting of another type (§32.3 of the
+Specification). To upgrade, correct the setting the exception names, and check
+`debug` and `sysexits` when they come from the environment: they now read
+`"false"` as false and `"true"` as true. Nothing else changes.
+kariricode/framework accepts this major from 6.4.0 and kariricode/orm from
+8.2.0.
+
+### Changed
+
+- **Breaking:** `ConfiguratorBridge` refuses a `console` setting of another
+  type with `InvalidSettingException` (CN_9031), which names the setting. It
+  used to go on without a word: a `name` or `version` that is not a string
+  became the default, a `scan_paths` entry that is not a string was dropped,
+  and a `scan_paths` that is not an array became empty. An absent or null
+  setting still reads as its default.
+- **Breaking:** `debug` and `sysexits` read the boolean words of
+  `filter_var()`: true/false, 1/0, on/off and yes/no. A number other than 1
+  and 0 is refused. `debug` was cast with `(bool)`, so the text `"false"`
+  turned it on; `sysexits` ignored `"true"`.
+
+## [6.1.1] - 2026-12-19
+
+### Changed
+
+- SECURITY.md says how to report a vulnerability and which versions are
+  supported. The code is that of 6.1.0.
 
 ## [6.1.0] - 2026-12-18
 
