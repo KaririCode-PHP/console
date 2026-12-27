@@ -496,12 +496,13 @@ The 95 public types tagged `@api` are covered: within 7.x, a release does not re
 The Specification 4.8.1 §29 gate, by command (`composer check` runs all but mutation
 testing, which needs PCOV or Xdebug). The tools come from
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), pinned in
-`devkit.php`, and run this repository's configs (ADR-015):
+`devkit.php`, and run this repository's configs (ADR-015). The admitted 1.14.0 toolchain embeds Specification 4.10.1 and replaces the abandoned cognitive-complexity dependency with the first-party E-099 rule, at the same ceiling. The historic quality record above remains unchanged; migration alone does not establish new admission:
 
 ```bash
-curl -fsSLo kcode.phar https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar
-curl -fsSLo kcode.phar.sha256 https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar.sha256
-sha256sum -c kcode.phar.sha256 && sudo install -m 0755 kcode.phar /usr/local/bin/kcode
+# Follow the admitted DevKit 1.14.0 release verification procedure:
+# https://github.com/KaririCode-PHP/devkit/releases/tag/v1.14.0
+# Verify its signed tag, release provenance, SHA-256 and attestation before installation.
+kcode --version
 composer install && kcode init                                   # runtime, then the toolchain
 composer check && composer mutation
 ```

@@ -4,6 +4,14 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Adopt admitted KaririCode DevKit 1.14.0 and its first-party cognitive
+  complexity rule (Specification 4.10.1, E-099), retaining the method ceiling
+  of 15 and all other locked tools and existing quality controls.
+- Verify the Linux CI installer against the pinned signed tag, source commit,
+  PHAR digest and attestation; retain the independent Windows suite unchanged.
+
 ## [7.0.0] - 2026-12-22
 
 A major release: five methods of `ConfiguratorBridge`, which documented no

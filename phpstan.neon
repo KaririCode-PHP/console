@@ -1,6 +1,6 @@
 # kcode installs the toolchain into .kcode/ and runs this file (ADR-015).
 includes:
-    - .kcode/vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+    - .kcode/cognitive/extension.neon
 
 parameters:
     level: max
@@ -11,7 +11,7 @@ parameters:
     scanDirectories:
         - .kcode/vendor/phpunit/phpunit/src
         - .kcode/vendor/nikic/php-parser/lib
-    # Specification 4.8.1 §13: cognitive complexity <= 15 per method. §13 sets no
+    # Specification 4.10.1 §13 (E-099): first-party cognitive complexity <= 15 per method. §13 sets no
     # class or dependency-tree budget, so those limits are neutralised.
     cognitive_complexity:
         function: 15
