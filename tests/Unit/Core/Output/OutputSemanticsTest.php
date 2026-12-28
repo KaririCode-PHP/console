@@ -74,6 +74,32 @@ final class OutputSemanticsTest extends TestCase
     }
 
     #[Test]
+    public function streamOutputLeavesOutWhatItsVerbosityHides(): void
+    {
+        $stream = fopen('php://memory', 'r+');
+        self::assertIsResource($stream);
+
+        $output = new StreamOutput($stream, Verbosity::Quiet);
+        $output->writeln('hidden');
+        $output->verbosity = Verbosity::Normal;
+        $output->newLine(2);
+        rewind($stream);
+
+        self::assertSame("\n\n", stream_get_contents($stream));
+    }
+
+    #[Test]
+    public function bufferedOutputHoldsItsErrorOutputAndFollowsANewDecoration(): void
+    {
+        $output = new BufferedOutput();
+        $output->errorOutput->write('<info>a</info>');
+        $output->decorated = true;
+        $output->errorOutput->write('<info>b</info>');
+
+        self::assertSame("a\e[32mb\e[0m", $output->buffer);
+    }
+
+    #[Test]
     public function streamOutputRejectsNonStreams(): void
     {
         $this->expectException(InvalidStreamException::class);
@@ -103,6 +129,18 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame(Verbosity::Quiet, $output->verbosity);
         self::assertFalse($output->decorated);
         self::assertSame($output, $output->errorOutput);
+    }
+
+    #[Test]
+    public function nullOutputWritesNothing(): void
+    {
+        $output = new NullOutput();
+
+        $this->expectOutputString('');
+
+        $output->write('a');
+        $output->writeln('b');
+        $output->newLine(3);
     }
 
     /** @return iterable<string, array{array<string, string>, string}> */

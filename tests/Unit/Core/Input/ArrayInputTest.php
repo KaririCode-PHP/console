@@ -86,6 +86,17 @@ final class ArrayInputTest extends TestCase
     }
 
     #[Test]
+    public function tellsWhichValuesItHasAfterParse(): void
+    {
+        $input = self::parse(['env' => 'x']);
+
+        self::assertTrue($input->hasArgument('region'), 'the default counts');
+        self::assertFalse($input->hasArgument('format'));
+        self::assertTrue($input->hasOption('format'));
+        self::assertFalse($input->hasOption('env'));
+    }
+
+    #[Test]
     public function hasNoRawTokensAndNoValuesBeforeParse(): void
     {
         $input = new ArrayInput(['env' => 'x']);

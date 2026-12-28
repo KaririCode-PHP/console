@@ -76,6 +76,15 @@ final class DescriptorValidationTest extends TestCase
     }
 
     #[Test]
+    public function tellsOptionalArgumentsAndFlags(): void
+    {
+        self::assertTrue((new ArgumentDescriptor('region', '', required: false))->isOptional());
+        self::assertFalse((new ArgumentDescriptor('env', ''))->isOptional());
+        self::assertTrue((new OptionDescriptor('force', '', acceptsValue: false))->isFlag());
+        self::assertFalse((new OptionDescriptor('tag', ''))->isFlag());
+    }
+
+    #[Test]
     public function rejectsDuplicateArgumentNames(): void
     {
         $definition = new ConcreteInputDefinition();

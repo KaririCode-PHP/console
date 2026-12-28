@@ -77,6 +77,12 @@ final class LoaderInstantiationTest extends TestCase
         self::assertStringContainsString('Usage:', $help->buffer);
     }
 
+    #[Test]
+    public function aMapNeedsNoReadingSoItIsWarmFromTheStart(): void
+    {
+        self::assertTrue((new ExplicitCommandLoader([]))->isWarm());
+    }
+
     /** @param array<string, string> $map */
     private static function appWith(array $map): Application
     {
