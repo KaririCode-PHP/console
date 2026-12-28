@@ -35,6 +35,32 @@ final class PasswordPromptTest extends TestCase
         self::assertStringContainsString('restored=yes', $seen);
     }
 
+    /** A user, or a script such as expect, answers as soon as the prompt appears. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function theEchoIsOffBeforeThePromptAppears(): void
+    {
+        $stty = trim((string) shell_exec('command -v stty'));
+        $slow = sys_get_temp_dir() . '/kc-stty-' . bin2hex(random_bytes(6));
+        mkdir($slow);
+        file_put_contents($slow . '/stty', "#!/bin/sh\nsleep 0.2\nexec {$stty} \"$@\"\n");
+        chmod($slow . '/stty', 0o755);
+
+        try {
+            [$process, $pipes] = self::promptOnATerminal($slow . ':' . getenv('PATH'));
+            $seen = self::readUntil($pipes[1], '/Token/');
+            fwrite($pipes[0], "s3cret-value\n");
+            $seen = self::readUntil($pipes[1], '/restored=(yes|no)/', $seen);
+            proc_close($process);
+        } finally {
+            unlink($slow . '/stty');
+            rmdir($slow);
+        }
+
+        self::assertStringContainsString('length=12 restored=yes', $seen);
+        self::assertStringNotContainsString('s3cret-value', $seen, 'the terminal echoed the secret');
+    }
+
     /** Without stty the terminal would show the secret, so the prompt refuses to read it. */
     #[Group('fail-closed')]
     #[Test]

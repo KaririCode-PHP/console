@@ -132,9 +132,7 @@ final class Prompter
             return PromptResult::fromDefault($default);
         }
 
-        $this->output->writeln("<info>{$label}</info>");
-        $this->output->write('> ');
-        $raw = $this->readHidden();
+        $raw = $this->readHidden("<info>{$label}</info>");
         $this->output->newLine();
 
         // Only an empty answer means "use the default"; a secret of spaces is kept.
@@ -295,18 +293,19 @@ final class Prompter
     }
 
     /**
-     * Reads a line with terminal echo disabled.
+     * Shows the prompt and reads a line with terminal echo disabled.
      *
      * Only a TTY echoes, so piped or in-memory input is read as is. On a TTY
-     * the echo is turned off with stty and restored (finally) when the read
-     * ends or throws; a signal that ends the process leaves it off.
+     * the echo is turned off with stty before the prompt appears, because a
+     * user or a script answers as soon as it does, and restored (finally) when
+     * the read ends or throws; a signal that ends the process leaves it off.
      *
      * @throws HiddenInputUnavailableException when the input is a TTY that cannot hide echo
      */
-    private function readHidden(): string
+    private function readHidden(string $label): string
     {
         if (!@stream_isatty($this->inputStream)) {
-            return self::withoutLineTerminator((string) fgets($this->inputStream));
+            return $this->askForSecret($label);
         }
 
         $sttyMode = self::canUseStty() ? trim((string) shell_exec('stty -g 2>/dev/null')) : '';
@@ -318,10 +317,18 @@ final class Prompter
         shell_exec('stty -echo');
 
         try {
-            return self::withoutLineTerminator((string) fgets($this->inputStream));
+            return $this->askForSecret($label);
         } finally {
             shell_exec('stty ' . escapeshellarg($sttyMode));
         }
+    }
+
+    private function askForSecret(string $label): string
+    {
+        $this->output->writeln($label);
+        $this->output->write('> ');
+
+        return self::withoutLineTerminator((string) fgets($this->inputStream));
     }
 
     /**

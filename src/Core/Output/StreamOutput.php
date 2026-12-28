@@ -18,8 +18,9 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * terminal and the user has not opted out (see supportsColor()).
  *
  * Preconditions: the stream is open and writable; colour is used only when it
- * is a terminal. A non-blocking stream has to take a message faster than it
- * fills up: write() does not wait.
+ * is a terminal. When a non-blocking stream is full, as STDOUT in a terminal can
+ * be once STDIN is non-blocking, write() waits for the reader, as echo does. A
+ * stream filter or wrapper has to report the bytes it took.
  *
  * Thread-safety: not safe to share between concurrent writers.
  *
@@ -97,6 +98,12 @@ final class StreamOutput implements Output
 
         while ($rest !== '') {
             $written = @fwrite($this->stream, $rest);
+
+            if ($written === 0 && !@stream_get_meta_data($this->stream)['blocked']) {
+                usleep(1_000); // full: the reader is slower than the command
+
+                continue;
+            }
 
             if ($written === false || $written === 0) {
                 throw OutputWriteException::writeFailed();

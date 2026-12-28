@@ -242,6 +242,22 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame('report of the day', NarrowStream::$written);
     }
 
+    /** STDOUT in a terminal is non-blocking once STDIN is; a full one is no failure. */
+    #[RequiresOperatingSystemFamily('Linux')]
+    #[Test]
+    public function streamOutputWaitsForASlowReaderOfANonBlockingStream(): void
+    {
+        $reader = proc_open([PHP_BINARY, '-n', '-r', 'usleep(100000); echo strlen(stream_get_contents(STDIN));'], [['pipe', 'r'], ['pipe', 'w'], ['null']], $pipes);
+        self::assertIsResource($reader);
+        self::assertTrue(stream_set_blocking($pipes[0], false));
+
+        (new StreamOutput($pipes[0]))->write(str_repeat('0123456789', 100_000)); // a pipe holds 64 KiB
+        fclose($pipes[0]);
+
+        self::assertSame('1000000', stream_get_contents($pipes[1]));
+        proc_close($reader);
+    }
+
     #[Test]
     public function streamOutputWritesNothingForAnEmptyMessage(): void
     {
