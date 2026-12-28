@@ -33,6 +33,10 @@ All notable changes to KaririCode\Console are documented here.
   of a command. A command that had done its work ended with exit code 1, so a scheduler
   could repeat it, and the exception of a command that failed was in no message. Both
   stay now, and stderr gets one line that begins with `Telemetry failed:`.
+- A text from `AnsiFormatter::escape()` that ends in a backslash, for example
+  `C:\Users\`, leaves the tag after it alone. The tag was printed, and its style stayed
+  on until the end of the message. The escaped text now has a DEL character after that
+  backslash, which `format()` removes.
 
 ### Documentation
 

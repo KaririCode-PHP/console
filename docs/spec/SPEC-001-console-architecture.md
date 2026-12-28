@@ -226,7 +226,9 @@ the message. `\<` renders `<`.
 
 `AnsiFormatter::escape()` must wrap every untrusted string embedded in
 markup: it escapes `<`, scrubs invalid UTF-8, and shows C0/C1 control
-characters (ESC, CR, …) in caret notation (CWE-150).
+characters (ESC, CR, …) in caret notation (CWE-150). After a backslash at the
+end of the text it puts a DEL, which `format()` removes, so that the backslash
+does not escape the tag that follows.
 
 ### §6.4 Colour detection
 
