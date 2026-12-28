@@ -17,7 +17,8 @@ use KaririCode\Console\Enum\Verbosity;
  *
  * Preconditions: the headers set the number of columns: a cell beyond them is
  * not shown, and without headers no cell is. A cell is one line of text;
- * other types are cast to string.
+ * other types are cast to string. An accent that is a character of its own
+ * and an emoji made of several count as too many columns: their row ends short.
  *
  * Thread-safety: not safe to share: rows accumulate in the instance.
  *

@@ -216,7 +216,8 @@ on the `TypeError` or `ReflectionException` of PHP (CN_9002).
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
 
 `TableFormatter` measures cells as printed (markup rendered, ANSI ignored,
-wide glyphs as two columns). `ProgressBar` redraws in place only on a
+wide glyphs as two columns; an accent that is a character of its own and an
+emoji made of several count as too many). `ProgressBar` redraws in place only on a
 decorated output; elsewhere it writes one line per 10% step, or one line on
 `finish()` when the total is unknown.
 
