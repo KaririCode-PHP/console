@@ -26,7 +26,22 @@ use KaririCode\Exception\RuntimeException;
  *
  * Example:
  *
- *     $output->writeln('done');   // stdout is a closed pipe: OutputWriteException CN_9007
+ * ```php
+ * use KaririCode\Console\Core\Output\StreamOutput;
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\OutputWriteException;
+ *
+ * $output = new StreamOutput(fopen(__FILE__, 'r'));   // read only, like a broken pipe
+ *
+ * try {
+ *     $output->writeln('done');
+ * } catch (OutputWriteException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::OutputWriteFailed);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

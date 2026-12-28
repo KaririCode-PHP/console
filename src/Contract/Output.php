@@ -13,6 +13,32 @@ use KaririCode\Console\Enum\Verbosity;
  * must be passed through AnsiFormatter::escape() before being embedded in
  * markup (Specification 4.8.1 §20 — output is encoded for its sink).
  *
+ * Preconditions: markup tags are interpreted; escape untrusted text with
+ * AnsiFormatter::escape().
+ *
+ * Thread-safety: not safe to share between concurrent writers.
+ *
+ * Side effects: writes to the sink of the implementation.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\Verbosity;
+ *
+ * $report = static function (Output $output): void {
+ *     $output->writeln('3 orders shipped');
+ *     $output->writeln('A-1001, A-1002, A-1003', Verbosity::Verbose);
+ * };
+ * $output = new BufferedOutput();
+ * $report($output);
+ *
+ * assert($output->fetch() === "3 orders shipped\n");
+ * ```
+ *
+ * References: ADR-011; SPEC-001 §6.1.
+ *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

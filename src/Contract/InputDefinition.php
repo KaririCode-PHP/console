@@ -14,6 +14,34 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * enforce the ordering invariants; read through the collection properties
  * during parsing.
  *
+ * Preconditions: names are unique; a required or array argument respects the
+ * declaration order.
+ *
+ * Thread-safety: not safe to share while it is being filled.
+ *
+ * Side effects: the add methods change the definition.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $declare = static function (InputDefinition $definition): void {
+ *     $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ *     $definition->addOption(new OptionDescriptor('notify', 'Send e-mail', acceptsValue: false));
+ * };
+ * $definition = new ConcreteInputDefinition();
+ * $declare($definition);
+ *
+ * assert($definition->hasArgument('order'));
+ * assert($definition->getOption('notify')->isFlag());
+ * ```
+ *
+ * References: SPEC-001 §5.3.
+ *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

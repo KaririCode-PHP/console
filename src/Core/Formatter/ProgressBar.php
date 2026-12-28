@@ -26,7 +26,29 @@ use KaririCode\Console\Contract\Output;
  *   }
  *   $bar->finish();
  *
+ * Preconditions: total is 0 (unknown) or more; barWidth is at least 1.
+ *
+ * Thread-safety: not safe to share: it counts the progress of one task.
+ *
  * Side effects: writes to the output on every redraw.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Formatter\ProgressBar;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();   // not a terminal: one line for each 10% reached
+ * $bar = new ProgressBar($output, total: 4, barWidth: 8);
+ * $bar->start();
+ * $bar->advance(2);
+ * $bar->finish();
+ *
+ * assert($bar->current === 4);
+ * assert(str_contains($output->fetch(), '50% 2/4'));
+ * ```
+ *
+ * References: SPEC-001 §6.
  *
  * @package KaririCode\Console\Core\Formatter
  * @author  Walmir Silva <walmir.silva@kariricode.org>

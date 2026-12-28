@@ -19,6 +19,27 @@ use KaririCode\Console\Enum\Verbosity;
  *   $options = GlobalOptions::parse(['-v', 'deploy', '--', '-x'], interactive: true);
  *   // commandName 'deploy', verbosity Verbose, passthrough ['--', '-x']
  *
+ * Preconditions: tokens exclude the script name; nothing after "--" is read as
+ * a flag.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\Verbosity;
+ * use KaririCode\Console\ValueObject\GlobalOptions;
+ *
+ * $options = GlobalOptions::parse(['-vv', 'orders:sync', '-n', '--full'], interactive: true);
+ *
+ * assert($options->commandName === 'orders:sync' && $options->passthrough === ['--full']);
+ * assert($options->verbosity === Verbosity::VeryVerbose && !$options->interactive);
+ * ```
+ *
+ * References: SPEC-001 §3.1.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

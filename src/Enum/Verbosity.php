@@ -10,6 +10,24 @@ namespace KaririCode\Console\Enum;
  * Pure enum (Specification 4.8.1 §10: pure by default; E-003 reserves backing for external contracts).
  * Integer levels are resolved via level() for threshold comparisons.
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\Verbosity;
+ *
+ * assert(Verbosity::fromFlag('-vv') === Verbosity::VeryVerbose);
+ * assert(Verbosity::Verbose->isAtLeast(Verbosity::Normal));
+ * assert(!Verbosity::Quiet->isAtLeast(Verbosity::Normal));
+ * ```
+ *
+ * References: SPEC-001 §6.1.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

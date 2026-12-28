@@ -18,6 +18,30 @@ use KaririCode\Console\Exception\InvalidTraceException;
  *       startUnixNano: $start, endUnixNano: $end, attributes: ['process.exit.code' => 0],
  *   ));
  *
+ * Preconditions: spanId is 16 lowercase hex digits, not all zero; the end is
+ * not before the start.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\CommandSpan;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $span = new CommandSpan(
+ *     'orders:sync', TraceId::generate(), '00f067aa0ba902b7',
+ *     startUnixNano: 1_000_000, endUnixNano: 3_000_000,
+ *     attributes: ['process.exit.code' => 1],
+ * );
+ *
+ * assert($span->isError());
+ * ```
+ *
+ * References: W3C Trace Context; ADR-010.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

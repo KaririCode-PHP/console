@@ -23,7 +23,49 @@ use KaririCode\Console\ValueObject\CommandDescriptor;
  *   $registry->addLoader(new ExplicitCommandLoader(['deploy' => DeployCommand::class]));
  *   $descriptor = $registry->get('deploy');
  *
+ * Preconditions: an alias belongs to one command; loaders run on the first
+ * read.
+ *
+ * Thread-safety: not safe to change while another flow reads it.
+ *
  * Side effects: the first lookup runs the registered loaders, which may read files.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $greet = new class implements Command {
+ *     public string $name = 'greet';
+ *     public string $description = 'Greets a customer';
+ *
+ *     public function configure(InputDefinition $definition): void
+ *     {
+ *         $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         $output->writeln('Hello, ' . $input->getArgument('name'));
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ *
+ * $registry = new CommandRegistry();
+ * $registry->registerCommand($greet);
+ *
+ * assert($registry->has('greet') && !$registry->has('grete'));
+ * assert($registry->get('greet')->description === 'Greets a customer');
+ * ```
+ *
+ * References: ADR-001; SPEC-001 §4.
  *
  * @package KaririCode\Console\Core
  * @author  Walmir Silva <walmir.silva@kariricode.org>

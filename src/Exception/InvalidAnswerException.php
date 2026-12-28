@@ -26,7 +26,20 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     $prompter->ask('Replicas?')->asInt();   // the operator typed "two": InvalidAnswerException CN_9012
+ * ```php
+ * use KaririCode\Console\Core\Prompt\PromptResult;
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\InvalidAnswerException;
+ *
+ * try {
+ *     PromptResult::fromUserInput('two')->asInt();
+ * } catch (InvalidAnswerException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::InvalidAnswer);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

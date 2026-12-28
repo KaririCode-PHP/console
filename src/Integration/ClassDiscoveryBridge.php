@@ -9,7 +9,7 @@ use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\CommandLoader;
 
 /**
- * Bridges KaririCode\ClassDiscovery to the Console command loader chain.
+ * Lets the commands that a class discovery tool finds be registered.
  *
  * When ClassDiscovery is available in the container, this bridge delegates
  * scanning to its AttributeScanner; otherwise it falls through to
@@ -24,7 +24,27 @@ use KaririCode\Console\Contract\CommandLoader;
  *       static fn(string $attribute): array => $classIndex[$attribute] ?? [],
  *   ));
  *
+ * Preconditions: the scanner returns class names that the autoloader can load.
+ *
+ * Thread-safety: not safe for a concurrent first load(); the result is then
+ * cached.
+ *
  * Side effects: calls the scanner closure once (memoised).
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\Integration\ClassDiscoveryBridge;
+ *
+ * // the closure stands for your class discovery: it receives the attribute to look for
+ * $bridge = new ClassDiscoveryBridge(static fn (string $attribute): array => [ListCommand::class]);
+ *
+ * assert($bridge->load() === ['list' => ListCommand::class]);
+ * assert($bridge->isWarm());
+ * ```
+ *
+ * References: ADR-001; SPEC-001 §14.
  *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>

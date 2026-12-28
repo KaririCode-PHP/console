@@ -27,7 +27,19 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $definition->getOption('dry-run');   // never defined: UndefinedInputException CN_9023
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Exception\UndefinedInputException;
+ *
+ * try {
+ *     new ConcreteInputDefinition()->getOption('dry-run');
+ * } catch (UndefinedInputException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->name === 'dry-run');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

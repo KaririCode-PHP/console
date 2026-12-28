@@ -26,8 +26,24 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $app->register(new CommandDescriptor('deploy', 'Deploy', 'App\\Deploy', aliases: ['d']));
- *     $app->register(new CommandDescriptor('destroy', 'Destroy', 'App\\Destroy', aliases: ['d']));   // InvalidCommandException CN_9022
+ * ```php
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Exception\InvalidCommandException;
+ * use KaririCode\Console\ValueObject\CommandDescriptor;
+ *
+ * $registry = new CommandRegistry();
+ * $registry->register(new CommandDescriptor('deploy', 'Deploys', 'App\\Deploy', aliases: ['d']));
+ * $destroy = new CommandDescriptor('destroy', 'Destroys', 'App\\Destroy', aliases: ['d']);
+ *
+ * try {
+ *     $registry->register($destroy);
+ * } catch (InvalidCommandException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->alias === 'd' && $refused->owner === 'deploy');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

@@ -24,7 +24,45 @@ use KaririCode\Router\Core\NormalizedRequest;
  * Preconditions: normalize() receives a request canNormalize() accepted;
  * another object fails with UnsupportedRequestException (CN_9008).
  *
+ * Thread-safety: keeps no state; safe to share.
+ *
  * Side effects: none; the context is carried, not changed.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\ConcreteCommandContext;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Integration\ConsoleNormalizer;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $command = new class implements Command {
+ *     public string $name = 'cache:clear';
+ *     public string $description = 'Sends new orders to the warehouse';
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         return ExitCode::Success;
+ *     }
+ * };
+ * $context = new ConcreteCommandContext(
+ *     'cache:clear', new ArrayInput(), new NullOutput(), $command, TraceId::generate(),
+ * );
+ *
+ * $request = new ConsoleNormalizer()->normalize($context);
+ *
+ * assert($request->method === 'RUN' && $request->uri === '/cache:clear');
+ * ```
+ *
+ * References: ADR-018; SPEC-001 §14.
  *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>

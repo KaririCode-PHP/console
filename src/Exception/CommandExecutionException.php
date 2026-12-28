@@ -27,8 +27,44 @@ use KaririCode\Exception\RuntimeException;
  *
  * Example:
  *
- *     // execute() of the "deploy" command throws new \RuntimeException('boom'):
- *     $app->run('deploy', $input, $output);   // reports CommandExecutionException CN_9002
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\Application;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Exception\CommandExecutionException;
+ *
+ * $command = new class implements Command {
+ *     public string $name = 'deploy';
+ *     public string $description = 'Deploys the shop';
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         throw new RuntimeException('Disk full');
+ *     }
+ * };
+ * $output = new BufferedOutput();
+ * $result = new Application(new CommandRegistry())->add($command)
+ *     ->run('deploy', new ArrayInput(), $output);
+ * assert(str_contains((string) $result->errorMessage, 'CN_9002'));
+ *
+ * // Application reports the exception and does not throw it; this is the object it reports
+ * try {
+ *     throw CommandExecutionException::threw('deploy', new RuntimeException('Disk full'));
+ * } catch (CommandExecutionException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getPrevious()?->getMessage() === 'Disk full');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

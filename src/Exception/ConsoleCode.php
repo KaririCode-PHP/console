@@ -20,7 +20,12 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     ConsoleCode::CommandNotFound->value;   // 9001
+ * ```php
+ * use KaririCode\Console\Exception\ConsoleCode;
+ *
+ * assert(ConsoleCode::CommandNotFound->value === 9001);
+ * assert(ConsoleCode::prefix() === 'CN');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; kariricode/exception
  * SPEC-001; ADR-003, ADR-019.

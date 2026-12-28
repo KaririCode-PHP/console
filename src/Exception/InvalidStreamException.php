@@ -26,7 +26,20 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new StreamOutput('php://stdout');   // a string, not a stream: InvalidStreamException CN_9026
+ * ```php
+ * use KaririCode\Console\Core\Output\StreamOutput;
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\InvalidStreamException;
+ *
+ * try {
+ *     new StreamOutput('php://stdout');   // a string, not a stream
+ * } catch (InvalidStreamException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::InvalidStream);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

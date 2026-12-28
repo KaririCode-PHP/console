@@ -5,10 +5,42 @@ declare(strict_types=1);
 namespace KaririCode\Console\Contract;
 
 /**
- * Strategy for discovering and loading command classes.
+ * Finds the command classes an application offers, by their names.
  *
  * Multiple loaders can be chained in CommandRegistry to support
  * attribute scanning, explicit registration, and cached warm-up.
+ *
+ * Preconditions: load() returns command names mapped to class names.
+ *
+ * Thread-safety: the implementation decides; a registry calls it from one flow.
+ *
+ * Side effects: the implementation's own, such as reading files.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\CommandLoader;
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\Core\CommandRegistry;
+ *
+ * $loader = new class implements CommandLoader {
+ *     public function load(): array
+ *     {
+ *         return ['orders:list' => ListCommand::class];
+ *     }
+ *
+ *     public function isWarm(): bool
+ *     {
+ *         return true;
+ *     }
+ * };
+ * $registry = new CommandRegistry();
+ * $registry->addLoader($loader);
+ *
+ * assert($registry->get('orders:list')->className === ListCommand::class);
+ * ```
+ *
+ * References: ADR-001.
  *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>

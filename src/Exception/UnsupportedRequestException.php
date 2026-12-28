@@ -27,7 +27,19 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     (new ConsoleNormalizer())->normalize(new \stdClass());   // UnsupportedRequestException CN_9008
+ * ```php
+ * use KaririCode\Console\Exception\UnsupportedRequestException;
+ * use KaririCode\Console\Integration\ConsoleNormalizer;
+ *
+ * try {
+ *     new ConsoleNormalizer()->normalize(new stdClass());
+ * } catch (UnsupportedRequestException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->type === 'stdClass');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

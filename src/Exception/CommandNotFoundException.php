@@ -27,7 +27,19 @@ use KaririCode\Exception\NotFoundException;
  *
  * Example:
  *
- *     $registry->get('deploi');   // CommandNotFoundException CN_9001
+ * ```php
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Exception\CommandNotFoundException;
+ *
+ * try {
+ *     new CommandRegistry()->get('deploi');
+ * } catch (CommandNotFoundException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->commandName === 'deploi');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

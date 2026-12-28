@@ -19,6 +19,27 @@ use Psr\Log\LoggerInterface;
  *       observability: new ObservabilityBridge($meter->record(...), $tracer->export(...)),
  *   );
  *
+ * Preconditions: every sink is optional; a null one adds no middleware.
+ *
+ * Thread-safety: immutable; as safe as the sinks it holds.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Integration\Instrumentation;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ * use Psr\Log\NullLogger;
+ *
+ * $telemetry = new Instrumentation(logger: new NullLogger());
+ * $application = new ConsoleServiceProvider(instrumentation: $telemetry)->build('Shop Admin');
+ *
+ * assert($telemetry->events === null && $application->name === 'Shop Admin');
+ * ```
+ *
+ * References: ADR-010, ADR-013; SPEC-001 §14.
+ *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

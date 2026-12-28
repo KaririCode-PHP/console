@@ -11,6 +11,24 @@ namespace KaririCode\Console\Enum;
  * annotation levels so DiagnosticOutput can emit in any format
  * without branching at the call site.
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\Severity;
+ *
+ * assert(Severity::Error->isAtLeast(Severity::Warning));
+ * assert(!Severity::Hint->isAtLeast(Severity::Info));
+ * assert(Severity::Info->githubAnnotation() === 'notice');
+ * ```
+ *
+ * References: ADR-006.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

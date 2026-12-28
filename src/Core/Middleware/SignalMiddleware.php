@@ -35,8 +35,59 @@ use KaririCode\Console\ValueObject\CommandResult;
  * Mirrors Symfony Console's SignalRegistry (async + previous handler).
  * No-op when PCNTL is unavailable (Windows, disabled functions).
  *
+ * Preconditions: signals are delivered only to Signalable commands, on
+ * platforms with pcntl.
+ *
+ * Thread-safety: signal handlers belong to the whole process: run one command
+ * at a time.
+ *
  * Side effects: changes process-wide signal dispositions and the async-signals
  *               flag while execute() runs; a declined signal may terminate the process.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Contract\Signalable;
+ * use KaririCode\Console\Core\Application;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Middleware\SignalMiddleware;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Enum\Signal;
+ *
+ * $worker = new class implements Command, Signalable {
+ *     public string $name = 'queue:work';
+ *     public string $description = 'Processes queued orders';
+ *     public array $subscribedSignals = [Signal::Terminate];
+ *     public bool $stopping = false;
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function handleSignal(Signal $signal): bool
+ *     {
+ *         return $this->stopping = true;
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         posix_kill(getmypid(), SIGTERM);   // what a process manager sends
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ * $application = new Application(new CommandRegistry())->add($worker);
+ * $application->addMiddleware(new SignalMiddleware());
+ * $application->run('queue:work', new ArrayInput(), new NullOutput());
+ *
+ * assert($worker->stopping);
+ * ```
+ *
+ * References: ADR-008; SPEC-001 §8.
  *
  * @package KaririCode\Console\Core\Middleware
  * @author  Walmir Silva <walmir.silva@kariricode.org>

@@ -22,7 +22,29 @@ use KaririCode\Console\Contract\CommandLoader;
  *
  *   $registry->addLoader(new AttributeCommandLoader([__DIR__ . '/src/Core/Command']));
  *
+ * Preconditions: every path is a directory and the autoloader can load the
+ * classes in it.
+ *
+ * Thread-safety: not safe for a concurrent first load(); the result is then
+ * cached.
+ *
  * Side effects: reads the files under the configured paths, once (memoised).
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\Core\Loader\AttributeCommandLoader;
+ *
+ * // the directory of the built-in commands stands for your src/Command
+ * $directory = dirname(new ReflectionClass(ListCommand::class)->getFileName());
+ * $loader = new AttributeCommandLoader([$directory]);
+ * $commands = $loader->load();
+ *
+ * assert($commands['list'] === ListCommand::class && $loader->isWarm());
+ * ```
+ *
+ * References: ADR-001; SPEC-001 §4.
  *
  * @package KaririCode\Console\Core\Loader
  * @author  Walmir Silva <walmir.silva@kariricode.org>

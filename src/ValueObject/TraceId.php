@@ -17,6 +17,25 @@ use KaririCode\Console\Exception\InvalidTraceException;
  *   $traceId = TraceId::generate();
  *   $logger->info('console.command.start', ['trace_id' => $traceId->value]);
  *
+ * Preconditions: a value given is 32 lowercase hex digits, not all zero.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: generate() reads the CSPRNG.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $traceId = TraceId::generate();
+ *
+ * assert(preg_match('/^[0-9a-f]{32}$/', $traceId->value) === 1);
+ * assert(new TraceId($traceId->value)->value === $traceId->value);
+ * ```
+ *
+ * References: W3C Trace Context; ADR-013.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

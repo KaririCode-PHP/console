@@ -17,6 +17,40 @@ use Attribute;
  *       #[Option(shortcut: 't', isArray: true)] public array $tag = [],
  *   ) {}
  *
+ * Preconditions: the shortcut is one letter or digit; a flag (acceptsValue:
+ * false) takes no value default.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Attribute\MapInput;
+ * use KaririCode\Console\Attribute\Option;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Input\InputMapper;
+ *
+ * #[MapInput]
+ * final readonly class ReportInput
+ * {
+ *     public function __construct(
+ *         #[Option(shortcut: 't', isArray: true)] public array $tag = [],
+ *     ) {}
+ * }
+ *
+ * $definition = new ConcreteInputDefinition();
+ * InputMapper::registerInto(ReportInput::class, $definition);
+ * $input = new ArgvInput(['-t', 'paid', '--tag=shipped']);
+ * $input->parse($definition);
+ *
+ * assert(InputMapper::map(ReportInput::class, $input)->tag === ['paid', 'shipped']);
+ * ```
+ *
+ * References: ADR-004; SPEC-001 §5.4.
+ *
  * @package KaririCode\Console\Attribute
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

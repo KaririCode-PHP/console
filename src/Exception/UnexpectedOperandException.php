@@ -29,7 +29,24 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     (new ArgvInput(['app', 'greet', 'Ana', 'extra']))->parse($definition);   // one argument: UnexpectedOperandException CN_9009
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Exception\UnexpectedOperandException;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *
+ * try {
+ *     new ArgvInput(['Ana', 'extra'])->parse($definition);
+ * } catch (UnexpectedOperandException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->operand === 'extra' && $refused->accepted === 1);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

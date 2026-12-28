@@ -7,6 +7,23 @@ namespace KaririCode\Console\Enum;
 /**
  * Wire format DiagnosticOutput emits findings in (ADR-006).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\DiagnosticFormat;
+ *
+ * assert(DiagnosticFormat::parse(' GitHub ') === DiagnosticFormat::GitHub);
+ * assert(DiagnosticFormat::parse('xml') === null);
+ * ```
+ *
+ * References: ADR-006.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

@@ -29,7 +29,34 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     InputMapper::map(DeployInput::class, $input);   // <replicas> is "abc", its parameter an int: InvalidArgumentValueException CN_9003
+ * ```php
+ * use KaririCode\Console\Attribute\Argument;
+ * use KaririCode\Console\Attribute\MapInput;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Input\InputMapper;
+ * use KaririCode\Console\Exception\InvalidArgumentValueException;
+ *
+ * #[MapInput]
+ * final readonly class ScaleInput
+ * {
+ *     public function __construct(#[Argument] public int $replicas) {}
+ * }
+ *
+ * $definition = new ConcreteInputDefinition();
+ * InputMapper::registerInto(ScaleInput::class, $definition);
+ * $input = new ArgvInput(['abc']);
+ * $input->parse($definition);
+ *
+ * try {
+ *     InputMapper::map(ScaleInput::class, $input);
+ * } catch (InvalidArgumentValueException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->argumentName === 'replicas');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

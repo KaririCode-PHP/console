@@ -11,6 +11,25 @@ use KaririCode\Console\Exception\InvalidOptionDefinitionException;
  *
  *   new OptionDescriptor('tag', 'Release tags', shortcut: 't', isArray: true);
  *
+ * Preconditions: the shortcut is one letter or digit; a flag has no value
+ * default and is not a list.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $force = new OptionDescriptor('force', 'Skip the checks', 'f', acceptsValue: false);
+ *
+ * assert($force->isFlag() && $force->shortcut === 'f');
+ * ```
+ *
+ * References: SPEC-001 §5.3.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

@@ -20,7 +20,29 @@ use KaririCode\Console\Enum\Verbosity;
  *       ->addRow(['deploy', 'Deploys the application'])
  *       ->render();
  *
+ * Preconditions: the headers set the number of columns; cells are strings or
+ * cast to string.
+ *
+ * Thread-safety: not safe to share: rows accumulate in the instance.
+ *
  * Side effects: render() writes the table to the output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Formatter\TableFormatter;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();
+ * new TableFormatter($output)
+ *     ->setHeaders(['Order', 'Total'])
+ *     ->addRow(['A-1001', '99.90'])
+ *     ->render();
+ *
+ * assert(str_contains($output->fetch(), '| A-1001 | 99.90 |'));
+ * ```
+ *
+ * References: SPEC-001 §6.
  *
  * @package KaririCode\Console\Core\Formatter
  * @author  Walmir Silva <walmir.silva@kariricode.org>

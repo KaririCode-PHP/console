@@ -18,6 +18,24 @@ namespace KaririCode\Console\Enum;
  *
  * POSIX refs: exit(3), sysexits.h (4.0BSD); ARFA 1.3 P1.
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\ExitCode;
+ *
+ * assert(ExitCode::DataError->exitCode() === 65);
+ * assert(ExitCode::fromInt(0)->isSuccess());
+ * assert(ExitCode::fromInt(99) === ExitCode::Failure);
+ * ```
+ *
+ * References: ADR-002, ADR-017.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

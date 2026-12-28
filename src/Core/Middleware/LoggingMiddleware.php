@@ -21,7 +21,60 @@ use Psr\Log\LogLevel;
  *
  *   $application->addMiddleware(new LoggingMiddleware($psrLogger));
  *
+ * Preconditions: the logger is a PSR-3 logger.
+ *
+ * Thread-safety: keeps no state; as safe as the logger.
+ *
  * Side effects: writes to the injected logger; re-throws what it receives.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\ConcreteCommandContext;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Middleware\LoggingMiddleware;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\CommandResult;
+ * use KaririCode\Console\ValueObject\TraceId;
+ * use Psr\Log\AbstractLogger;
+ *
+ * $command = new class implements Command {
+ *     public string $name = 'orders:sync';
+ *     public string $description = 'Sends new orders to the warehouse';
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         return ExitCode::Success;
+ *     }
+ * };
+ * $context = new ConcreteCommandContext(
+ *     'orders:sync', new ArrayInput(), new NullOutput(), $command, TraceId::generate(),
+ * );
+ *
+ * $logger = new class extends AbstractLogger {
+ *     public array $messages = [];
+ *
+ *     public function log($level, string|\Stringable $message, array $context = []): void
+ *     {
+ *         $this->messages[] = $message;
+ *     }
+ * };
+ * new LoggingMiddleware($logger)->handle(
+ *     $context,
+ *     static fn (): CommandResult => CommandResult::success('orders:sync'),
+ * );
+ *
+ * assert($logger->messages === ['console.command.start', 'console.command.finish']);
+ * ```
+ *
+ * References: ADR-010, ADR-013; SPEC-001 §7.
  *
  * @package KaririCode\Console\Core\Middleware
  * @author  Walmir Silva <walmir.silva@kariricode.org>

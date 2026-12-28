@@ -31,8 +31,31 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  *   $prompter = new Prompter($input, $output);
  *   $database = $prompter->select('Database', ['MySQL', 'PostgreSQL']);
  *
+ * Preconditions: a non-interactive input makes every prompt return its default
+ * without reading.
+ *
+ * Thread-safety: not safe to share: it reads one input stream.
+ *
  * Side effects: reads the input stream and writes prompts; password() runs `stty`
  *               to toggle terminal echo and always restores it.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Core\Prompt\Prompter;
+ *
+ * $typed = fopen('php://memory', 'w+');   // stands for the keyboard; omit it to read STDIN
+ * fwrite($typed, "1\ny\n");
+ * rewind($typed);
+ * $prompter = new Prompter(new ArrayInput(interactive: true), new BufferedOutput(), $typed);
+ *
+ * assert($prompter->select('Carrier?', ['post', 'courier']) === 'courier');
+ * assert($prompter->confirm('Ship now?', default: false));
+ * ```
+ *
+ * References: ADR-007; SPEC-001 §9.
  *
  * @package KaririCode\Console\Core\Prompt
  * @author  Walmir Silva <walmir.silva@kariricode.org>

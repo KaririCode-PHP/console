@@ -43,8 +43,54 @@ use KaririCode\Console\ValueObject\TraceId;
  *   7. Catch every Throwable; its exit code comes from the ExitCodePolicy
  *      (Conventional by default, Sysexits on request: ADR-017)
  *
+ * Preconditions: no command option reuses a global name (help, quiet, verbose,
+ * version, no-interaction).
+ *
+ * Thread-safety: one dispatch at a time per instance; register commands before
+ * the first one.
+ *
  * Side effects: run() and dispatch() execute commands and write to the output
  *               and its error output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\Application;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $greet = new class implements Command {
+ *     public string $name = 'greet';
+ *     public string $description = 'Greets a customer';
+ *
+ *     public function configure(InputDefinition $definition): void
+ *     {
+ *         $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         $output->writeln('Hello, ' . $input->getArgument('name'));
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ *
+ * $application = new Application(new CommandRegistry(), 'Shop Admin', '2.1.0')->add($greet);
+ * $output = new BufferedOutput();
+ * $exit = $application->dispatch(new ArgvInput(['greet', 'Ana']), $output);
+ *
+ * assert($exit === 0 && $output->fetch() === "Hello, Ana\n");
+ * ```
+ *
+ * References: ADR-005, ADR-017; SPEC-001 §3.
  *
  * @package KaririCode\Console\Core
  * @author  Walmir Silva <walmir.silva@kariricode.org>

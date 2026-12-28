@@ -29,7 +29,27 @@ use KaririCode\Console\Exception\InvalidSettingException;
  * reads them; the schema of ConsoleConfigProvider is stricter and takes only
  * a bool.
  *
+ * Preconditions: the reader returns the array under the "console" key.
+ *
+ * Thread-safety: not safe for a concurrent first read; the array is then
+ * cached.
+ *
  * Side effects: calls the configuration reader on first access.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\ExitCodePolicy;
+ * use KaririCode\Console\Integration\ConfiguratorBridge;
+ *
+ * $settings = new ConfiguratorBridge(static fn (): array => ['name' => 'Shop', 'sysexits' => 'yes']);
+ *
+ * assert($settings->getApplicationName() === 'Shop');
+ * assert($settings->getExitCodePolicy() === ExitCodePolicy::Sysexits);
+ * assert($settings->getScanPaths() === []);
+ * ```
+ *
+ * References: ADR-016; SPEC-001 §14.
  *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>

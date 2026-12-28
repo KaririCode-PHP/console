@@ -23,6 +23,27 @@ use KaririCode\Console\Contract\OutputFormatter;
  *     and any style left open is reset at the end of the message so colour
  *     never bleeds into later output.
  *
+ * Preconditions: messages are UTF-8; only the tags info, comment, question, e,
+ * b and u are styles.
+ *
+ * Thread-safety: "decorated" is mutable state; format() keeps none.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Formatter\AnsiFormatter;
+ *
+ * $plain = new AnsiFormatter(decorated: false);
+ * $customer = 'Ana <info>';
+ *
+ * assert($plain->format('<info>Paid</info>') === 'Paid');
+ * assert($plain->format(AnsiFormatter::escape($customer)) === $customer);
+ * ```
+ *
+ * References: ADR-011; SPEC-001 §6.3.
+ *
  * @package KaririCode\Console\Core\Formatter
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

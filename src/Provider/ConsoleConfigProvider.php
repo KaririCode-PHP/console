@@ -29,8 +29,15 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *
  * Example:
  *
- *     $builder->withProvider(new ConsoleConfigProvider());
- *     // console.name = 'KaririCode Console' unless the application sets it
+ * ```php
+ * use KaririCode\Console\Provider\ConsoleConfigProvider;
+ *
+ * $provider = new ConsoleConfigProvider();
+ *
+ * assert($provider->namespace() === 'console');
+ * assert($provider->defaults()['name'] === 'KaririCode Console');
+ * assert($provider->schema()['sysexits'] === 'bool');
+ * ```
  *
  * References: ADR-016; kariricode/contract SPEC-001 §2.1 (ConfigProvider).
  *

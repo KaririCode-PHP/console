@@ -26,7 +26,19 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     (new AttributeCommandLoader(['/srv/app/Commandz']))->load();   // CommandLoaderException CN_9006
+ * ```php
+ * use KaririCode\Console\Core\Loader\AttributeCommandLoader;
+ * use KaririCode\Console\Exception\CommandLoaderException;
+ *
+ * try {
+ *     new AttributeCommandLoader(['/srv/shop/Commandz'])->load();
+ * } catch (CommandLoaderException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->path === '/srv/shop/Commandz');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

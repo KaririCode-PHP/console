@@ -29,7 +29,24 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     $app->run('greet', new ArrayInput(['nmae' => 'Ana']), $output);   // UnknownArgumentException CN_9010
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Exception\UnknownArgumentException;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *
+ * try {
+ *     new ArrayInput(['nmae' => 'Ana'])->parse($definition);
+ * } catch (UnknownArgumentException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->argumentName === 'nmae');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

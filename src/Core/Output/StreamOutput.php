@@ -19,7 +19,26 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  *
  *   $output = new StreamOutput(fopen('php://stderr', 'w'), Verbosity::Verbose);
  *
+ * Preconditions: the stream is open and writable; colour is used only when it
+ * is a terminal.
+ *
+ * Thread-safety: not safe to share between concurrent writers.
+ *
  * Side effects: writes to its stream (fwrite).
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\StreamOutput;
+ *
+ * $stream = fopen('php://memory', 'w+');
+ * $output = new StreamOutput($stream);
+ * $output->writeln('<info>Order A-1001 paid</info>');
+ *
+ * assert(stream_get_contents($stream, offset: 0) === "Order A-1001 paid\n");
+ * ```
+ *
+ * References: ADR-011; SPEC-001 §6.4.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>

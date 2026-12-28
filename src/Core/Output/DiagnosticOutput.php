@@ -21,7 +21,29 @@ use KaririCode\Console\ValueObject\SourceLocation;
  * console formatter and, in GitHub mode, for the workflow-command grammar,
  * so a finding can never inject markup or CI commands.
  *
+ * Preconditions: in the Json format, call flushDiagnostics() once at the end.
+ *
+ * Thread-safety: not safe to share: Json findings accumulate in the instance.
+ *
  * Side effects: writes to the decorated output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Core\Output\DiagnosticOutput;
+ * use KaririCode\Console\Enum\DiagnosticFormat;
+ * use KaririCode\Console\Enum\Severity;
+ * use KaririCode\Console\ValueObject\SourceLocation;
+ *
+ * $buffer = new BufferedOutput();
+ * $output = new DiagnosticOutput($buffer, DiagnosticFormat::GitHub);
+ * $output->diagnostic(Severity::Error, 'Total is negative', new SourceLocation('orders.csv', 12));
+ *
+ * assert($buffer->fetch() === "::error file=orders.csv,line=12::Total is negative\n");
+ * ```
+ *
+ * References: ADR-006; SPEC-001 §6.5.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>

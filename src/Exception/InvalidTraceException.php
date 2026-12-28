@@ -26,7 +26,20 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new TraceId('abc');   // InvalidTraceException CN_9028
+ * ```php
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\InvalidTraceException;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * try {
+ *     new TraceId('abc');
+ * } catch (InvalidTraceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::InvalidTrace);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

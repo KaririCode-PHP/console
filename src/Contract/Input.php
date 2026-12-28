@@ -12,6 +12,36 @@ namespace KaririCode\Console\Contract;
  * same definition — ArrayInput exists so tests exercise exactly the rules
  * ArgvInput enforces in production (ARFA 1.3 P4).
  *
+ * Preconditions: parse() is called before arguments and options are read.
+ *
+ * Thread-safety: not safe to share: parse() replaces the parsed values.
+ *
+ * Side effects: parse() changes the input object.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ * $definition->addOption(new OptionDescriptor('carrier', 'Carrier', default: 'post'));
+ *
+ * $total = static function (Input $input) use ($definition): string {
+ *     $input->parse($definition);
+ *
+ *     return $input->getArgument('order') . ' by ' . $input->getOption('carrier');
+ * };
+ *
+ * assert($total(new ArgvInput(['A-1001'])) === 'A-1001 by post');
+ * ```
+ *
+ * References: SPEC-001 §5.
+ *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

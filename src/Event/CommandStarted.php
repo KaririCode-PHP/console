@@ -14,6 +14,26 @@ use KaririCode\Console\ValueObject\TraceId;
  *
  *   $dispatcher->dispatch(new CommandStarted(commandName: 'deploy', traceId: TraceId::generate()));
  *
+ * Preconditions: dispatched before the command runs.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Event\CommandStarted;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $traceId = TraceId::generate();
+ * $started = new CommandStarted('orders:sync', $traceId);
+ *
+ * assert($started->commandName === 'orders:sync' && $started->traceId === $traceId);
+ * ```
+ *
+ * References: ADR-013; SPEC-001 §7.
+ *
  * @package KaririCode\Console\Event
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

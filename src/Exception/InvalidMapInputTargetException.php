@@ -26,7 +26,20 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     InputMapper::map(\stdClass::class, $input);   // not marked #[MapInput]: InvalidMapInputTargetException CN_9024
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Input\InputMapper;
+ * use KaririCode\Console\Exception\InvalidMapInputTargetException;
+ *
+ * try {
+ *     InputMapper::map(stdClass::class, new ArrayInput());
+ * } catch (InvalidMapInputTargetException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->className === stdClass::class);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

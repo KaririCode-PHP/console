@@ -25,6 +25,28 @@ use KaririCode\Console\Contract\Command;
  *       className: WarmCommand::class, aliases: ['warm'],
  *   ));
  *
+ * Preconditions: name and aliases start with a letter or digit and hold
+ * letters, digits and ":._-".
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\ValueObject\CommandDescriptor;
+ *
+ * $descriptor = new CommandDescriptor(
+ *     'orders:list', 'Lists open orders', ListCommand::class, aliases: ['ol'],
+ * );
+ *
+ * assert($descriptor->aliases === ['ol'] && !$descriptor->hidden);
+ * ```
+ *
+ * References: SPEC-001 §4.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

@@ -15,6 +15,27 @@ use KaririCode\Console\ValueObject\TraceId;
  *
  *   $dispatcher->dispatch(new CommandFailed(commandName: 'deploy', traceId: TraceId::generate(), error: $exception));
  *
+ * Preconditions: dispatched by EventMiddleware before the throwable is
+ * re-thrown.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Event\CommandFailed;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $failed = new CommandFailed('orders:sync', TraceId::generate(), new RuntimeException('Timeout'));
+ * $alert = static fn (CommandFailed $e): string => "{$e->commandName}: {$e->error->getMessage()}";
+ *
+ * assert($alert($failed) === 'orders:sync: Timeout');
+ * ```
+ *
+ * References: ADR-013; SPEC-001 §7.
+ *
  * @package KaririCode\Console\Event
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

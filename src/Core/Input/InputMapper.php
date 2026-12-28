@@ -28,11 +28,42 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * The command still declares its input: call registerInto() from
  * configure() to add the DTO's #[Argument]/#[Option] parameters.
  *
- * Usage:
+ * Preconditions: the class is marked #[MapInput], has a constructor and the
+ * input is parsed.
  *
- *   $dto = InputMapper::map(DeployInput::class, $input);
- *   echo $dto->environment; // 'production'
- *   echo $dto->force;       // true
+ * Thread-safety: static methods without state.
+ *
+ * Side effects: registerInto() adds to the definition; map() runs the class
+ * constructor.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Attribute\Argument;
+ * use KaririCode\Console\Attribute\MapInput;
+ * use KaririCode\Console\Attribute\Option;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Input\InputMapper;
+ *
+ * #[MapInput]
+ * final readonly class RefundInput
+ * {
+ *     public function __construct(
+ *         #[Argument] public string $order,
+ *         #[Option] public int $cents = 0,
+ *     ) {}
+ * }
+ *
+ * $definition = new ConcreteInputDefinition();
+ * InputMapper::registerInto(RefundInput::class, $definition);
+ * $input = new ArgvInput(['A-1001', '--cents=990']);
+ * $input->parse($definition);
+ *
+ * assert(InputMapper::map(RefundInput::class, $input)->cents === 990);
+ * ```
+ *
+ * References: ADR-004; SPEC-001 §5.4.
  *
  * @package KaririCode\Console\Core\Input
  * @author  Walmir Silva <walmir.silva@kariricode.org>

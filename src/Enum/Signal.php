@@ -14,6 +14,27 @@ namespace KaririCode\Console\Enum;
  * When the PCNTL extension is absent (e.g. Windows), pcntlConstant()
  * returns 0 so callers can guard with isSupported().
  *
+ * Preconditions: without pcntl, pcntlConstant() is 0 and fromPcntlInt() is
+ * null.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\Signal;
+ *
+ * assert(Signal::Interrupt->label() === 'SIGINT');
+ *
+ * if (Signal::isSupported()) {
+ *     assert(Signal::fromPcntlInt(Signal::Terminate->pcntlConstant()) === Signal::Terminate);
+ * }
+ * ```
+ *
+ * References: ADR-008; SPEC-001 §8.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

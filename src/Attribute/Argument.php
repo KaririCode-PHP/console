@@ -17,6 +17,38 @@ use Attribute;
  *       #[Argument(description: 'Target environment')] public string $environment,
  *   ) {}
  *
+ * Preconditions: InputMapper reads it from constructor parameters; it takes
+ * "required" from the parameter.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Attribute\Argument;
+ * use KaririCode\Console\Attribute\MapInput;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\InputMapper;
+ *
+ * #[MapInput]
+ * final readonly class ShipInput
+ * {
+ *     public function __construct(
+ *         #[Argument(description: 'Order number')] public string $order,
+ *     ) {}
+ * }
+ *
+ * $definition = new ConcreteInputDefinition();
+ * InputMapper::registerInto(ShipInput::class, $definition);
+ *
+ * assert($definition->getArgument('order')->description === 'Order number');
+ * assert($definition->getArgument('order')->required);
+ * ```
+ *
+ * References: ADR-004; SPEC-001 §5.4.
+ *
  * @package KaririCode\Console\Attribute
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

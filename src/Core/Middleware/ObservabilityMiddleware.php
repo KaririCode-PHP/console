@@ -28,7 +28,58 @@ use KaririCode\Console\ValueObject\CommandSpan;
  *
  *   $application->addMiddleware(new ObservabilityMiddleware($bridge, $application->exitCodes));
  *
+ * Preconditions: the bridge callbacks must not throw: their exception would
+ * fail the command.
+ *
+ * Thread-safety: keeps no state; as safe as the bridge callbacks.
+ *
  * Side effects: calls the bridge's histogram and span closures.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\ConcreteCommandContext;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Middleware\ObservabilityMiddleware;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Integration\ObservabilityBridge;
+ * use KaririCode\Console\ValueObject\CommandResult;
+ * use KaririCode\Console\ValueObject\CommandSpan;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $command = new class implements Command {
+ *     public string $name = 'orders:sync';
+ *     public string $description = 'Sends new orders to the warehouse';
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         return ExitCode::Success;
+ *     }
+ * };
+ * $context = new ConcreteCommandContext(
+ *     'orders:sync', new ArrayInput(), new NullOutput(), $command, TraceId::generate(),
+ * );
+ *
+ * $spans = [];
+ * $bridge = new ObservabilityBridge(spanExporter: static function (CommandSpan $span) use (&$spans) {
+ *     $spans[] = $span;
+ * });
+ * new ObservabilityMiddleware($bridge)->handle(
+ *     $context,
+ *     static fn (): CommandResult => CommandResult::success('orders:sync'),
+ * );
+ *
+ * assert($spans[0]->name === 'orders:sync' && !$spans[0]->isError());
+ * ```
+ *
+ * References: ADR-010; SPEC-001 §7.
  *
  * @package KaririCode\Console\Core\Middleware
  * @author  Walmir Silva <walmir.silva@kariricode.org>

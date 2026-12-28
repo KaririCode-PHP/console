@@ -25,7 +25,21 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new ProgressBar($output, total: -1);   // InvalidProgressBarException CN_9030
+ * ```php
+ * use KaririCode\Console\Core\Formatter\ProgressBar;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\InvalidProgressBarException;
+ *
+ * try {
+ *     new ProgressBar(new NullOutput(), total: -1);
+ * } catch (InvalidProgressBarException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::InvalidProgressBar);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

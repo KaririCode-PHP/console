@@ -24,8 +24,21 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new ConfiguratorBridge(static fn(): array => ['debug' => 'maybe'])->isDebug();
- *     // InvalidSettingException CN_9031: The setting console.debug must be a boolean.
+ * ```php
+ * use KaririCode\Console\Exception\InvalidSettingException;
+ * use KaririCode\Console\Integration\ConfiguratorBridge;
+ *
+ * $settings = new ConfiguratorBridge(static fn (): array => ['debug' => 'maybe']);
+ *
+ * try {
+ *     $settings->isDebug();
+ * } catch (InvalidSettingException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->setting === 'console.debug');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-016, ADR-019.

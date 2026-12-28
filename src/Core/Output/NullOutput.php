@@ -15,6 +15,27 @@ use KaririCode\Console\Enum\Verbosity;
  *
  *   $application->run('cache:warm', new ArrayInput(), new NullOutput());
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: keeps no state; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\Verbosity;
+ *
+ * $output = new NullOutput();
+ * $output->verbosity = Verbosity::Debug;
+ * $output->writeln('Nobody reads this');
+ *
+ * assert($output->verbosity === Verbosity::Quiet);   // the setter is ignored
+ * ```
+ *
+ * References: SPEC-001 §6.2.
+ *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

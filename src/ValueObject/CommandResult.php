@@ -15,6 +15,25 @@ use KaririCode\Console\Enum\ExitCode;
  *   $result = CommandResult::failure('deploy', 'remote refused', durationMs: 12.5);
  *   exit($result->toExitInt());
  *
+ * Preconditions: the duration is in milliseconds.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\CommandResult;
+ *
+ * $result = CommandResult::invalid('orders:sync', 'Unknown warehouse');
+ *
+ * assert(!$result->isSuccess() && $result->toExitInt() === 2);
+ * assert($result->errorMessage === 'Unknown warehouse');
+ * ```
+ *
+ * References: ADR-002; SPEC-001 §3.3.
+ *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

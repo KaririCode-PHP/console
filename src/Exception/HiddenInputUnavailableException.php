@@ -26,7 +26,20 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $prompter->password('Token?');   // on a terminal without stty: HiddenInputUnavailableException CN_9027
+ * ```php
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\HiddenInputUnavailableException;
+ *
+ * // Prompter::password() throws it on a terminal without stty, which cannot be set up here
+ * try {
+ *     throw HiddenInputUnavailableException::noStty();
+ * } catch (HiddenInputUnavailableException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::HiddenInputUnavailable);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.
