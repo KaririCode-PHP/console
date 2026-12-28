@@ -26,7 +26,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Console\ValueObject\TraceId;
 
 /**
- * Console application entry point.
+ * Turns the command line of a tool into the run of one command and an exit code
+ * that a shell or cron can test.
  *
  * Dispatches an Input to the matching command through a MiddlewarePipeline,
  * then returns an immutable CommandResult. All I/O is delegated to the

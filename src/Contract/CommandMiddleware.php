@@ -7,7 +7,7 @@ namespace KaririCode\Console\Contract;
 use KaririCode\Console\ValueObject\CommandResult;
 
 /**
- * Cross-cutting behaviour applied to every command in the pipeline.
+ * Runs code around every command: permissions, audit, transactions, timing.
  *
  * Middleware wraps Application::run() dispatch. Each middleware receives
  * a CommandContext and a $next callable pointing to the inner middleware
@@ -18,10 +18,6 @@ use KaririCode\Console\ValueObject\CommandResult;
  *   TimingMiddleware    — injects durationMs into CommandResult
  *   LoggingMiddleware   — emits structured PSR-3 log records
  *   SignalMiddleware    — installs PCNTL handlers before execute()
- *
- * This is a first-class feature that Symfony Console and Laravel Artisan
- * do not offer: they expose global event subscribers instead, which
- * cannot short-circuit execution.
  *
  * Preconditions: call $next($context) once to run the command, or not at all to
  * stop it.

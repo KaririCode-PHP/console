@@ -13,10 +13,12 @@ use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 
 /**
- * Interactive prompts: text, password, confirm, select, multiselect, spin.
+ * Asks the person at the terminal for what a command needs: a text, a
+ * password, a confirmation, one choice or several; spin() labels a long step.
  *
- * When Input::$interactive is false (CI, `-n`, piped runs) every prompt
- * returns its default immediately, without reading or blocking.
+ * When Input::$interactive is false (`-n`, or an input built that way) every
+ * prompt returns its default immediately, without reading or blocking. A pipe,
+ * cron or CI is not detected: without `-n`, a prompt reads standard input.
  *
  * Answers are validated, never guessed: an out-of-range or malformed
  * choice is re-asked up to MAX_ATTEMPTS times and then rejected (CN_9012),

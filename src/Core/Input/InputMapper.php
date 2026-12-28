@@ -16,7 +16,8 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
 /**
- * Maps parsed Input values into a final readonly DTO constructor.
+ * Gives a command its input as one typed, readonly object, so it does not read
+ * and convert each argument and option by hand.
  *
  * The constructor signature is read via reflection, all argument/option
  * values are collected, and the DTO is built with a single

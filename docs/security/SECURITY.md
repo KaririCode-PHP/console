@@ -20,7 +20,7 @@ logs and to telemetry closures.
 | T5 | Loading unintended code through discovery | Only autoloadable classes implementing `Command` under configured paths; files are never `include`d | `AttributeCommandLoaderTest`, `LoaderInstantiationTest` |
 | T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and the failure's message, which states its rule and never repeats what the operator typed or a value (E-047, ADR-019) | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest`, `NamedConstructorsTest` |
 | T7 | A process that cannot be stopped (availability) | Asynchronous signal delivery; declined signals get their previous disposition | `SignalMiddlewareTest` (real `posix_kill`) |
-| T8 | Supply chain (A03) | Runtime dependencies limited to two PSR interface packages; CI actions pinned by commit SHA; checklist below | `SpecConformanceTest`, `composer security` |
+| T8 | Supply chain (A03) | Runtime dependencies limited to `kariricode/contract`, `kariricode/exception`, `kariricode/router` and two PSR interface packages; CI actions pinned by commit SHA; checklist below | `SpecConformanceTest`, `composer security` |
 
 **Residual risk.** Console's own failures never repeat what the operator
 typed or a value; stderr shows the word of the command line a usage error
@@ -54,7 +54,7 @@ PHPUnit group `security` (the tests marked in the table above).
 | Item | Status |
 |---|---|
 | `composer.lock` committed | Yes |
-| SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5): 2 runtime components (`psr/log`, `psr/event-dispatcher`) |
+| SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5): 5 runtime components (`kariricode/contract`, `kariricode/exception`, `kariricode/router`, `psr/event-dispatcher`, `psr/log`) |
 | Dependencies pinned | Locked in `composer.lock`; CI actions pinned by full commit SHA |
 | Release signed | Release-time step: sign the tag (`git tag -s`) — not verifiable before a release |
 | Secret scanning | `kcode secret:scan` — clean |
