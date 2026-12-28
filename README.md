@@ -714,6 +714,7 @@ please do not open a public issue.
 
 ## Contributing
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
 Questions and bug reports go to
 [GitHub issues](https://github.com/KaririCode-PHP/console/issues); pull requests
 must pass `composer check`.

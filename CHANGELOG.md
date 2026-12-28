@@ -58,6 +58,8 @@ All notable changes to KaririCode\Console are documented here.
   `escape()` leaves in a text, signals at a prompt, and the parameters that the
   DTO mapper does not take.
 - The README and SPEC-001 say how to give an option a value that begins with `-`.
+- CONTRIBUTING.md says what a change needs: the tools, the checks and the rules
+  of the code.
 - Reports of vulnerabilities go to one address, that of SECURITY.md; the security
   notes in `docs/security` named another. The ASVS assessment and SPEC-001 no
   longer name tests and classes that are gone.
