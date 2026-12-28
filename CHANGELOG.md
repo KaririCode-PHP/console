@@ -23,6 +23,10 @@ All notable changes to KaririCode\Console are documented here.
 - A failure keeps its exit code when the error output cannot be written, for example a
   closed or full stderr. PHP used to end with 255 instead. `--version` also exits 1 with
   CN_9007, and no longer with a stack trace, when it cannot write.
+- A command given to `Application::add()`, or registered with a factory, is kept when a
+  loader finds its class too, for example in a directory of `scan_paths`. The loader used
+  to replace it, and a command with constructor arguments ended on an
+  `ArgumentCountError`.
 
 ### Documentation
 

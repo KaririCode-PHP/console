@@ -82,6 +82,11 @@ final class CommandRegistry
 
     // ── Registration ─────────────────────────────────────────────────────
 
+    /**
+     * Adds a source of command classes, which the next lookup reads. A class
+     * it finds replaces the command of the same name, unless that one has the
+     * same class and a factory, as every command given to registerCommand().
+     */
     public function addLoader(CommandLoader $loader): void
     {
         $this->loaded = false;
@@ -191,6 +196,10 @@ final class CommandRegistry
 
         foreach ($this->loaders as $loader) {
             foreach ($loader->load() as $name => $className) {
+                if ($this->isGiven($name, $className)) {
+                    continue;
+                }
+
                 $metadata = $this->readAsCommandMetadata($className);
 
                 $descriptor = new CommandDescriptor(
@@ -206,6 +215,14 @@ final class CommandRegistry
         }
 
         $this->loaded = true;
+    }
+
+    /** Whether a factory holds the command as it was given; from its class it would be built without arguments. */
+    private function isGiven(string $name, string $className): bool
+    {
+        $known = $this->descriptors[$name] ?? null;
+
+        return $known !== null && $known->factory !== null && $known->className === $className;
     }
 
     private function readAsCommandMetadata(string $className): ?AsCommand
