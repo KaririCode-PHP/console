@@ -18,8 +18,9 @@ use Attribute;
  * matching arguments/options by calling InputMapper::registerInto() from
  * the command's configure() — nothing is registered automatically.
  *
- * Preconditions: the class has a constructor; InputMapper::map() refuses a
- * class without this attribute.
+ * Preconditions: the class has a constructor, whose parameters are of the types
+ * string, int, float, bool or array and not variadic; InputMapper::map() refuses
+ * a class without this attribute.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.
  *

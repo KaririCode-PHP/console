@@ -29,8 +29,9 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * The command still declares its input: call registerInto() from
  * configure() to add the DTO's #[Argument]/#[Option] parameters.
  *
- * Preconditions: the class is marked #[MapInput], has a constructor and the
- * input is parsed.
+ * Preconditions: the class is marked #[MapInput] and has a constructor, whose
+ * parameters are of the types string, int, float, bool or array and not
+ * variadic; the input is parsed.
  *
  * Thread-safety: static methods without state.
  *

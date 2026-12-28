@@ -15,8 +15,10 @@ use Attribute;
  *
  * Preconditions: InputMapper reads it only from the constructor parameters of a
  * #[MapInput] DTO, never from a class. The default of the parameter counts; the
- * attribute's own $default counts only when the parameter has none. The shortcut
- * is one letter or digit; a flag (acceptsValue: false) takes no value default.
+ * attribute's own $default counts only when the parameter has none; without
+ * either, an option that is not given passes null, so the type must allow it. The
+ * shortcut is one letter or digit; a flag (acceptsValue: false) takes no value
+ * default.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.
  *
