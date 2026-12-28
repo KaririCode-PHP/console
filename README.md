@@ -256,6 +256,9 @@ app [global-flags] [command] [command-options/arguments]
 Commands may not declare these names or shortcuts; a collision is reported
 (CN_9021, exit 1) instead of silently losing the command's option.
 
+An option value that begins with `-` belongs in the same word as the option:
+`--offset=-5` or `-o-5`. After a space it is refused (CN_9004, exit 2).
+
 | Exit status | Meaning |
 |---|---|
 | 0 | Success |
@@ -552,6 +555,9 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 - The message of an exception that a command does not catch is printed on stderr and given to the logger as it is, and that of a logger, a listener or a telemetry callback that fails is printed on stderr; keep passwords and connection strings out of them ([security notes](docs/security/SECURITY.md#threat-model)).
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
+- The DTO mapper gives the constructor values of the types `string`, `int`, `float`, `bool` and `array`. A parameter of an enum or another class, a variadic one, and an option that is not given and has neither a default nor a nullable type fail with a PHP error, not with a usage error ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
+- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: take line breaks out of text from outside before it goes into a table cell or a message of one line ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- A `Signalable` command that waits at a prompt sees Ctrl+C only after a line is entered. In any other command, Ctrl+C at a password prompt ends the process with the echo of the terminal off; `stty echo` turns it on again ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 
 ## Errors
 

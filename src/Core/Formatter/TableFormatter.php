@@ -15,8 +15,9 @@ use KaririCode\Console\Enum\Verbosity;
  * is always consistent regardless of row count (ARFA 1.3 P1 —
  * immutable state: widths are computed once before rendering begins).
  *
- * Preconditions: the headers set the number of columns; cells are strings or
- * cast to string.
+ * Preconditions: the headers set the number of columns: a cell beyond them is
+ * not shown, and without headers no cell is. A cell is one line of text;
+ * other types are cast to string.
  *
  * Thread-safety: not safe to share: rows accumulate in the instance.
  *

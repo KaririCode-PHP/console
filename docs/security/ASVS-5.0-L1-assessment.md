@@ -16,20 +16,20 @@ Requirement IDs and levels come from the official CSV release (`OWASP_Applicatio
 
 | ID | Requirement (paraphrased) | How Console meets it | Evidence |
 |---|---|---|---|
-| V1.2.3 | JSON is built with an encoder, never by concatenation | `json_encode` with `JSON_THROW_ON_ERROR`/`INVALID_UTF8_SUBSTITUTE`, then escaped for the console formatter (ADR-011) | `BuiltinCommandsTest::testListJsonIsValidAndKeepsDescriptionsVerbatim`, `DiagnosticOutputTest::testJsonFormatSurvivesInvalidUtf8AndMarkup` |
-| V1.2.5 | No OS command injection | Completion scripts: identifiers allow-listed, free text quoted per shell; `stty` arguments `escapeshellarg()`'d; no other OS calls | `BuiltinCommandsTest::testCompletionRejectsProgramNamesThatCouldInjectShellCode`, `CompletionScriptsTest` (canary in bash/zsh/fish), conformance `testNoDynamicCodeExecutionOrUnexpectedShellCalls` |
-| V1.3.2 | No dynamic code execution | No `eval`, backticks, `assert`/`create_function`; commands are built from registered class names checked against the `Command` contract | conformance `testNoDynamicCodeExecutionOrUnexpectedShellCalls`, `LoaderInstantiationTest` |
+| V1.2.3 | JSON is built with an encoder, never by concatenation | `json_encode` with `JSON_THROW_ON_ERROR`/`INVALID_UTF8_SUBSTITUTE`, then escaped for the console formatter (ADR-011) | `BuiltinCommandsTest::listJsonIsValidAndKeepsDescriptionsVerbatim`, `DiagnosticOutputTest::jsonFormatSurvivesInvalidUtf8AndMarkup` |
+| V1.2.5 | No OS command injection | Completion scripts: identifiers allow-listed, free text quoted per shell; `stty` arguments `escapeshellarg()`'d; no other OS calls | `BuiltinCommandsTest::completionRejectsProgramNamesThatCouldInjectShellCode`, `CompletionScriptsTest` (canary in bash/zsh/fish), conformance `noDynamicCodeExecutionOrUnexpectedShellCalls` |
+| V1.3.2 | No dynamic code execution | No `eval`, backticks, `assert`/`create_function`; commands are built from registered class names checked against the `Command` contract | conformance `noDynamicCodeExecutionOrUnexpectedShellCalls`, `LoaderInstantiationTest` |
 | V2.1.1 | Validation rules are documented | SPEC-001 §3 (grammar, exit codes), §4 (descriptor rules), ADR-004 (strict coercion) | documents |
 | V2.2.1 | Input is validated against expectations | Unknown options, surplus operands, malformed values and invalid choices are rejected (CN_9003, 9004, 9005, 9009 … 9012), never defaulted | `ArgvInputPosixTest`, `ArrayInputTest`, `DescriptorValidationTest`, `InputMapperTest`, `PrompterTest` |
 | V2.2.2 | Validation happens in the trusted layer | All validation is in the library's parser and mapper; shell completion is advisory only | design; tests above |
 | V5.3.2 | File paths are not built from user input | Discovery paths come from configuration (`scan_paths`), never from command-line input | design |
 | V6.2.6 | Secret entry is masked (by analogy: terminal prompt) | Echo disabled with `stty`, restored in `finally`; refuses when the terminal cannot hide input | `PasswordPromptTest` (real pseudo-terminal) |
 | V6.2.7 | Paste and password managers work (by analogy) | Only echo is disabled; input handling is untouched | design |
-| V6.2.8 | Secrets are used exactly as received (by analogy) | Only the line terminator is removed — fixed in 4.4.0 (surrounding spaces were trimmed) | `PrompterTest::testPasswordKeepsSurroundingSpaces` |
+| V6.2.8 | Secrets are used exactly as received (by analogy) | Only the line terminator is removed — fixed in 4.4.0 (surrounding spaces were trimmed) | `PrompterTest::passwordKeepsSurroundingSpaces` |
 | V13.4.1 | No source-control metadata in the artifact | Release tarballs contain no `.git`; `.gitattributes` export-ignores development files | release procedure |
-| V15.1.1 | Remediation time frames are documented | `SECURITY.md`: no runtime third-party components; development tooling is remediated before any release (`composer security` blocks it) | `SECURITY.md` |
-| V15.2.1 | Components are within those time frames | Runtime components are two PSR interface packages; `composer audit` runs in `composer security` | conformance `testRuntimeRequiresOnlyPhpExtensionsAndContracts` |
-| V15.3.1 | Only the needed data is exposed | Telemetry never collects command arguments; stack traces only at `-vvv` | `TelemetryMiddlewareTest`, `ApplicationGrammarTest::testStackTraceIsShownOnlyAtDebugVerbosity` |
+| V15.1.1 | Remediation time frames are documented | `SECURITY.md` names the runtime packages; no release is made while an advisory is reported (`composer security` checks both locks) | `SECURITY.md` |
+| V15.2.1 | Components are within those time frames | Runtime components are kariricode/contract, kariricode/exception, kariricode/router and two PSR interface packages; `composer audit` runs in `composer security` | conformance `runtimeRequiresOnlyPhpExtensionsAndContracts` |
+| V15.3.1 | Only the needed data is exposed | Telemetry never collects command arguments; stack traces only at `-vvv` | `TelemetryMiddlewareTest`, `ApplicationGrammarTest::stackTraceIsShownOnlyAtDebugVerbosity` |
 
 ## Not applicable
 

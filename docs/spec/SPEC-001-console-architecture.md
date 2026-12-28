@@ -154,9 +154,9 @@ shell code (§10).
 
 | Form | Meaning |
 |---|---|
-| `--opt=value`, `--opt value` | long option with a value |
+| `--opt=value`, `--opt value` | long option with a value; one that begins with `-` needs the first form |
 | `--flag` | long flag (`--flag=x` is rejected) |
-| `-o value`, `-ovalue` | short option with a value |
+| `-o value`, `-ovalue` | short option with a value; one that begins with `-` needs the second form |
 | `-abc` | grouped flags; the last may take the rest (`-abofile`) or the next token (Guideline 5) |
 | `--` | end of options |
 | `-` | an operand (conventionally stdin) |
@@ -193,6 +193,9 @@ Coercion is strict: `int` via `FILTER_VALIDATE_INT`, `float` via
 on/off`; anything else raises CN_9003 for an argument and CN_9004 for an
 option instead of falling back to a default. A class that does not exist,
 is not marked `#[MapInput]` or declares no constructor raises CN_9024.
+A parameter of an enum or another class, a variadic one, and an option that is
+not given and has neither a default nor a nullable type are not checked: they end
+on the `TypeError` or `ReflectionException` of PHP (CN_9002).
 
 ## §6 Output
 
@@ -225,10 +228,11 @@ restores the enclosing styles) and unclosed styles are reset at the end of
 the message. `\<` renders `<`.
 
 `AnsiFormatter::escape()` must wrap every untrusted string embedded in
-markup: it escapes `<`, scrubs invalid UTF-8, and shows C0/C1 control
-characters (ESC, CR, …) in caret notation (CWE-150). After a backslash at the
-end of the text it puts a DEL, which `format()` removes, so that the backslash
-does not escape the tag that follows.
+markup: it escapes `<`, scrubs invalid UTF-8, and shows control characters other
+than tab and line feed (CWE-150), those of ASCII (ESC, CR, …) in caret notation
+and those of the C1 range as U+FFFD. Bidirectional characters stay. After a
+backslash at the end of the text it puts a DEL, which `format()` removes, so that
+the backslash does not escape the tag that follows.
 
 ### §6.4 Colour detection
 
@@ -250,7 +254,7 @@ wires: `ObservabilityMiddleware` (span covers everything) →
 `LoggingMiddleware` → `EventMiddleware` → `SignalMiddleware` →
 `TimingMiddleware` (innermost, so every outer layer sees the duration of
 `execute()` alone). Logging, events and observability are present only
-when their bridge is configured (`Instrumentation`, §14). Middleware that
+when `Instrumentation` (§14) has their logger, dispatcher or bridge. Middleware that
 observe failures re-throw; `run()` converts them (§3.3).
 
 What a logger, a listener or a telemetry callback throws is no failure of the
@@ -267,7 +271,9 @@ handlers, and restores dispositions and the async flag in `finally`.
 `handleSignal()` returning `true` means handled; `false` gives the signal
 the treatment it would have had without the command: a previous PHP handler
 is called directly, `SIG_IGN` ignores it, `SIG_DFL` terminates the process
-by that signal (status 128 + N). Without PCNTL the middleware is a no-op.
+by that signal (status 128 + N). Without PCNTL the middleware is a no-op. While
+the command waits at a prompt, a signal is handled after a line is entered: PHP
+restarts the interrupted read.
 
 ## §9 Prompts (ADR-007)
 
@@ -276,7 +282,7 @@ by that signal (status 128 + N). Without PCNTL the middleware is a no-op.
 defaults without reading. Choices are validated: malformed or out-of-range
 answers are re-asked up to three times, then rejected (CN_9012). A password on
 a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); echo is
-restored in `finally`. On Windows consoles there is no `stty`, so `password()`
+restored in `finally`, which does not run when a signal ends the process. On Windows consoles there is no `stty`, so `password()`
 refuses on a terminal: pipe the secret or read it from the environment.
 `PromptResult::asInt()`/`asBoolean()` reject malformed answers (CN_9012) and
 share `InputMapper`'s boolean vocabulary.
@@ -295,12 +301,13 @@ share `InputMapper`'s boolean vocabulary.
 |---|---|---|
 | P1 Immutable state | ✅ | Value Objects and DPOs are `final readonly`; mutable services expose state via `private(set)` or contract-declared setters (conformance tests) |
 | P4 Protocol agnosticism | ✅ | Contracts carry no STDIN/STDOUT; `ArrayInput`/`BufferedOutput` run commands with no terminal; parity test with `ArgvInput` |
-| P5 Continuous observability | ✅ | Structured logs (`LoggingBridge`), lifecycle events (`EventDispatcherBridge`), duration histogram and one span per command (`ObservabilityBridge`, OTel CLI conventions, ADR-010) |
+| P5 Continuous observability | ✅ | Structured logs (`LoggingMiddleware`, PSR-3), lifecycle events (`EventMiddleware`, PSR-14), duration histogram and one span per command (`ObservabilityBridge`, OTel CLI conventions, ADR-010) |
 | P2 Reactive composition | — not claimed | Requires `Result` composition on a persistent runtime (Level 2) |
 | P3 Adaptive context | — not claimed | Requires a MAPE-K loop (Level 2); lazy loading is not P3 |
 
 Declared in `composer.json` → `extra.kariricode.arfa = {version: 1.3, level: 1}`.
-No OWASP ASVS level is declared: no ASVS assessment has been performed.
+ASVS 5.0 level 1 is declared there too; the assessment is
+[docs/security/ASVS-5.0-L1-assessment.md](../security/ASVS-5.0-L1-assessment.md).
 
 ## §12 Specification 4.8.1 Compliance
 
@@ -375,10 +382,8 @@ construction.
 |---|---|
 | `ConfiguratorBridge` | Lazy `console` config: `name`, `version`, `scan_paths` (wired to `AttributeCommandLoader`), `debug`, `sysexits`; a value of another type is CN_9031 |
 | `ClassDiscoveryBridge` | `CommandLoader` over an external scanner; keeps only `Command` implementations |
-| `LoggingBridge` | PSR-3-shaped `(level, message, context)` |
-| `EventDispatcherBridge` | `(event, payload)`; wired by `EventMiddleware` |
 | `ObservabilityBridge` | histogram `(name, seconds, attributes)` and span export `(CommandSpan)` |
-| `Instrumentation` | Parameter object grouping the three telemetry bridges |
+| `Instrumentation` | Parameter object with the PSR-3 logger, the PSR-14 dispatcher and the `ObservabilityBridge` |
 
 `ConsoleNormalizer` is not a bridge: it implements kariricode/router's
 `RequestNormalizer`, the protocol abstraction of ARFA 1.3 §7, and turns a

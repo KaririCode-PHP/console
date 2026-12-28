@@ -14,12 +14,12 @@ logs and to telemetry closures.
 | # | Threat | Control | Evidence (tests) |
 |---|---|---|---|
 | T1 | Command injection through generated completion scripts (CWE-78) | Identifiers allow-listed (program, command and option names); free text quoted per shell and collapsed to one line | `CompletionScriptsTest` (canary sourced in bash, zsh, fish), `BuiltinCommandsTest`, `CompletionBehaviourTest` |
-| T2 | Terminal escape injection via echoed input (CWE-150) | `AnsiFormatter::escape()` on every untrusted string: `<` escaped, C0/C1 controls in caret notation, invalid UTF-8 scrubbed | `AnsiFormatterTest`, `ApplicationGrammarTest`, `DiagnosticOutputTest` |
+| T2 | Terminal escape injection via echoed input (CWE-150) | `AnsiFormatter::escape()` on every untrusted string: `<` escaped, control characters shown as text (`^[`) or as U+FFFD, invalid UTF-8 scrubbed; tabs, line feeds and bidirectional characters stay | `AnsiFormatterTest`, `ApplicationGrammarTest`, `DiagnosticOutputTest` |
 | T3 | CI workflow-command injection through diagnostics | GitHub mode percent-encodes data and properties (`@actions/toolkit` rules) | `DiagnosticOutputTest` |
-| T4 | Secret disclosure or alteration at a password prompt | Echo disabled with `stty` only on a TTY, always restored (`finally`); **fails closed** when a TTY cannot hide input; the secret is used exactly as typed (ASVS V6.2.8) | `PasswordPromptTest` (real pseudo-terminal), `PrompterTest` |
+| T4 | Secret disclosure or alteration at a password prompt | Echo disabled with `stty` only on a TTY and restored when the read ends or throws (`finally`), not when a signal ends the process; **fails closed** when a TTY cannot hide input; the secret is used exactly as typed (ASVS V6.2.8) | `PasswordPromptTest` (real pseudo-terminal), `PrompterTest` |
 | T5 | Loading unintended code through discovery | Only autoloadable classes implementing `Command` under configured paths; files are never `include`d | `AttributeCommandLoaderTest`, `LoaderInstantiationTest` |
 | T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and the failure's message, which states its rule and never repeats what the operator typed or a value (E-047, ADR-019) | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest`, `ProviderWiringTest`, `NamedConstructorsTest` |
-| T7 | A process that cannot be stopped (availability) | Asynchronous signal delivery; declined signals get their previous disposition | `SignalMiddlewareTest` (real `posix_kill`) |
+| T7 | A process that cannot be stopped (availability) | Asynchronous signal delivery; declined signals get their previous disposition. A command that handles signals and waits at a prompt sees one only after a line is entered | `SignalMiddlewareTest` (real `posix_kill`) |
 | T8 | Supply chain (A03) | Runtime dependencies limited to `kariricode/contract`, `kariricode/exception`, `kariricode/router` and two PSR interface packages; CI actions pinned by commit SHA; checklist below | `SpecConformanceTest`, `composer security` |
 
 **Residual risk.** Console's own failures never repeat what the operator
@@ -64,4 +64,4 @@ and the PHPUnit group `security`.
 
 ## Reporting
 
-Report vulnerabilities privately to walmir.silva@kariricode.org.
+As the [security policy](../../SECURITY.md#reporting-a-vulnerability) says.

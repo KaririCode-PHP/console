@@ -6,16 +6,16 @@ All notable changes to KaririCode\Console are documented here.
 
 ### Changed
 
-- Adopt admitted KaririCode DevKit 1.14.0 and its first-party cognitive
-  complexity rule (Specification 4.10.1, E-099), retaining the method ceiling
-  of 15 and all other locked tools and existing quality controls.
-- Verify the Linux CI installer against the pinned signed tag, source commit,
-  PHAR digest and attestation; retain the independent Windows suite unchanged.
 - A listener that throws on `CommandStarted` no longer stops the command (see *Fixed*).
   To refuse a command, use a middleware that returns a result without calling `$next`.
 - The tests that inject hostile input or a fault are grouped as `fail-closed`,
   and `composer security` runs them. New tests cover a terminal that cannot hide
   a password and a rejected value that must stay out of logs and spans.
+- Development only: CI runs KaririCode DevKit 1.14.0 with its own rule for
+  cognitive complexity (Specification 4.10.1, E-099); the limit per method
+  stays 15.
+- Development only: the Linux CI job checks the signed tag, the source commit,
+  the digest and the attestation of the DevKit before it runs it.
 
 ### Fixed
 
@@ -54,6 +54,13 @@ All notable changes to KaririCode\Console are documented here.
 - `ConfiguratorBridge::isDebug()` says that the application reads
   `console.debug`; the package does not.
 - The docblocks no longer repeat an old sketch beside the example that runs.
+- *Limits* in the README names three weaknesses that 7.0.0 has too: what
+  `escape()` leaves in a text, signals at a prompt, and the parameters that the
+  DTO mapper does not take.
+- The README and SPEC-001 say how to give an option a value that begins with `-`.
+- Reports of vulnerabilities go to one address, that of SECURITY.md; the security
+  notes in `docs/security` named another. The ASVS assessment and SPEC-001 no
+  longer name tests and classes that are gone.
 
 ## [7.0.0] - 2026-12-22
 

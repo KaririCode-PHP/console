@@ -82,9 +82,10 @@ final class AnsiFormatter implements OutputFormatter
      * Makes untrusted text safe to embed in markup and to print on a terminal.
      *
      *   - `<` becomes `\<`, so the text can never open or close a style.
-     *   - Control characters other than tab and newline — including ESC,
-     *     CR and the C1 range — are shown in caret notation (`^[`, `^M`)
-     *     instead of being executed by the terminal (CWE-150).
+     *   - Control characters other than tab and line feed are shown, not
+     *     executed by the terminal (CWE-150): those of ASCII, such as ESC and
+     *     CR, in caret notation (`^[`, `^M`), those of the C1 range as U+FFFD.
+     *     Bidirectional characters stay.
      *   - Invalid UTF-8 is scrubbed first, so the result is always valid.
      *   - A backslash at the end gets a DEL after it, which format() removes:
      *     alone, the backslash would escape the tag that follows the text.

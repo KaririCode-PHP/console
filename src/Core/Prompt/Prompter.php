@@ -36,7 +36,8 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * Thread-safety: not safe to share: it reads one input stream.
  *
  * Side effects: reads the input stream and writes prompts; password() runs `stty`
- *               to toggle terminal echo and always restores it.
+ *               to toggle terminal echo and restores it when the read ends; a
+ *               signal that ends the process leaves the echo off.
  *
  * Example:
  *
@@ -297,8 +298,8 @@ final class Prompter
      * Reads a line with terminal echo disabled.
      *
      * Only a TTY echoes, so piped or in-memory input is read as is. On a TTY
-     * the echo is turned off with stty and always restored (finally), even
-     * if reading throws.
+     * the echo is turned off with stty and restored (finally) when the read
+     * ends or throws; a signal that ends the process leaves it off.
      *
      * @throws HiddenInputUnavailableException when the input is a TTY that cannot hide echo
      */
