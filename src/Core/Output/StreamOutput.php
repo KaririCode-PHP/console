@@ -99,7 +99,7 @@ final class StreamOutput implements Output
         while ($rest !== '') {
             $written = @fwrite($this->stream, $rest);
 
-            if ($written === 0 && !@stream_get_meta_data($this->stream)['blocked']) {
+            if ($written === 0 && @stream_get_meta_data($this->stream)['blocked'] === false) {
                 usleep(1_000); // full: the reader is slower than the command
 
                 continue;

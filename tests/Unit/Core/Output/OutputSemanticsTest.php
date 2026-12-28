@@ -296,6 +296,26 @@ final class OutputSemanticsTest extends TestCase
         proc_close($reader);
     }
 
+    /** php://temp does not say whether it blocks, and takes nothing once it cannot create its file. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function streamOutputFailsWhenATemporaryStreamCannotGrow(): void
+    {
+        $code  = 'require $argv[1]; $output = new \KaririCode\Console\Core\Output\StreamOutput(fopen("php://temp/maxmemory:10", "w+")); try { $output->write("more than ten bytes"); } catch (\Throwable $e) { echo $e->getMessage(); }';
+        $child = proc_open([PHP_BINARY, '-n', '-d', 'sys_temp_dir=/nonexistent', '-r', $code, dirname(__DIR__, 4) . '/vendor/autoload.php'], [['null'], ['pipe', 'w'], ['null']], $pipes);
+        self::assertIsResource($child);
+
+        try {
+            $ended = [$pipes[1]];
+            $none  = null;
+            self::assertSame(1, stream_select($ended, $none, $none, seconds: 5), 'write() waits for a stream that takes nothing');
+            self::assertStringContainsString('CN_9007', (string) stream_get_contents($pipes[1]));
+        } finally {
+            proc_terminate($child, 9);
+            proc_close($child);
+        }
+    }
+
     #[Test]
     public function streamOutputWritesNothingForAnEmptyMessage(): void
     {
