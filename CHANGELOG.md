@@ -12,6 +12,13 @@ All notable changes to KaririCode\Console are documented here.
 - Verify the Linux CI installer against the pinned signed tag, source commit,
   PHAR digest and attestation; retain the independent Windows suite unchanged.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- The README no longer says that `Prompter::spin()` animates: it prints the
+  label, runs the work and prints a check mark.
+
 ## [7.0.0] - 2026-12-22
 
 A major release: five methods of `ConfiguratorBridge`, which documented no
