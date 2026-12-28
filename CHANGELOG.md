@@ -9,9 +9,11 @@ All notable changes to KaririCode\Console are documented here.
 ### Security
 
 - `Prompter::password()` turns the echo of the terminal off before it shows the prompt.
-  The prompt came first, so the first characters of an answer that followed at once, typed,
-  pasted or sent by a script, could appear in the terminal and in its recording. The update
-  is all you need.
+  The prompt came first, so an answer that followed at once could appear in the terminal
+  and in its recording: the first characters of a typed one, the whole of one that was
+  pasted or sent by a script. When a script answers such a prompt in a terminal that is
+  recorded, as in some CI logs, look for the secret in the recordings after the update,
+  and replace it if it is there.
 
 ### Changed
 
@@ -45,7 +47,7 @@ All notable changes to KaririCode\Console are documented here.
   exit code 0. On a non-blocking output that is full the command waits for the reader, as
   `echo` does; STDOUT in a terminal is one after `stream_set_blocking(STDIN, false)`. A
   stream filter or a stream wrapper of your own has to report how many bytes it took: what
-  it does not report is written again, or fails.
+  it does not report is written again, on a non-blocking output without an end, or fails.
 - A failure keeps its exit code when the error output cannot be written, for example a
   closed or full stderr. PHP used to end with 255 instead. Only a refusal that a command
   prints itself, such as that of `list --format=xml`, ends as a failed write then: 1, or 75

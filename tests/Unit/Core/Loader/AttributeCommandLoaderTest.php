@@ -78,7 +78,7 @@ final class AttributeCommandLoaderTest extends TestCase
         yield 'a namespace without a name'    => ['<?php namespace'];
     }
 
-    /** Discovery reads the names in a file; it does not run the file. */
+    /** Discovery reads the name of the class from the text. Only an autoloader that knows the name runs the file. */
     #[DataProvider('filesWithoutACommand')]
     #[Group('fail-closed')]
     #[Test]

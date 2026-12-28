@@ -283,8 +283,8 @@ restarts the interrupted read.
 `confirm`, `select`, `multiselect`, `spin`. Non-interactive input returns
 defaults without reading. Choices are validated: malformed or out-of-range
 answers are re-asked up to three times, then rejected (CN_9012). A password on
-a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); echo is
-restored in `finally`, which does not run when a signal ends the process. On Windows consoles there is no `stty`, so `password()`
+a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); the
+echo is off before the prompt appears and is restored in `finally`, which does not run when a signal ends the process. On Windows consoles there is no `stty`, so `password()`
 refuses on a terminal: pipe the secret or read it from the environment.
 `PromptResult::asInt()`/`asBoolean()` reject malformed answers (CN_9012) and
 share `InputMapper`'s boolean vocabulary.
