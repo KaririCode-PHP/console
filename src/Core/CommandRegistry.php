@@ -19,11 +19,49 @@ use KaririCode\Console\ValueObject\CommandDescriptor;
  * created on demand to keep memory usage proportional to invocation
  * count rather than registry size.
  *
- *   $registry = new CommandRegistry();
- *   $registry->addLoader(new ExplicitCommandLoader(['deploy' => DeployCommand::class]));
- *   $descriptor = $registry->get('deploy');
+ * Preconditions: an alias belongs to one command; loaders run on the first
+ * read.
+ *
+ * Thread-safety: not safe to change while another flow reads it.
  *
  * Side effects: the first lookup runs the registered loaders, which may read files.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $greet = new class implements Command {
+ *     public string $name = 'greet';
+ *     public string $description = 'Greets a customer';
+ *
+ *     public function configure(InputDefinition $definition): void
+ *     {
+ *         $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         $output->writeln('Hello, ' . $input->getArgument('name'));
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ *
+ * $registry = new CommandRegistry();
+ * $registry->registerCommand($greet);
+ *
+ * assert($registry->has('greet') && !$registry->has('grete'));
+ * assert($registry->get('greet')->description === 'Greets a customer');
+ * ```
+ *
+ * References: ADR-001; SPEC-001 §4.
  *
  * @package KaririCode\Console\Core
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -44,6 +82,11 @@ final class CommandRegistry
 
     // ── Registration ─────────────────────────────────────────────────────
 
+    /**
+     * Adds a source of command classes, which the next lookup reads. A class
+     * it finds replaces the command of the same name, unless that one has the
+     * same class and a factory, as every command given to registerCommand().
+     */
     public function addLoader(CommandLoader $loader): void
     {
         $this->loaded = false;
@@ -153,6 +196,10 @@ final class CommandRegistry
 
         foreach ($this->loaders as $loader) {
             foreach ($loader->load() as $name => $className) {
+                if ($this->isGiven($name, $className)) {
+                    continue;
+                }
+
                 $metadata = $this->readAsCommandMetadata($className);
 
                 $descriptor = new CommandDescriptor(
@@ -168,6 +215,14 @@ final class CommandRegistry
         }
 
         $this->loaded = true;
+    }
+
+    /** Whether a factory holds the command as it was given; from its class it would be built without arguments. */
+    private function isGiven(string $name, string $className): bool
+    {
+        $known = $this->descriptors[$name] ?? null;
+
+        return $known !== null && $known->factory !== null && $known->className === $className;
     }
 
     private function readAsCommandMetadata(string $className): ?AsCommand

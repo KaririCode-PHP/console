@@ -42,10 +42,14 @@ use KaririCode\Exception\Category;
  *
  * Example:
  *
- *     $app = new Application(new CommandRegistry(), exitCodes: ExitCodePolicy::Sysexits);
+ * ```php
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Enum\ExitCodePolicy;
  *
- *     ExitCodePolicy::Sysexits->forFailure(new \TypeError());      // ExitCode::Software (70)
- *     ExitCodePolicy::Conventional->forFailure(new \TypeError());  // ExitCode::Failure (1)
+ * assert(ExitCodePolicy::Sysexits->forFailure(new TypeError()) === ExitCode::Software);
+ * assert(ExitCodePolicy::Conventional->forFailure(new TypeError()) === ExitCode::Failure);
+ * assert(ExitCodePolicy::Sysexits->forResult(ExitCode::Invalid) === ExitCode::Usage);
+ * ```
  *
  * References: sysexits(3) (4.0BSD); KaririCode Specification ADR-001;
  * kariricode/exception ADR-005 (Category).

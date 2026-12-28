@@ -28,15 +28,33 @@ use KaririCode\Contract\DI\ServiceProvider;
  * kariricode/contract service provider, register() binds Application as a
  * singleton the container builds on first resolution (ADR-016).
  *
- *   $app = (new ConsoleServiceProvider(
- *       configurator:    new ConfiguratorBridge(fn() => $config['console']),
- *       instrumentation: new Instrumentation(logger: $psrLogger, events: $psr14Dispatcher),
- *   ))->build();
- *
  * Middleware order, outermost first:
  *   Observability → Logging → Events → Signal → Timing → execute()
  * The span covers the whole stack; Timing sits innermost so logs, events
  * and metrics all report the duration of execute() alone.
+ *
+ * Preconditions: configured scan paths are existing directories.
+ *
+ * Thread-safety: immutable; each build() returns a new Application.
+ *
+ * Side effects: register() adds a binding to the container.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = new ConsoleServiceProvider()->build('Shop Admin', '2.1.0');
+ * $output = new BufferedOutput();
+ * $application->dispatch(new ArgvInput(['--version']), $output);
+ *
+ * assert($output->fetch() === "Shop Admin 2.1.0\n");
+ * assert($application->registry->has('completion'));
+ * ```
+ *
+ * References: ADR-016; SPEC-001 §14.
  *
  * @package KaririCode\Console\Provider
  * @author  Walmir Silva <walmir.silva@kariricode.org>

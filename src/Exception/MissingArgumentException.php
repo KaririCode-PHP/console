@@ -28,7 +28,24 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     $app->run('greet', new ArrayInput([]), $output);   // <name> is required: MissingArgumentException CN_9005
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Exception\MissingArgumentException;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *
+ * try {
+ *     new ArrayInput()->parse($definition);
+ * } catch (MissingArgumentException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->argumentName === 'name');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

@@ -29,6 +29,34 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * argument consumes every remaining operand. Unknown options, values
  * given to flags, and surplus operands are rejected rather than ignored.
  *
+ * Preconditions: tokens exclude the script name; null reads them from
+ * $_SERVER["argv"].
+ *
+ * Thread-safety: not safe to share: parse() replaces the parsed values.
+ *
+ * Side effects: parse() changes the input object.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ * $definition->addOption(new OptionDescriptor('carrier', 'Carrier', 'c'));
+ *
+ * $input = new ArgvInput(['-cpost', 'A-1001']);
+ * $input->parse($definition);
+ *
+ * assert($input->getArgument('order') === 'A-1001');
+ * assert($input->getOption('carrier') === 'post');
+ * ```
+ *
+ * References: IEEE Std 1003.1-2017 XBD §12.2; SPEC-001 §5.1.
+ *
  * @package KaririCode\Console\Core\Input
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

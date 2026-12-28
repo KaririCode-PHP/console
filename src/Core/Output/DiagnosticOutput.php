@@ -14,14 +14,35 @@ use KaririCode\Console\ValueObject\SourceLocation;
 /**
  * Decorator that adds structured diagnostics to any Output (ADR-006).
  *
- *   $diagnostics = new DiagnosticOutput($output, DiagnosticFormat::GitHub);
- *   $diagnostics->diagnostic(Severity::Error, 'Missing strict_types', new SourceLocation('src/Foo.php', 3));
- *
  * All diagnostic text is treated as untrusted: it is escaped for the
- * console formatter and, in GitHub mode, for the workflow-command grammar,
- * so a finding can never inject markup or CI commands.
+ * console formatter, so a finding can never inject markup, and in GitHub
+ * mode for the workflow-command grammar, so it can never inject a CI
+ * command. The Human format keeps line breaks: use GitHub mode in GitHub
+ * Actions.
+ *
+ * Preconditions: in the Json format, call flushDiagnostics() once at the end.
+ *
+ * Thread-safety: not safe to share: Json findings accumulate in the instance.
  *
  * Side effects: writes to the decorated output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Core\Output\DiagnosticOutput;
+ * use KaririCode\Console\Enum\DiagnosticFormat;
+ * use KaririCode\Console\Enum\Severity;
+ * use KaririCode\Console\ValueObject\SourceLocation;
+ *
+ * $buffer = new BufferedOutput();
+ * $output = new DiagnosticOutput($buffer, DiagnosticFormat::GitHub);
+ * $output->diagnostic(Severity::Error, 'Total is negative', new SourceLocation('orders.csv', 12));
+ *
+ * assert($buffer->fetch() === "::error file=orders.csv,line=12::Total is negative\n");
+ * ```
+ *
+ * References: ADR-006; SPEC-001 §6.5.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -71,7 +92,7 @@ final class DiagnosticOutput implements Output
         };
     }
 
-    /** Writes buffered Json-mode diagnostics as one array; no-op otherwise. */
+    /** Writes buffered Json-mode diagnostics as one array; writes nothing when there is none. */
     public function flushDiagnostics(): void
     {
         if ($this->buffer === []) {

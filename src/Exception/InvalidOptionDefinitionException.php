@@ -27,7 +27,23 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $definition->addOption(new OptionDescriptor('help', 'Help'));   // through Application: InvalidOptionDefinitionException CN_9021
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Exception\InvalidOptionDefinitionException;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addOption(new OptionDescriptor('force', 'Skip checks', 'f', acceptsValue: false));
+ *
+ * try {
+ *     $definition->addOption(new OptionDescriptor('file', 'Input file', 'f'));
+ * } catch (InvalidOptionDefinitionException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->optionName === 'file' && $refused->takenBy === 'force');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

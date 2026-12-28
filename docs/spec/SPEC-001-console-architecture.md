@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Version | 7.0.0 |
+| Version | 7.1.0 |
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
-| Standard | KaririCode Specification 4.8.1 · ARFA 1.3 |
-| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^6.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
+| Standard | KaririCode Specification 4.11.0 · ARFA 1.3 |
+| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^3.0, `kariricode/router` ^6.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
 | Error codes | 9000–9099, prefix CN: one final class per code (ADR-003, ADR-019) |
 
 ---
@@ -51,7 +51,7 @@ app [global-flags] [command] [command-options/arguments]
 | Token | Effect |
 |---|---|
 | `-h`, `--help` | Runs `help` for the command (or the application) instead of executing it |
-| `-V`, `--version` | Prints `name version`, exits 0 |
+| `-V`, `--version` | Prints `name version`, exits 0, or as `run()` does when the output cannot be written (CN_9007) |
 | `-q`, `--quiet` | `Verbosity::Quiet` |
 | `-v`, `-vv`, `-vvv`, `--verbose` | `Verbose`, `VeryVerbose`, `Debug`, `Verbose` |
 | `-n`, `--no-interaction` | Prompts return their defaults |
@@ -74,7 +74,8 @@ letting `dispatch()` silently swallow the command's option.
 
 `run()` resolves, configures, parses and executes through the pipeline and
 never throws. Every failure becomes a `CommandResult` plus a message on
-`$output->errorOutput`:
+`$output->errorOutput`. When that output cannot be written, the message is
+lost and the result stays:
 
 | Condition | Exit (`Conventional`) | Exit (`Sysexits`) | Code |
 |---|---|---|---|
@@ -140,8 +141,11 @@ Identity is exposed through PHP 8.4 interface properties, not accessors
 virtual get hooks: `public string $name { get => 'greet'; }`.
 `Application::add()` honours `#[AsCommand]` aliases and `hidden`, exactly
 as loaders do. Registering an existing name replaces that command and drops
-its old aliases; an alias may not shadow another command's name or alias. Command names and aliases must match
-`^[A-Za-z0-9][A-Za-z0-9:._-]*$` because they are spliced into generated
+its old aliases; an alias may not shadow another command's name or alias. A
+loader does the same with each class it finds, except when the command of that
+name has the same class and a factory, as one given to `add()` has: it would
+lose its constructor arguments. Command names and aliases must match
+`^[A-Za-z0-9][A-Za-z0-9:._-]*\z` because they are spliced into generated
 shell code (§10).
 
 ## §5 Input
@@ -150,9 +154,9 @@ shell code (§10).
 
 | Form | Meaning |
 |---|---|
-| `--opt=value`, `--opt value` | long option with a value |
+| `--opt=value`, `--opt value` | long option with a value; one that begins with `-` needs the first form |
 | `--flag` | long flag (`--flag=x` is rejected) |
-| `-o value`, `-ovalue` | short option with a value |
+| `-o value`, `-ovalue` | short option with a value; one that begins with `-` needs the second form |
 | `-abc` | grouped flags; the last may take the rest (`-abofile`) or the next token (Guideline 5) |
 | `--` | end of options |
 | `-` | an operand (conventionally stdin) |
@@ -189,6 +193,9 @@ Coercion is strict: `int` via `FILTER_VALIDATE_INT`, `float` via
 on/off`; anything else raises CN_9003 for an argument and CN_9004 for an
 option instead of falling back to a default. A class that does not exist,
 is not marked `#[MapInput]` or declares no constructor raises CN_9024.
+A parameter of an enum or another class, a variadic one, and an option that is
+not given and has neither a default nor a nullable type are not checked: they end
+on the `TypeError` or `ReflectionException` of PHP (CN_9002).
 
 ## §6 Output
 
@@ -203,13 +210,14 @@ is not marked `#[MapInput]` or declares no constructor raises CN_9024.
 | Class | Behaviour |
 |---|---|
 | `ConsoleOutput` | Composes two `StreamOutput`s: stdout, and stderr as `$errorOutput`; settings kept in sync |
-| `StreamOutput` | One stream; fails with CN_9026 on a non-stream and CN_9007 on a failed write |
+| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk); while a non-blocking stream is full it waits, as `echo` does |
 | `BufferedOutput` | Same formatter and verbosity rules; `$buffer` holds what a user would see |
 | `NullOutput` | Discards; reads as `Quiet`, undecorated |
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
 
 `TableFormatter` measures cells as printed (markup rendered, ANSI ignored,
-wide glyphs as two columns). `ProgressBar` redraws in place only on a
+wide glyphs as two columns; an accent that is a character of its own and an
+emoji made of several count as too many). `ProgressBar` redraws in place only on a
 decorated output; elsewhere it writes one line per 10% step, or one line on
 `finish()` when the total is unknown.
 
@@ -221,8 +229,12 @@ restores the enclosing styles) and unclosed styles are reset at the end of
 the message. `\<` renders `<`.
 
 `AnsiFormatter::escape()` must wrap every untrusted string embedded in
-markup: it escapes `<`, scrubs invalid UTF-8, and shows C0/C1 control
-characters (ESC, CR, …) in caret notation (CWE-150).
+markup: it escapes `<`, scrubs invalid UTF-8, and shows control characters other
+than tab and line feed (CWE-150), those of ASCII (ESC, CR, …) in caret notation
+and those of the C1 range as U+FFFD. Bidirectional characters stay. After a
+backslash at the end of the text it puts a DEL, which `format()` removes, so that
+the backslash does not escape the tag that follows. Every other `OutputFormatter`
+has to undo both escapes too.
 
 ### §6.4 Colour detection
 
@@ -244,8 +256,14 @@ wires: `ObservabilityMiddleware` (span covers everything) →
 `LoggingMiddleware` → `EventMiddleware` → `SignalMiddleware` →
 `TimingMiddleware` (innermost, so every outer layer sees the duration of
 `execute()` alone). Logging, events and observability are present only
-when their bridge is configured (`Instrumentation`, §14). Middleware that
+when `Instrumentation` (§14) has their logger, dispatcher or bridge. Middleware that
 observe failures re-throw; `run()` converts them (§3.3).
+
+What a logger, a listener or a telemetry callback throws is no failure of the
+command: the result or the exception of the command stays, and the error output
+gets the line `Telemetry failed: <class>: <message>`, escaped (§6.3). An
+exception of a `CommandStarted` listener does not stop the command either; a
+middleware does, by returning a result without calling `$next`.
 
 ## §8 Signals (ADR-008)
 
@@ -255,7 +273,9 @@ handlers, and restores dispositions and the async flag in `finally`.
 `handleSignal()` returning `true` means handled; `false` gives the signal
 the treatment it would have had without the command: a previous PHP handler
 is called directly, `SIG_IGN` ignores it, `SIG_DFL` terminates the process
-by that signal (status 128 + N). Without PCNTL the middleware is a no-op.
+by that signal (status 128 + N). Without PCNTL the middleware is a no-op. While
+the command waits at a prompt, a signal is handled after a line is entered: PHP
+restarts the interrupted read.
 
 ## §9 Prompts (ADR-007)
 
@@ -263,8 +283,8 @@ by that signal (status 128 + N). Without PCNTL the middleware is a no-op.
 `confirm`, `select`, `multiselect`, `spin`. Non-interactive input returns
 defaults without reading. Choices are validated: malformed or out-of-range
 answers are re-asked up to three times, then rejected (CN_9012). A password on
-a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); echo is
-restored in `finally`. On Windows consoles there is no `stty`, so `password()`
+a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); the
+echo is off before the prompt appears and is restored in `finally`, which does not run when a signal ends the process. On Windows consoles there is no `stty`, so `password()`
 refuses on a terminal: pipe the secret or read it from the environment.
 `PromptResult::asInt()`/`asBoolean()` reject malformed answers (CN_9012) and
 share `InputMapper`'s boolean vocabulary.
@@ -283,14 +303,15 @@ share `InputMapper`'s boolean vocabulary.
 |---|---|---|
 | P1 Immutable state | ✅ | Value Objects and DPOs are `final readonly`; mutable services expose state via `private(set)` or contract-declared setters (conformance tests) |
 | P4 Protocol agnosticism | ✅ | Contracts carry no STDIN/STDOUT; `ArrayInput`/`BufferedOutput` run commands with no terminal; parity test with `ArgvInput` |
-| P5 Continuous observability | ✅ | Structured logs (`LoggingBridge`), lifecycle events (`EventDispatcherBridge`), duration histogram and one span per command (`ObservabilityBridge`, OTel CLI conventions, ADR-010) |
+| P5 Continuous observability | ✅ | Structured logs (`LoggingMiddleware`, PSR-3), lifecycle events (`EventMiddleware`, PSR-14), duration histogram and one span per command (`ObservabilityBridge`, OTel CLI conventions, ADR-010) |
 | P2 Reactive composition | — not claimed | Requires `Result` composition on a persistent runtime (Level 2) |
 | P3 Adaptive context | — not claimed | Requires a MAPE-K loop (Level 2); lazy loading is not P3 |
 
 Declared in `composer.json` → `extra.kariricode.arfa = {version: 1.3, level: 1}`.
-No OWASP ASVS level is declared: no ASVS assessment has been performed.
+ASVS 5.0 level 1 is declared there too; the assessment is
+[docs/security/ASVS-5.0-L1-assessment.md](../security/ASVS-5.0-L1-assessment.md).
 
-## §12 Specification 4.8.1 Compliance
+## §12 Specification 4.11.0 Compliance
 
 `tests/Conformance/SpecConformanceTest.php` turns these rules into checks
 over `src/`, each reporting every offender by name. Each rule was proven to
@@ -363,10 +384,8 @@ construction.
 |---|---|
 | `ConfiguratorBridge` | Lazy `console` config: `name`, `version`, `scan_paths` (wired to `AttributeCommandLoader`), `debug`, `sysexits`; a value of another type is CN_9031 |
 | `ClassDiscoveryBridge` | `CommandLoader` over an external scanner; keeps only `Command` implementations |
-| `LoggingBridge` | PSR-3-shaped `(level, message, context)` |
-| `EventDispatcherBridge` | `(event, payload)`; wired by `EventMiddleware` |
 | `ObservabilityBridge` | histogram `(name, seconds, attributes)` and span export `(CommandSpan)` |
-| `Instrumentation` | Parameter object grouping the three telemetry bridges |
+| `Instrumentation` | Parameter object with the PSR-3 logger, the PSR-14 dispatcher and the `ObservabilityBridge` |
 
 `ConsoleNormalizer` is not a bridge: it implements kariricode/router's
 `RequestNormalizer`, the protocol abstraction of ARFA 1.3 §7, and turns a
@@ -391,17 +410,18 @@ Measured with PHP 8.4.23 (static) and PHP 8.4.26 + PCOV; tools and choices in AD
 §24: threat model in `docs/security/SECURITY.md`; ASVS 5.0.0 Level 1 assessment
 (70 requirements: 14 applicable and met, 56 not applicable; IDs checked against
 OWASP's CSV) in `docs/security/ASVS-5.0-L1-assessment.md`;
-`composer.lock` committed; `composer sbom` writes a CycloneDX SBOM (0 runtime
-components). Release signing is a release-time step.
+`composer.lock` committed; `composer sbom` writes a CycloneDX SBOM (5 runtime
+components). Releases are signed tags.
 
 Behaviour verified by execution: real `posix_kill` signals (a child ends with
 status 143 on the `SIG_DFL` path); colour detection and the password prompt on
 a real pseudo-terminal; completion in real bash, zsh and fish; process-level
 stdout/stderr separation.
 
-Not verified: Windows — the CI workflow has a Windows job, but it has not run.
+Windows: the CI workflow runs the test suite there too. The password prompt and
+completion checks above need Linux, and are skipped on Windows.
 
-## §16 File Inventory (95 files)
+## §16 File Inventory (97 files)
 
 | Directory | Files |
 |---|---|
@@ -412,12 +432,12 @@ Not verified: Windows — the CI workflow has a Windows job, but it has not run.
 | Core\Formatter | AnsiFormatter, ProgressBar, TableFormatter |
 | Core\Input | ArgvInput, ArrayInput, InputMapper |
 | Core\Loader | AttributeCommandLoader, ExplicitCommandLoader |
-| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, TimingMiddleware |
+| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, Telemetry, TimingMiddleware |
 | Core\Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
 | Core\Prompt | PromptResult, Prompter |
 | Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
 | Event | CommandFailed, CommandFinished, CommandStarted |
-| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |
+| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSettingException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |
 | Integration | ClassDiscoveryBridge, ConfiguratorBridge, ConsoleNormalizer, Instrumentation, ObservabilityBridge |
 | Provider | ConsoleConfigProvider (contract `Configuration\ConfigProvider`), ConsoleServiceProvider (contract `DI\ServiceProvider`) |
 | ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, GlobalOptions, OptionDescriptor, SourceLocation, TraceId |

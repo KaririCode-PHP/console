@@ -20,10 +20,27 @@ use KaririCode\Console\Contract\Command;
  * not yet exist), so the factory closes over the Application after
  * construction (Value Object, Specification 4.8.1 §5.2).
  *
- *   $registry->register(new CommandDescriptor(
- *       name: 'cache:warm', description: 'Warms the cache',
- *       className: WarmCommand::class, aliases: ['warm'],
- *   ));
+ * Preconditions: name and aliases start with a letter or digit and hold
+ * letters, digits and ":._-".
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\ValueObject\CommandDescriptor;
+ *
+ * $descriptor = new CommandDescriptor(
+ *     'orders:list', 'Lists open orders', ListCommand::class, aliases: ['ol'],
+ * );
+ *
+ * assert($descriptor->aliases === ['ol'] && !$descriptor->hidden);
+ * ```
+ *
+ * References: SPEC-001 §4.
  *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -39,7 +56,7 @@ final readonly class CommandDescriptor
      * (bash case patterns, zsh arrays, fish conditions), so they are
      * restricted to characters that are inert in all three shells.
      */
-    private const string NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:._-]*$/';
+    private const string NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:._-]*\z/';
 
     /**
      * @param class-string $className Unverified: loader maps may name any class;

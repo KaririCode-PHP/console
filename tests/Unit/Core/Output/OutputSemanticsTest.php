@@ -7,13 +7,16 @@ namespace KaririCode\Console\Tests\Unit\Core\Output;
 use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Core\Formatter\ProgressBar;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Core\Output\StreamOutput;
+use KaririCode\Console\Tests\Fixture\NarrowStream;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -71,6 +74,32 @@ final class OutputSemanticsTest extends TestCase
     }
 
     #[Test]
+    public function streamOutputLeavesOutWhatItsVerbosityHides(): void
+    {
+        $stream = fopen('php://memory', 'r+');
+        self::assertIsResource($stream);
+
+        $output = new StreamOutput($stream, Verbosity::Quiet);
+        $output->writeln('hidden');
+        $output->verbosity = Verbosity::Normal;
+        $output->newLine(2);
+        rewind($stream);
+
+        self::assertSame("\n\n", stream_get_contents($stream));
+    }
+
+    #[Test]
+    public function bufferedOutputHoldsItsErrorOutputAndFollowsANewDecoration(): void
+    {
+        $output = new BufferedOutput();
+        $output->errorOutput->write('<info>a</info>');
+        $output->decorated = true;
+        $output->errorOutput->write('<info>b</info>');
+
+        self::assertSame("a\e[32mb\e[0m", $output->buffer);
+    }
+
+    #[Test]
     public function streamOutputRejectsNonStreams(): void
     {
         $this->expectException(InvalidStreamException::class);
@@ -100,6 +129,18 @@ final class OutputSemanticsTest extends TestCase
         self::assertSame(Verbosity::Quiet, $output->verbosity);
         self::assertFalse($output->decorated);
         self::assertSame($output, $output->errorOutput);
+    }
+
+    #[Test]
+    public function nullOutputWritesNothing(): void
+    {
+        $output = new NullOutput();
+
+        $this->expectOutputString('');
+
+        $output->write('a');
+        $output->writeln('b');
+        $output->newLine(3);
     }
 
     /** @return iterable<string, array{array<string, string>, string}> */
@@ -198,7 +239,10 @@ final class OutputSemanticsTest extends TestCase
         new ProgressBar(new BufferedOutput(), total: 10, barWidth: 0);
     }
 
+    // ── Output that cannot be written ────────────────────────────────────
+
     /** Regression: fwrite() failures were not surfaced consistently. */
+    #[Group('fail-closed')]
     #[Test]
     public function streamOutputReportsFailedWrites(): void
     {
@@ -209,5 +253,74 @@ final class OutputSemanticsTest extends TestCase
         $this->expectExceptionCode(9007);
 
         (new StreamOutput($readOnly))->write('x');
+    }
+
+    /** Regression: the part that fitted on a disk that filled up counted as the whole report. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function streamOutputReportsAWriteThatIsCutShort(): void
+    {
+        $output = new StreamOutput(NarrowStream::open(6));
+
+        try {
+            $output->write('report of the day');
+            self::fail('a part of the message was taken for the whole');
+        } catch (OutputWriteException $e) {
+            self::assertSame(9007, $e->getCode());
+        }
+
+        self::assertSame('report', NarrowStream::$written);
+    }
+
+    #[Test]
+    public function streamOutputWritesTheRestOnceTheStreamTakesMore(): void
+    {
+        (new StreamOutput(NarrowStream::open(6, 0, 3, 0, 100)))->write('report of the day');
+
+        self::assertSame('report of the day', NarrowStream::$written);
+    }
+
+    /** STDOUT in a terminal is non-blocking once STDIN is; a full one is no failure. */
+    #[RequiresOperatingSystemFamily('Linux')]
+    #[Test]
+    public function streamOutputWaitsForASlowReaderOfANonBlockingStream(): void
+    {
+        $reader = proc_open([PHP_BINARY, '-n', '-r', 'usleep(100000); echo strlen(stream_get_contents(STDIN));'], [['pipe', 'r'], ['pipe', 'w'], ['null']], $pipes);
+        self::assertIsResource($reader);
+        self::assertTrue(stream_set_blocking($pipes[0], false));
+
+        (new StreamOutput($pipes[0]))->write(str_repeat('0123456789', 100_000)); // a pipe holds 64 KiB
+        fclose($pipes[0]);
+
+        self::assertSame('1000000', stream_get_contents($pipes[1]));
+        proc_close($reader);
+    }
+
+    /** php://temp does not say whether it blocks, and takes nothing once it cannot create its file. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function streamOutputFailsWhenATemporaryStreamCannotGrow(): void
+    {
+        $code  = 'require $argv[1]; $output = new \KaririCode\Console\Core\Output\StreamOutput(fopen("php://temp/maxmemory:10", "w+")); try { $output->write("more than ten bytes"); } catch (\Throwable $e) { echo $e->getMessage(); }';
+        $child = proc_open([PHP_BINARY, '-n', '-d', 'sys_temp_dir=/nonexistent', '-r', $code, dirname(__DIR__, 4) . '/vendor/autoload.php'], [['null'], ['pipe', 'w'], ['null']], $pipes);
+        self::assertIsResource($child);
+
+        try {
+            $ended = [$pipes[1]];
+            $none  = null;
+            self::assertSame(1, stream_select($ended, $none, $none, seconds: 5), 'write() waits for a stream that takes nothing');
+            self::assertStringContainsString('CN_9007', (string) stream_get_contents($pipes[1]));
+        } finally {
+            proc_terminate($child, 9);
+            proc_close($child);
+        }
+    }
+
+    #[Test]
+    public function streamOutputWritesNothingForAnEmptyMessage(): void
+    {
+        (new StreamOutput(NarrowStream::open()))->write('');
+
+        self::assertSame('', NarrowStream::$written);
     }
 }

@@ -18,7 +18,7 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *   name        string  application name shown by help and list
  *   version     string  application version shown by --version
  *   scan_paths  array   directories searched for #[AsCommand] classes
- *   debug       bool    free-form flag for the host application
+ *   debug       bool    read by the host application, not by this package
  *   sysexits    bool    exit with the sysexits(3) code of each failure (ADR-017)
  *
  * Preconditions: none; the provider holds no state.
@@ -29,8 +29,15 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *
  * Example:
  *
- *     $builder->withProvider(new ConsoleConfigProvider());
- *     // console.name = 'KaririCode Console' unless the application sets it
+ * ```php
+ * use KaririCode\Console\Provider\ConsoleConfigProvider;
+ *
+ * $provider = new ConsoleConfigProvider();
+ *
+ * assert($provider->namespace() === 'console');
+ * assert($provider->defaults()['name'] === 'KaririCode Console');
+ * assert($provider->schema()['sysexits'] === 'bool');
+ * ```
  *
  * References: ADR-016; kariricode/contract SPEC-001 §2.1 (ConfigProvider).
  *

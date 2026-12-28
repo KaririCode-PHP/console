@@ -40,12 +40,15 @@ final class DescriptorValidationTest extends TestCase
 
         yield 'option name with space'      => [static fn() => new OptionDescriptor('dry run', ''), $option, 'An option name starts with a letter or a digit'];
         yield 'option name with dashes'     => [static fn() => new OptionDescriptor('--force', ''), $option, 'An option name starts with a letter or a digit'];
+        yield 'option name with line feed'  => [static fn() => new OptionDescriptor("force\n", ''), $option, 'An option name starts with a letter or a digit'];
+        yield 'shortcut with line feed'     => [static fn() => new OptionDescriptor('force', '', shortcut: "f\n"), $option, 'The shortcut of the option "--force" is one letter or digit.'];
         yield 'two-letter shortcut'         => [static fn() => new OptionDescriptor('force', '', shortcut: 'fo'), $option, 'The shortcut of the option "--force" is one letter or digit.'];
         yield 'array flag'                  => [static fn() => new OptionDescriptor('v', '', acceptsValue: false, isArray: true), $option, 'The flag "--v" is never an array'];
         yield 'flag with truthy default'    => [static fn() => new OptionDescriptor('f', '', default: true, acceptsValue: false), $option, 'The flag "--f" is never an array'];
         yield 'array option scalar default' => [static fn() => new OptionDescriptor('tag', '', default: 'a', isArray: true), $option, 'The array option "--tag" takes an array as its default.'];
         yield 'required arg with default'   => [static fn() => new ArgumentDescriptor('name', '', required: true, default: 'x'), $argument, 'The argument "name" is required, so it takes no default.'];
         yield 'array arg scalar default'    => [static fn() => new ArgumentDescriptor('files', '', required: false, default: 'a', isArray: true), $argument, 'The array argument "files" takes an array as its default.'];
+        yield 'argument name, line feed'    => [static fn() => new ArgumentDescriptor("name\n", ''), $argument, 'An argument name starts with a letter or a digit'];
         yield 'empty argument name'         => [static fn() => new ArgumentDescriptor('', ''), $argument, 'An argument name starts with a letter or a digit'];
     }
 
@@ -70,6 +73,15 @@ final class DescriptorValidationTest extends TestCase
             self::assertSame('dry run', $e->optionName);
             self::assertStringNotContainsString('dry run', $e->getMessage());
         }
+    }
+
+    #[Test]
+    public function tellsOptionalArgumentsAndFlags(): void
+    {
+        self::assertTrue((new ArgumentDescriptor('region', '', required: false))->isOptional());
+        self::assertFalse((new ArgumentDescriptor('env', ''))->isOptional());
+        self::assertTrue((new OptionDescriptor('force', '', acceptsValue: false))->isFlag());
+        self::assertFalse((new OptionDescriptor('tag', ''))->isFlag());
     }
 
     #[Test]
@@ -110,13 +122,14 @@ final class DescriptorValidationTest extends TestCase
     }
 
     /** Names are spliced into completion scripts, so only inert characters are allowed. */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function commandNamesAndAliasesAreAllowListed(): void
     {
         self::assertSame('cache:warm', (new CommandDescriptor('cache:warm', '', \stdClass::class, aliases: ['cw', 'warm-up']))->name);
 
-        foreach (['deploy $(id)', 'a;b', '-dash', 'quo"te'] as $name) {
+        foreach (['deploy $(id)', 'a;b', '-dash', 'quo"te', "warm\n"] as $name) {
             try {
                 new CommandDescriptor('ok', '', \stdClass::class, aliases: [$name]);
                 self::fail("accepted alias {$name}");

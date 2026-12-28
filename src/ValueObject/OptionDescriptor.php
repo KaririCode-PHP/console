@@ -9,7 +9,24 @@ use KaririCode\Console\Exception\InvalidOptionDefinitionException;
 /**
  * Immutable descriptor for a command option (--flag or --key=value).
  *
- *   new OptionDescriptor('tag', 'Release tags', shortcut: 't', isArray: true);
+ * Preconditions: the shortcut is one letter or digit; a flag has no value
+ * default and is not a list.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $force = new OptionDescriptor('force', 'Skip the checks', 'f', acceptsValue: false);
+ *
+ * assert($force->isFlag() && $force->shortcut === 'f');
+ * ```
+ *
+ * References: SPEC-001 §5.3.
  *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -35,11 +52,11 @@ final readonly class OptionDescriptor
     /** @throws InvalidOptionDefinitionException when the name or the shortcut is malformed */
     private static function checkName(string $name, ?string $shortcut): void
     {
-        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*$/', $name) !== 1) {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*\z/', $name) !== 1) {
             throw InvalidOptionDefinitionException::malformedName($name);
         }
 
-        if ($shortcut !== null && preg_match('/^[A-Za-z0-9]$/', $shortcut) !== 1) {
+        if ($shortcut !== null && preg_match('/^[A-Za-z0-9]\z/', $shortcut) !== 1) {
             throw InvalidOptionDefinitionException::malformedShortcut($name, $shortcut);
         }
     }

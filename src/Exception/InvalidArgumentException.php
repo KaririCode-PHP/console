@@ -26,11 +26,26 @@ namespace KaririCode\Console\Exception;
  *
  * Example:
  *
- *     try {
- *         $input->parse($definition);
- *     } catch (InvalidArgumentException $e) {
- *         return ExitCode::Invalid;
- *     }
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Enum\ExitCodePolicy;
+ * use KaririCode\Console\Exception\InvalidArgumentException;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ *
+ * try {
+ *     new ArgvInput([])->parse($definition);
+ * } catch (InvalidArgumentException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert(ExitCodePolicy::Conventional->forFailure($refused) === ExitCode::Invalid);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-014, ADR-017,
  * ADR-019.

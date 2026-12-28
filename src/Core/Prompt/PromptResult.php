@@ -14,7 +14,25 @@ use KaririCode\Console\Exception\InvalidAnswerException;
  * commands that behave differently when a user actively confirms vs.
  * silently accepts the default (ARFA 1.3 P1).
  *
- *   $retries = $prompter->text('Retries', default: '3')->asInt();
+ * Preconditions: asBoolean() and asInt() throw InvalidAnswerException on other
+ * text.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Prompt\PromptResult;
+ *
+ * $answer = PromptResult::fromUserInput('3');
+ *
+ * assert($answer->asInt() === 3 && !$answer->isDefault);
+ * assert(PromptResult::fromDefault('yes')->asBoolean());
+ * ```
+ *
+ * References: ADR-007; SPEC-001 §9.
  *
  * @package KaririCode\Console\Core\Prompt
  * @author  Walmir Silva <walmir.silva@kariricode.org>

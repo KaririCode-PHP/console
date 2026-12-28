@@ -31,7 +31,29 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *   zsh:  eval "$(./app completion zsh)"
  *   fish: ./app completion fish | source
  *
+ * Preconditions: the program name holds letters, digits, "_", "." and "-" only.
+ *
+ * Thread-safety: reads the registry; safe once all commands are registered.
+ *
  * Side effects: writes the generated script to the output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $output = new BufferedOutput();
+ * $input = new ArrayInput(['shell' => 'bash'], ['program' => 'shop']);
+ * $result = $application->run('completion', $input, $output);
+ *
+ * assert($result->isSuccess());
+ * assert(str_contains($output->fetch(), 'complete -F _shop_completion shop'));
+ * ```
+ *
+ * References: SPEC-001 §10.
  *
  * @package KaririCode\Console\Core\Command
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -48,7 +70,7 @@ final class CompletionCommand implements Command
      * names and `complete` invocations: anything else could inject code into
      * the generated script (CWE-78), so it is rejected, never escaped.
      */
-    private const string PROGRAM_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/';
+    private const string PROGRAM_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9_.-]*\z/';
 
     public string $name {
         get => 'completion';

@@ -13,10 +13,12 @@ use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 
 /**
- * Interactive prompts: text, password, confirm, select, multiselect, spin.
+ * Asks the person at the terminal for what a command needs: a text, a
+ * password, a confirmation, one choice or several; spin() labels a long step.
  *
- * When Input::$interactive is false (CI, `-n`, piped runs) every prompt
- * returns its default immediately, without reading or blocking.
+ * When Input::$interactive is false (`-n`, or an input built that way) every
+ * prompt returns its default immediately, without reading or blocking. A pipe,
+ * cron or CI is not detected: without `-n`, a prompt reads standard input.
  *
  * Answers are validated, never guessed: an out-of-range or malformed
  * choice is re-asked up to MAX_ATTEMPTS times and then rejected (CN_9012),
@@ -28,11 +30,32 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  *
  * Renamed from InteractiveHelper in 4.3.0 (Specification 4.8.1 §18: no Helper names).
  *
- *   $prompter = new Prompter($input, $output);
- *   $database = $prompter->select('Database', ['MySQL', 'PostgreSQL']);
+ * Preconditions: a non-interactive input makes every prompt return its default
+ * without reading.
+ *
+ * Thread-safety: not safe to share: it reads one input stream.
  *
  * Side effects: reads the input stream and writes prompts; password() runs `stty`
- *               to toggle terminal echo and always restores it.
+ *               to toggle terminal echo and restores it when the read ends; a
+ *               signal that ends the process leaves the echo off.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Core\Prompt\Prompter;
+ *
+ * $typed = fopen('php://memory', 'w+');   // stands for the keyboard; omit it to read STDIN
+ * fwrite($typed, "1\ny\n");
+ * rewind($typed);
+ * $prompter = new Prompter(new ArrayInput(interactive: true), new BufferedOutput(), $typed);
+ *
+ * assert($prompter->select('Carrier?', ['post', 'courier']) === 'courier');
+ * assert($prompter->confirm('Ship now?', default: false));
+ * ```
+ *
+ * References: ADR-007; SPEC-001 §9.
  *
  * @package KaririCode\Console\Core\Prompt
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -109,9 +132,7 @@ final class Prompter
             return PromptResult::fromDefault($default);
         }
 
-        $this->output->writeln("<info>{$label}</info>");
-        $this->output->write('> ');
-        $raw = $this->readHidden();
+        $raw = $this->readHidden("<info>{$label}</info>");
         $this->output->newLine();
 
         // Only an empty answer means "use the default"; a secret of spaces is kept.
@@ -272,18 +293,19 @@ final class Prompter
     }
 
     /**
-     * Reads a line with terminal echo disabled.
+     * Shows the prompt and reads a line with terminal echo disabled.
      *
      * Only a TTY echoes, so piped or in-memory input is read as is. On a TTY
-     * the echo is turned off with stty and always restored (finally), even
-     * if reading throws.
+     * the echo is turned off with stty before the prompt appears, because a
+     * user or a script answers as soon as it does, and restored (finally) when
+     * the read ends or throws; a signal that ends the process leaves it off.
      *
      * @throws HiddenInputUnavailableException when the input is a TTY that cannot hide echo
      */
-    private function readHidden(): string
+    private function readHidden(string $label): string
     {
         if (!@stream_isatty($this->inputStream)) {
-            return self::withoutLineTerminator((string) fgets($this->inputStream));
+            return $this->askForSecret($label);
         }
 
         $sttyMode = self::canUseStty() ? trim((string) shell_exec('stty -g 2>/dev/null')) : '';
@@ -295,10 +317,18 @@ final class Prompter
         shell_exec('stty -echo');
 
         try {
-            return self::withoutLineTerminator((string) fgets($this->inputStream));
+            return $this->askForSecret($label);
         } finally {
             shell_exec('stty ' . escapeshellarg($sttyMode));
         }
+    }
+
+    private function askForSecret(string $label): string
+    {
+        $this->output->writeln($label);
+        $this->output->write('> ');
+
+        return self::withoutLineTerminator((string) fgets($this->inputStream));
     }
 
     /**

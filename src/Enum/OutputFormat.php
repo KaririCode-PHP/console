@@ -9,6 +9,23 @@ namespace KaririCode\Console\Enum;
  *
  * Pure enum (Specification 4.8.1 §10: pure by default; E-003 reserves backing for external contracts).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\OutputFormat;
+ *
+ * assert(OutputFormat::parse('JSON') === OutputFormat::Json);
+ * assert(OutputFormat::parse('yaml') === null);
+ * ```
+ *
+ * References: SPEC-001 §10.
+ *
  * @package KaririCode\Console\Enum
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

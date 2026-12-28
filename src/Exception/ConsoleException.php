@@ -25,11 +25,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $app->run('deploy', $input, $output);
- *     } catch (ConsoleException $e) {
- *         $log->error($e->getMessage(), ['code' => $e->errorCode->value]);
- *     }
+ * ```php
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Exception\ConsoleCode;
+ * use KaririCode\Console\Exception\ConsoleException;
+ *
+ * try {
+ *     new CommandRegistry()->get('deploi');
+ * } catch (ConsoleException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === ConsoleCode::CommandNotFound);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-014,
  * ADR-019.

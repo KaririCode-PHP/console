@@ -15,12 +15,31 @@ use KaririCode\Console\Enum\Verbosity;
  * is always consistent regardless of row count (ARFA 1.3 P1 —
  * immutable state: widths are computed once before rendering begins).
  *
- *   (new TableFormatter($output))
- *       ->setHeaders(['Command', 'Description'])
- *       ->addRow(['deploy', 'Deploys the application'])
- *       ->render();
+ * Preconditions: the headers set the number of columns: a cell beyond them is
+ * not shown, and without headers no cell is. A cell is one line of text;
+ * other types are cast to string. An accent that is a character of its own
+ * and an emoji made of several count as too many columns: their row ends short.
+ *
+ * Thread-safety: not safe to share: rows accumulate in the instance.
  *
  * Side effects: render() writes the table to the output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Formatter\TableFormatter;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();
+ * new TableFormatter($output)
+ *     ->setHeaders(['Order', 'Total'])
+ *     ->addRow(['A-1001', '99.90'])
+ *     ->render();
+ *
+ * assert(str_contains($output->fetch(), '| A-1001 | 99.90 |'));
+ * ```
+ *
+ * References: SPEC-001 §6.
  *
  * @package KaririCode\Console\Core\Formatter
  * @author  Walmir Silva <walmir.silva@kariricode.org>

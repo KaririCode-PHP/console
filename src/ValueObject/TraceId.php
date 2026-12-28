@@ -14,8 +14,24 @@ use KaririCode\Console\Exception\InvalidTraceException;
  * lowercase hex characters, never all zeros, so an exporter can use it as
  * the OpenTelemetry trace id unchanged.
  *
- *   $traceId = TraceId::generate();
- *   $logger->info('console.command.start', ['trace_id' => $traceId->value]);
+ * Preconditions: a value given is 32 lowercase hex digits, not all zero.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: generate() reads the CSPRNG.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $traceId = TraceId::generate();
+ *
+ * assert(preg_match('/^[0-9a-f]{32}\z/', $traceId->value) === 1);
+ * assert(new TraceId($traceId->value)->value === $traceId->value);
+ * ```
+ *
+ * References: W3C Trace Context; ADR-013.
  *
  * @package KaririCode\Console\ValueObject
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -26,7 +42,7 @@ use KaririCode\Console\Exception\InvalidTraceException;
  */
 final readonly class TraceId
 {
-    private const string PATTERN = '/^(?!0{32})[0-9a-f]{32}$/';
+    private const string PATTERN = '/^(?!0{32})[0-9a-f]{32}\z/';
 
     /** @throws InvalidTraceException when $value is not a valid W3C trace-id */
     public function __construct(public string $value)

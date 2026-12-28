@@ -20,6 +20,33 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *   - nothing follows an array argument (it consumes the remaining tokens);
  *   - an option shortcut maps to exactly one option.
  *
+ * Preconditions: names and shortcuts are unique; no argument follows an array
+ * argument.
+ *
+ * Thread-safety: not safe to share while it is being filled.
+ *
+ * Side effects: the add methods change the definition.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ * $definition->addOption(new OptionDescriptor('notify', 'Send e-mail', 'm', acceptsValue: false));
+ *
+ * $input = new ArgvInput(['A-1001', '-m']);
+ * $input->parse($definition);
+ *
+ * assert($input->getOption('notify') === true);
+ * ```
+ *
+ * References: SPEC-001 §5.3.
+ *
  * @package KaririCode\Console\Core
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

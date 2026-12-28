@@ -16,11 +16,26 @@ use KaririCode\Console\Enum\Verbosity;
  * `app list --format=json | jq` never receives an error message as JSON
  * input (POSIX: diagnostics belong on standard error).
  *
- *   $output = new ConsoleOutput();
- *   $output->writeln('<info>done</info>');
- *   $output->errorOutput->writeln('<e>failed</e>');
+ * Preconditions: STDOUT and STDERR can be opened.
+ *
+ * Thread-safety: the process streams are shared: concurrent writers interleave.
  *
  * Side effects: writes to STDOUT and STDERR.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\ConsoleOutput;
+ * use KaririCode\Console\Enum\Verbosity;
+ *
+ * $output = new ConsoleOutput(decorated: false);
+ * $output->verbosity = Verbosity::Verbose;
+ * $output->writeln('Importing orders');
+ *
+ * assert($output->errorOutput->verbosity === Verbosity::Verbose);
+ * ```
+ *
+ * References: SPEC-001 §6.2.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>

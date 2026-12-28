@@ -17,9 +17,28 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * Colour is enabled automatically only when the stream is an interactive
  * terminal and the user has not opted out (see supportsColor()).
  *
- *   $output = new StreamOutput(fopen('php://stderr', 'w'), Verbosity::Verbose);
+ * Preconditions: the stream is open and writable; colour is used only when it
+ * is a terminal. When a non-blocking stream is full, as STDOUT in a terminal can
+ * be once STDIN is non-blocking, write() waits for the reader, as echo does. A
+ * stream filter or wrapper has to report the bytes it took.
+ *
+ * Thread-safety: not safe to share between concurrent writers.
  *
  * Side effects: writes to its stream (fwrite).
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\StreamOutput;
+ *
+ * $stream = fopen('php://memory', 'w+');
+ * $output = new StreamOutput($stream);
+ * $output->writeln('<info>Order A-1001 paid</info>');
+ *
+ * assert(stream_get_contents($stream, offset: 0) === "Order A-1001 paid\n");
+ * ```
+ *
+ * References: ADR-011; SPEC-001 §6.4.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -67,6 +86,7 @@ final class StreamOutput implements Output
 
     // ── Output contract ──────────────────────────────────────────────────
 
+    /** @throws OutputWriteException when the stream does not take the whole message: a closed pipe, a full disk */
     #[\Override]
     public function write(string $message, Verbosity $verbosity = Verbosity::Normal): void
     {
@@ -74,8 +94,22 @@ final class StreamOutput implements Output
             return;
         }
 
-        if (@fwrite($this->stream, $this->formatter->format($message)) === false) {
-            throw OutputWriteException::writeFailed();
+        $rest = $this->formatter->format($message);
+
+        while ($rest !== '') {
+            $written = @fwrite($this->stream, $rest);
+
+            if ($written === 0 && @stream_get_meta_data($this->stream)['blocked'] === false) {
+                usleep(1_000); // full: the reader is slower than the command
+
+                continue;
+            }
+
+            if ($written === false || $written === 0) {
+                throw OutputWriteException::writeFailed();
+            }
+
+            $rest = substr($rest, $written);
         }
     }
 

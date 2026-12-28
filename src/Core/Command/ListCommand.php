@@ -23,9 +23,51 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Supports table (default), JSON, and plain text output formats via
  * --format. Filtering by namespace prefix is available via --filter.
  *
- *   $application->dispatch(new ArgvInput(['list', '--format=json']), $output);
+ * Preconditions: the format option is table, json or plain.
+ *
+ * Thread-safety: reads the registry; safe once all commands are registered.
  *
  * Side effects: writes to the output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $greet = new class implements Command {
+ *     public string $name = 'greet';
+ *     public string $description = 'Greets a customer';
+ *
+ *     public function configure(InputDefinition $definition): void
+ *     {
+ *         $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         $output->writeln('Hello, ' . $input->getArgument('name'));
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ *
+ * $application = ConsoleServiceProvider::buildApplication()->add($greet);
+ * $output = new BufferedOutput();
+ * $input = new ArrayInput(options: ['format' => 'plain', 'filter' => 'gr']);
+ * $application->run('list', $input, $output);
+ *
+ * assert($output->fetch() === "greet  Greets a customer\n");
+ * ```
+ *
+ * References: SPEC-001 §10.
  *
  * @package KaririCode\Console\Core\Command
  * @author  Walmir Silva <walmir.silva@kariricode.org>

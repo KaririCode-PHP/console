@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace KaririCode\Console\Tests\Unit\Core;
 
 use KaririCode\Console\Exception\InvalidCommandException;
+use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\CommandRegistry;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Loader\ExplicitCommandLoader;
+use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Exception\CommandNotFoundException;
+use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -121,6 +127,57 @@ final class CommandRegistryTest extends TestCase
 
         self::assertSame('custom', $registry->get('list')->description);
         self::assertFalse($registry->has('commands'));
+    }
+
+    /** @return iterable<string, array{\Closure(CommandRegistry, StubCommand, ExplicitCommandLoader): void}> */
+    public static function waysToGiveACommandThatALoaderFindsToo(): iterable
+    {
+        yield 'given before the loader' => [static function (CommandRegistry $registry, StubCommand $given, ExplicitCommandLoader $loader): void {
+            $registry->registerCommand($given);
+            $registry->addLoader($loader);
+        }];
+        yield 'given after the loader' => [static function (CommandRegistry $registry, StubCommand $given, ExplicitCommandLoader $loader): void {
+            $registry->addLoader($loader);
+            $registry->registerCommand($given);
+        }];
+        yield 'given between two loads' => [static function (CommandRegistry $registry, StubCommand $given, ExplicitCommandLoader $loader): void {
+            $registry->addLoader($loader);
+            self::assertTrue($registry->has('stub'));
+            $registry->registerCommand($given);
+            $registry->addLoader($loader);
+        }];
+        yield 'as a descriptor with a factory' => [static function (CommandRegistry $registry, StubCommand $given, ExplicitCommandLoader $loader): void {
+            $registry->register(new CommandDescriptor(name: 'stub', description: 'x', className: StubCommand::class, factory: static fn(): StubCommand => $given));
+            $registry->addLoader($loader);
+        }];
+    }
+
+    /**
+     * Regression: the loader registered the class again, to be created
+     * without the arguments that the given object has.
+     *
+     * @param \Closure(CommandRegistry, StubCommand, ExplicitCommandLoader): void $give
+     */
+    #[DataProvider('waysToGiveACommandThatALoaderFindsToo')]
+    #[Test]
+    public function aGivenCommandIsKeptWhenALoaderFindsItsClass(\Closure $give): void
+    {
+        $given = new StubCommand('stub');
+        $give($this->registry, $given, new ExplicitCommandLoader(['stub' => StubCommand::class, 'cache:warm' => AliasedHiddenCommand::class]));
+
+        (new Application($this->registry))->run('stub', new ArrayInput(), new NullOutput());
+
+        self::assertSame(1, $given->executions);
+        self::assertTrue($this->registry->has('cache:warm'), 'the other classes of the loader');
+    }
+
+    #[Test]
+    public function aLoaderReplacesAGivenCommandOfAnotherClass(): void
+    {
+        $this->registry->register(new CommandDescriptor(name: 'stub', description: 'built-in', className: Application::class, factory: static fn(): StubCommand => new StubCommand()));
+        $this->registry->addLoader(new ExplicitCommandLoader(['stub' => StubCommand::class]));
+
+        self::assertSame(StubCommand::class, $this->registry->get('stub')->className);
     }
 
     #[Test]

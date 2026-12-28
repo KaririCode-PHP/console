@@ -101,17 +101,20 @@ final class BuiltinCommandsTest extends TestCase
     // ── completion ───────────────────────────────────────────────────────
 
     /** Regression (CWE-78): --program was spliced raw into the generated script. */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function completionRejectsProgramNamesThatCouldInjectShellCode(): void
     {
-        $out = new SplitOutput();
+        foreach (['x;touch /tmp/pwned;#', "app\n"] as $program) {
+            $out = new SplitOutput();
 
-        $status = self::app()->dispatch(new ArgvInput(['completion', 'bash', '--program', 'x;touch /tmp/pwned;#']), $out);
+            $status = self::app()->dispatch(new ArgvInput(['completion', 'bash', '--program', $program]), $out);
 
-        self::assertSame(2, $status);
-        self::assertSame('', $out->stdout->buffer);
-        self::assertStringContainsString('Invalid program name', $out->stderr->buffer);
+            self::assertSame(2, $status);
+            self::assertSame('', $out->stdout->buffer);
+            self::assertStringContainsString('Invalid program name', $out->stderr->buffer);
+        }
     }
 
     #[Test]

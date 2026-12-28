@@ -6,17 +6,24 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Terminal commands with typed readonly input, middleware, prompts, escaped output and shell completion.
 
-Commands are interfaces, arguments follow POSIX, and a middleware pipeline wraps
-every command; the runtime needs only two PSR interface packages and the
-KaririCode contracts and failure classification.
+Maintenance scripts start small and then need arguments, options, help, clear
+errors, exit codes that a shell can test, and a way to be tested themselves.
+This library gives a PHP application those parts. Use it to write the
+administration commands of an application, import and report jobs that cron
+starts, a worker that stops cleanly, a setup assistant that asks questions, or
+a tool that annotates a pull request in GitHub Actions.
+
+It works in any PHP 8.4 project, without a framework or a running service, and
+needs no container.
 
 ## Contents
 
 - [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -45,24 +52,91 @@ KaririCode contracts and failure classification.
 
 ## Overview
 
-| Concern | Choice |
-|---|---|
-| Commands | Plain objects implementing a four-member `Command` interface — no base class |
-| Identity | PHP 8.4 interface properties (`public string $name { get; }`), not accessors (ADR-009) |
-| Parsing | POSIX utility syntax: grouped flags, `--`, `-`; unknown or surplus input is rejected |
-| Testing | `ArrayInput` + `BufferedOutput` apply exactly the rules of `ArgvInput` + `ConsoleOutput` |
-| Errors | One final class per failure, with a `CN` code (ADR-019); written to stderr; usage errors exit 2, failures exit 1, or the sysexits(3) code of the failure when you opt in (ADR-017) |
-| Output safety | Untrusted text is escaped (markup, ESC/CR sequences); completion scripts are injection-tested |
-| Telemetry | PSR-3 logs, PSR-14 events, a duration histogram and one span per command, correlated by a W3C trace id |
-| Dependencies | Runtime: `php ^8.4`, `ext-mbstring`, `kariricode/contract`, `kariricode/exception`, `kariricode/router` (the console normalizer, ADR-018) and two PSR interface packages (`psr/log`, `psr/event-dispatcher`) |
+A command is an object that implements the `Command` interface: a name, a
+description, the input it accepts and the work it does. There is no base class
+to extend. The application reads the command line, checks it against what the
+command declared, runs the command through the middleware and turns the result,
+or the exception, into an exit code. Results go to stdout and errors to stderr.
 
-Symfony Console 7.4 was the reference this design was checked against
-(signals, formatter, prompts). This README makes no claims about other libraries.
+| You want to | Use | See |
+|---|---|---|
+| add an administration command to an application | `Command` | [Usage](#usage) |
+| receive typed values instead of strings | a `#[MapInput]` class | [Readonly input DTOs](#readonly-input-dtos) |
+| let cron or a script decide what to do after a failure | exit codes, or the sysexits policy | [Exit codes](#exit-codes-by-failure-sysexits-opt-in) |
+| finish the current job when a deploy stops the worker | `Signalable` | [Signals](#signals) |
+| ask for a name, a choice or a password | `Prompter` | [Prompts](#prompts) |
+| print a table, a progress bar, or findings that GitHub Actions shows on a pull request | `TableFormatter`, `ProgressBar`, `DiagnosticOutput` | [Tables, progress and diagnostics](#tables-progress-and-diagnostics) |
+| know which commands ran, for how long and with which result | logs, events and spans | [Telemetry](#telemetry) |
+| test a command without starting a process | `ArrayInput`, `BufferedOutput` | [Testing commands](#testing-commands) |
+
+**Boundaries.** The application writes the commands and creates their
+dependencies; cron or systemd starts them. The library has no scheduler, no
+background execution and no lock against two copies of one command. For queued
+jobs, use [`kariricode/queue`](https://github.com/KaririCode-PHP/queue).
+
+## Features
+
+**Input**
+
+- **Command-line syntax.** POSIX and GNU options: `-abc`, `--key=value`, `--`,
+  repeated options and array arguments. Unknown options and extra words are
+  refused. [Command-line grammar](#command-line-grammar)
+- **Typed input.** A readonly class receives `int`, `float`, `bool`, `string` or
+  `array` values; a value of another type is a usage error.
+  [Readonly input DTOs](#readonly-input-dtos)
+- **Prompts.** Text, hidden password, confirmation, single and multiple choice.
+  With `-n` they return their defaults. [Prompts](#prompts)
+
+**Commands**
+
+- **Registration.** Add objects, map names to classes, scan directories for
+  `#[AsCommand]`, or use `kariricode/class-discovery`. Aliases and hidden
+  commands are supported. [Registering commands](#registering-commands)
+- **Built-in commands.** `help`, `list` (table, JSON or plain text) and
+  `completion`, for Bash, Zsh and Fish. [Shell completion](#shell-completion)
+- **Middleware.** Code that runs around every command, for permissions, audit or
+  transactions. [Middleware](#middleware)
+- **Signals.** A command reacts to SIGINT, SIGTERM or SIGHUP; needs ext-pcntl.
+  [Signals](#signals)
+- **Exit codes.** 0, 1 and 2 by default, or a sysexits code for each kind of
+  failure, so a script knows if it can try again.
+  [Exit codes](#exit-codes-by-failure-sysexits-opt-in)
+
+**Output**
+
+- **Text.** Styles, five verbosity levels, separate error output, and colour
+  that turns itself off in pipes and with `NO_COLOR`. Outputs for the terminal,
+  any stream, memory, or nothing. [Output and escaping](#output-and-escaping)
+- **Escaping.** One function makes untrusted text safe to print: it neutralizes
+  markup and terminal control sequences. [Output and escaping](#output-and-escaping)
+- **Tables, progress and diagnostics.** Aligned tables, a progress bar that also
+  suits a log file, and findings with file and line as text, GitHub annotations
+  or JSON. [Tables, progress and diagnostics](#tables-progress-and-diagnostics)
+
+**Operating it**
+
+- **Telemetry.** PSR-3 logs, PSR-14 events, one duration measurement and one
+  span for each run, under one trace id. Each part is optional.
+  [Telemetry](#telemetry)
+- **Tests.** Run a command in the same process, with the same input rules as the
+  command line, and read its output. [Testing commands](#testing-commands)
+
+**Integrations**
+
+- **Containers and configuration.** Providers for the containers and the
+  configuration of `kariricode/contract`; `kariricode/framework` finds the
+  service provider by itself. [Container and configuration](#container-and-configuration)
+- **Router.** A command run can take the same route as an HTTP request, through
+  `kariricode/router`. [Routing a command](#routing-a-command)
 
 ## Requirements
 
-Requires PHP 8.4 and `ext-mbstring`. Optional: `ext-pcntl` (signals),
-`ext-posix` (re-raising declined signals), `ext-tokenizer` (`#[AsCommand]` discovery).
+- PHP ^8.4 with `ext-mbstring`
+- Installed by Composer: `kariricode/contract` ^2.14.1, `kariricode/exception`
+  ^3.0, `kariricode/router` ^6.0, and the interfaces of `psr/log` ^3.0 and
+  `psr/event-dispatcher` ^1.0
+- Optional: `ext-pcntl` (signals), `ext-posix` (re-raising declined signals),
+  `ext-tokenizer` (`#[AsCommand]` discovery)
 
 ## Installation
 
@@ -72,10 +146,22 @@ composer require kariricode/console
 
 ## Usage
 
+Save this as `greet.php` beside `composer.json` and run `php greet.php`. It
+declares a command, runs it in the same process and prints `HELLO, WALMIR!`.
+
 ```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\Console\Contract\{Command, Input, InputDefinition, Output};
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\{ArgumentDescriptor, OptionDescriptor};
 
 final class GreetCommand implements Command
@@ -100,18 +186,26 @@ final class GreetCommand implements Command
         return ExitCode::Success;
     }
 }
+
+$app = ConsoleServiceProvider::buildApplication('My App', '1.0.0')->add(new GreetCommand());
+
+$output = new BufferedOutput();
+$result = $app->run('greet', new ArrayInput(['name' => 'Walmir'], ['shout' => true]), $output);
+
+echo $output->buffer;
+assert($result->isSuccess() && $output->buffer === "HELLO, WALMIR!\n");
 ```
 
+To make it a program, put the class where Composer loads it and create `bin/app`,
+an executable file whose first line is `#!/usr/bin/env php`, followed by:
+
 ```php
-// illustrative — a fragment of a larger file
-#!/usr/bin/env php
-<?php // bin/app
+// illustrative — GreetCommand comes from the example above, and the command line from the shell
+require __DIR__ . '/../vendor/autoload.php';
 
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
-
-require __DIR__ . '/../vendor/autoload.php';
 
 exit(ConsoleServiceProvider::buildApplication('My App', '1.0.0')
     ->add(new GreetCommand())
@@ -124,6 +218,26 @@ HELLO, WALMIR!
 $ bin/app greet --help        # usage, arguments, options
 $ bin/app list --format=json  # machine-readable, never mixed with errors
 ```
+
+### Registering commands
+
+`add()` takes an object, so the command may have any constructor. The loaders
+take classes and create each one with `new` and no arguments, when it runs or
+when its help is asked for:
+
+```php
+// illustrative — GreetCommand comes from the example above; src/Command is a directory of your application
+use KaririCode\Console\Core\Loader\{AttributeCommandLoader, ExplicitCommandLoader};
+use KaririCode\Console\Provider\ConsoleServiceProvider;
+
+$app = ConsoleServiceProvider::buildApplication('My App', '1.0.0');
+$app->registry->addLoader(new ExplicitCommandLoader(['greet' => GreetCommand::class]));
+$app->registry->addLoader(new AttributeCommandLoader([__DIR__ . '/../src/Command']));  // classes with #[AsCommand]
+```
+
+For a class with dependencies that is created only when needed, register a
+`CommandDescriptor` with a `factory`. Why discovery works this way:
+[ADR-001](docs/adr/ADR-001-command-discovery-strategy.md).
 
 ## Command-line grammar
 
@@ -141,6 +255,9 @@ app [global-flags] [command] [command-options/arguments]
 
 Commands may not declare these names or shortcuts; a collision is reported
 (CN_9021, exit 1) instead of silently losing the command's option.
+
+An option value that begins with `-` belongs in the same word as the option:
+`--offset=-5` or `-o-5`. After a space it is refused (CN_9004, exit 2).
 
 | Exit status | Meaning |
 |---|---|
@@ -259,6 +376,9 @@ boolean may also be a word such as `"true"` or `"off"`; with
 `ConsoleConfigProvider`, the schema accepts only a bool, so cast an
 environment variable in the configuration (`bool:`).
 
+The package itself does not act on `debug`: read it with
+`ConfiguratorBridge::isDebug()` in your own code.
+
 `register()` only binds; the configuration is read and the command
 directories are scanned when the container first builds the application.
 
@@ -310,6 +430,11 @@ $app = (new ConsoleServiceProvider(instrumentation: new Instrumentation(
 Every log record, event and span of a run carries the same W3C trace id
 (`TraceId`), so they correlate. Spans follow the OTel CLI conventions;
 command arguments are never collected (PII). See ADR-010 and ADR-013.
+
+What a logger, a listener or a callback throws does not change the result of the
+command: its exit code or its exception stays, and stderr gets one line, such as
+`Telemetry failed: RuntimeException: Disk full`. A listener can therefore not stop
+a command; [middleware](#middleware) that returns without calling `$next` can.
 
 ## Signals
 
@@ -365,6 +490,35 @@ there, pipe the secret or read it from the environment.
 - Colour follows [NO_COLOR](https://no-color.org), `TERM=dumb` and TTY detection.
 - `$output->errorOutput` is stderr under `ConsoleOutput`.
 
+### Tables, progress and diagnostics
+
+```php
+use KaririCode\Console\Core\Formatter\{ProgressBar, TableFormatter};
+use KaririCode\Console\Core\Output\{BufferedOutput, DiagnosticOutput};
+use KaririCode\Console\Enum\{DiagnosticFormat, Severity};
+use KaririCode\Console\ValueObject\SourceLocation;
+
+$output = new BufferedOutput();   // in a command, the Output it receives
+
+(new TableFormatter($output))->setHeaders(['Order', 'Total'])->addRow(['A-17', '42.00'])->render();
+
+$bar = new ProgressBar($output, total: 2);
+$bar->start();
+$bar->advance();
+$bar->finish();                   // redraws one line on a terminal, prints a line every 10% elsewhere
+
+$report = new DiagnosticOutput($output, DiagnosticFormat::GitHub);   // or Human, or Json
+$report->diagnostic(Severity::Error, 'Unknown key', new SourceLocation('config/app.php', 12));
+$report->flushDiagnostics();      // Json writes its findings here, as one document
+
+assert(str_contains($output->buffer, '| A-17  | 42.00 |'));
+assert(str_contains($output->buffer, '100% 2/2'));
+assert(str_contains($output->buffer, '::error file=config/app.php,line=12::Unknown key'));
+```
+
+The three formats of a diagnostic:
+[ADR-006](docs/adr/ADR-006-diagnostic-output.md).
+
 ## Shell completion
 
 ```bash
@@ -394,9 +548,17 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 
 ## Limits
 
-- `spin()` runs synchronously: there is no background thread, so the spinner advances only between steps of the work ([ADR-007](docs/adr/ADR-007-interactive-prompts.md)).
+- `spin()` shows no animation: it prints the label, runs the work and prints a check mark ([ADR-007](docs/adr/ADR-007-interactive-prompts.md)).
+- Prompts do not detect that nobody is there. Without `-n`, a prompt under cron reads whatever stdin holds, and at its end returns the default, which for `confirm()` is yes unless you pass another. Run scheduled commands with `-n`, and give a dangerous question `default: false` ([ADR-007](docs/adr/ADR-007-interactive-prompts.md)).
+- A command found by a loader is created without constructor arguments; use `add()` or a descriptor with a factory for one that has dependencies. It then stays also when a loader finds its class, but another class that a loader finds under the same name takes its place at the first lookup ([ADR-001](docs/adr/ADR-001-command-discovery-strategy.md)).
+- Middleware, and so the telemetry, starts after the command line is accepted: an unknown command or an invalid option is reported on stderr and by the exit code, but leaves no log, event or span ([ADR-005](docs/adr/ADR-005-middleware-pipeline.md)).
+- The message of an exception that a command does not catch is printed on stderr and given to the logger as it is, and that of a logger, a listener or a telemetry callback that fails is printed on stderr; keep passwords and connection strings out of them ([security notes](docs/security/SECURITY.md#threat-model)).
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
+- The DTO mapper gives the constructor values of the types `string`, `int`, `float`, `bool` and `array`. A parameter of an enum or another class, a variadic one, and an option that is not given and has neither a default nor a nullable type fail with a PHP error, not with a usage error ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
+- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: take line breaks out of text from outside before it goes into a table cell or a message of one line. Its result is for a message to an `Output`: in any other place, and in an `OutputFormatter` of your own that does not remove it, a DEL character follows a backslash at the end of the text ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- An output waits for a reader that is slower than the command, also on a non-blocking stream, as `echo` does: a reader that never reads holds the command ([SPEC-001 §6.2](docs/spec/SPEC-001-console-architecture.md#62-implementations)).
+- A `Signalable` command that waits at a prompt sees Ctrl+C only after a line is entered. In any other command, Ctrl+C at a password prompt ends the process with the echo of the terminal off; `stty echo` turns it on again ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 
 ## Errors
 
@@ -479,43 +641,45 @@ with its code, and the word the command does not define comes first.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+
+The records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 
 ## Compatibility
 
-The 95 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The Specification 4.8.1 §29 gate, by command (`composer check` runs all but mutation
-testing, which needs PCOV or Xdebug). The tools come from
-[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), pinned in
-`devkit.php`, and run this repository's configs (ADR-015):
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+(`kcode`), which installs the versions that `devkit.php` pins and runs this
+repository's configs
+([ADR-015](docs/adr/ADR-015-toolchain-through-kcode.md)). Install once the
+`kcode` release that [ci.yml](.github/workflows/ci.yml) pins by version and
+SHA-256, then:
 
 ```bash
-curl -fsSLo kcode.phar https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar
-curl -fsSLo kcode.phar.sha256 https://github.com/KaririCode-PHP/devkit/releases/download/v1.9.0/kcode.phar.sha256
-sha256sum -c kcode.phar.sha256 && sudo install -m 0755 kcode.phar /usr/local/bin/kcode
-composer install && kcode init                                   # runtime, then the toolchain
-composer check && composer mutation
+composer install && kcode init       # runtime, then the toolchain
+composer check && composer mutation  # mutation needs PCOV or Xdebug
 ```
 
-| Command | Result |
+| Command | Checks |
 |---|---|
-| `composer cs-check` | PER Coding Style clean |
-| `composer phpstan` | level max, 0 errors (cognitive complexity ≤ 15) |
-| `composer psalm` | error level 1, 0 errors |
-| `composer complexity` | within the §13 budgets |
-| `composer test` | 360 tests, 790 assertions, 0 failures |
-| `composer mutation` | covered MSI 81% |
-| `composer security` | audit of the runtime and the toolchain, secret scan and fail-closed tests clean |
+| `composer cs-check` | PER Coding Style |
+| `composer phpstan` | PHPStan at level max, cognitive complexity ≤ 15 |
+| `composer psalm` | Psalm at error level 1 |
+| `composer complexity` | the §13 budgets |
+| `composer test` | every test suite |
+| `composer mutation` | MSI and covered MSI of at least 80% |
+| `composer security` | audit of the runtime and the toolchain, secret scan and fail-closed tests |
 
+The values each gate measured are in the [quality records](docs/quality).
 Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 
 ## Documentation
@@ -551,6 +715,7 @@ please do not open a public issue.
 
 ## Contributing
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
 Questions and bug reports go to
 [GitHub issues](https://github.com/KaririCode-PHP/console/issues); pull requests
 must pass `composer check`.

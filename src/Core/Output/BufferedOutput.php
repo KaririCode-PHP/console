@@ -16,9 +16,25 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * buffer holds exactly what a user would see: markup stripped when not
  * decorated, ANSI sequences when decorated.
  *
- *   $output = new BufferedOutput();
- *   $application->run('greet', new ArrayInput(['name' => 'Ana']), $output);
- *   // $output->buffer === "Hello, Ana!\n"
+ * Preconditions: the whole output fits in memory.
+ *
+ * Thread-safety: not safe to share between concurrent writers.
+ *
+ * Side effects: keeps what is written in memory until fetch() or clear().
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();
+ * $output->writeln('<info>Order A-1001 paid</info>');
+ *
+ * assert($output->fetch() === "Order A-1001 paid\n");
+ * assert($output->buffer === '');
+ * ```
+ *
+ * References: SPEC-001 §6.2.
  *
  * @package KaririCode\Console\Core\Output
  * @author  Walmir Silva <walmir.silva@kariricode.org>

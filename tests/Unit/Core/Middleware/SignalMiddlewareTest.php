@@ -67,6 +67,18 @@ final class SignalMiddlewareTest extends TestCase
         self::assertFalse(pcntl_async_signals());
     }
 
+    /** Regression: the handler of the command stayed after its end, and took the signals that came later. */
+    #[Test]
+    public function restoresTheHandlerOfASignalThatIsNamedTwice(): void
+    {
+        $command = self::worker(accept: true, signo: SIGHUP, subscribed: [Signal::Terminate, Signal::Terminate, Signal::Hangup]);
+
+        self::dispatchThrough($command);
+
+        self::assertSame(Signal::Hangup, $command->received, 'the signal named after them is delivered');
+        self::assertSame(SIG_DFL, pcntl_signal_get_handler(SIGTERM));
+    }
+
     #[Test]
     public function declinedSignalIsPassedToThePreviousPhpHandler(): void
     {
@@ -143,20 +155,22 @@ final class SignalMiddlewareTest extends TestCase
         );
     }
 
-    /** @return Command&Signalable&object{received: ?Signal} */
-    public static function worker(bool $accept, int $signo): Command&Signalable
+    /**
+     * @param list<Signal> $subscribed
+     *
+     * @return Command&Signalable&object{received: ?Signal}
+     */
+    public static function worker(bool $accept, int $signo, array $subscribed = [Signal::Terminate, Signal::Hangup]): Command&Signalable
     {
-        return new class ($accept, $signo) implements Command, Signalable {
+        return new class ($accept, $signo, $subscribed) implements Command, Signalable {
             public string $name = 'worker';
 
             public string $description = 'Sends itself a signal mid-run';
 
-            /** @var list<Signal> */
-            public array $subscribedSignals = [Signal::Terminate, Signal::Hangup];
-
             public ?Signal $received = null;
 
-            public function __construct(private readonly bool $accept, private readonly int $signo) {}
+            /** @param list<Signal> $subscribedSignals */
+            public function __construct(private readonly bool $accept, private readonly int $signo, public array $subscribedSignals) {}
 
             public function configure(InputDefinition $definition): void {}
 

@@ -9,8 +9,10 @@ use KaririCode\Console\Enum\Severity;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Output\DiagnosticOutput;
+use KaririCode\Console\Exception\InvalidSourceLocationException;
 use KaririCode\Console\ValueObject\SourceLocation;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +32,7 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame("src/Foo.php:3:1: ERROR Missing strict_types\n", $inner->buffer);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function humanFormatNeutralisesMarkupAndEscapeSequences(): void
@@ -57,6 +60,7 @@ final class DiagnosticOutputTest extends TestCase
      * A newline in the payload would start a second, attacker-controlled
      * workflow command (the CVE-2020-15228 class of injection).
      */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function githubFormatCannotInjectWorkflowCommands(): void
@@ -109,6 +113,47 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame("bad \u{FFFD}( <info>x</info>", $decoded[0]['message'] ?? null);
     }
 
+    /** @return iterable<string, array{?SourceLocation, string, string, array<string, int|string>}> */
+    public static function locations(): iterable
+    {
+        $entry = ['severity' => 'info', 'message' => 'Ready'];
+
+        yield 'no location'       => [null, "INFO  Ready\n", "::notice::Ready\n", $entry];
+        yield 'a file'            => [new SourceLocation('a.php'), "a.php: INFO  Ready\n", "::notice file=a.php::Ready\n", $entry + ['file' => 'a.php']];
+        yield 'a line'            => [new SourceLocation('a.php', 7), "a.php:7: INFO  Ready\n", "::notice file=a.php,line=7::Ready\n", $entry + ['file' => 'a.php', 'line' => 7]];
+        yield 'a line and column' => [new SourceLocation('a.php', 7, 2), "a.php:7:2: INFO  Ready\n", "::notice file=a.php,line=7,col=2::Ready\n", $entry + ['file' => 'a.php', 'line' => 7, 'column' => 2]];
+    }
+
+    /** @param array<string, int|string> $json */
+    #[DataProvider('locations')]
+    #[Test]
+    public function everyFormatWritesThePartsThatTheLocationHas(?SourceLocation $location, string $human, string $github, array $json): void
+    {
+        $written = [];
+
+        foreach (DiagnosticFormat::cases() as $format) {
+            $inner       = new BufferedOutput();
+            $diagnostics = new DiagnosticOutput($inner, $format);
+            $diagnostics->diagnostic(Severity::Info, 'Ready', $location);
+            $diagnostics->flushDiagnostics();
+            $written[$format->name] = $inner->buffer;
+        }
+
+        self::assertSame($human, $written['Human']);
+        self::assertSame($github, $written['GitHub']);
+        self::assertSame([$json], json_decode($written['Json'], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function humanFormatColoursTheLineOfADecoratedOutput(): void
+    {
+        $inner = new BufferedOutput(decorated: true);
+
+        (new DiagnosticOutput($inner))->diagnostic(Severity::Error, 'Broken');
+
+        self::assertSame(Severity::Error->ansiColor() . "ERROR Broken\e[0m\n", $inner->buffer);
+    }
+
     #[Test]
     public function flushIsNoOpForNonJsonFormats(): void
     {
@@ -125,10 +170,12 @@ final class DiagnosticOutputTest extends TestCase
         $inner       = new BufferedOutput();
         $diagnostics = new DiagnosticOutput($inner);
 
+        $diagnostics->write('very ');
         $diagnostics->writeln('plain');
+        $diagnostics->newLine(2);
         $diagnostics->verbosity = Verbosity::Quiet;
 
-        self::assertSame("plain\n", $inner->buffer);
+        self::assertSame("very plain\n\n\n", $inner->buffer);
         self::assertSame(Verbosity::Quiet, $inner->verbosity);
         self::assertSame($inner, $diagnostics->errorOutput);
     }
@@ -140,11 +187,20 @@ final class DiagnosticOutputTest extends TestCase
         self::assertNull(DiagnosticFormat::parse('sarif'));
     }
 
-    #[Test]
-    public function sourceLocationRejectsInvalidPositions(): void
+    /** @return iterable<string, array{?int, ?int, InvalidSourceLocationException}> */
+    public static function invalidPositions(): iterable
     {
-        $this->expectException(\InvalidArgumentException::class);
+        yield 'a line below one'        => [0, null, InvalidSourceLocationException::lineBelowOne()];
+        yield 'a column without a line' => [null, 4, InvalidSourceLocationException::columnWithoutLine()];
+        yield 'a column below one'      => [3, 0, InvalidSourceLocationException::columnBelowOne()];
+    }
 
-        new SourceLocation('a.php', null, 4);
+    #[DataProvider('invalidPositions')]
+    #[Test]
+    public function sourceLocationRejectsInvalidPositions(?int $line, ?int $column, \InvalidArgumentException $failure): void
+    {
+        $this->expectExceptionObject($failure);
+
+        new SourceLocation('a.php', $line, $column);
     }
 }

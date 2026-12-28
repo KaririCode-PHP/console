@@ -66,6 +66,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertSame('oops</info>', (new AnsiFormatter(decorated: true))->format('oops</info>'));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapedTextRendersLiterallyInsideMarkup(): void
@@ -76,6 +77,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertSame('Error: name</e><info>forged', $formatter->format('<e>Error: ' . AnsiFormatter::escape($hostile) . '</e>'));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapeNeutralisesTerminalControlSequences(): void
@@ -86,6 +88,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $escaped);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapeScrubsInvalidUtf8(): void
@@ -97,6 +100,38 @@ final class AnsiFormatterTest extends TestCase
     public function escapePreservesAnExistingBackslashBeforeLessThan(): void
     {
         self::assertSame('C:\\<dir>', (new AnsiFormatter(decorated: false))->format(AnsiFormatter::escape('C:\\<dir>')));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function textsThatEndInABackslash(): iterable
+    {
+        yield 'directory'       => ['C:\\Users\\'];
+        yield 'namespace'       => ['App\\'];
+        yield 'two backslashes' => ['a\\\\'];
+        yield 'nothing else'    => ['\\'];
+        yield 'after a tag'     => ['</info>\\'];
+    }
+
+    /** Regression: the backslash escaped the tag after the text, which was printed and left the style open. */
+    #[DataProvider('textsThatEndInABackslash')]
+    #[Group('fail-closed')]
+    #[Group('security')]
+    #[Test]
+    public function escapedTextThatEndsInABackslashLeavesTheTagAfterItAlone(string $text): void
+    {
+        $message = '<info>' . AnsiFormatter::escape($text) . '</info> tail';
+
+        self::assertSame("\e[32m{$text}\e[0m tail", (new AnsiFormatter(decorated: true))->format($message));
+        self::assertSame("{$text} tail", (new AnsiFormatter(decorated: false))->format($message));
+    }
+
+    /** `xargs -0` reads names that a NUL separates, so a command must be able to write one. */
+    #[Test]
+    public function controlCharactersThatACommandWritesItselfAreKept(): void
+    {
+        $names = "a\\\0b.txt\0\x7F";
+
+        self::assertSame($names, (new AnsiFormatter(decorated: false))->format($names));
     }
 
     #[Test]

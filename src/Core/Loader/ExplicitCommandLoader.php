@@ -13,7 +13,26 @@ use KaririCode\Console\Contract\CommandLoader;
  * Use when attribute scanning is too expensive (e.g., large vendor
  * trees) or when deterministic ordering is required for tests.
  *
- *   $registry->addLoader(new ExplicitCommandLoader(['cache:warm' => WarmCommand::class]));
+ * Preconditions: the map goes from command name to class name; classes are
+ * checked when run.
+ *
+ * Thread-safety: immutable; safe to share between fibers and threads.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Command\ListCommand;
+ * use KaririCode\Console\Core\Loader\ExplicitCommandLoader;
+ *
+ * $loader = new ExplicitCommandLoader(['orders:list' => ListCommand::class]);
+ *
+ * assert($loader->load() === ['orders:list' => ListCommand::class]);
+ * assert($loader->isWarm());
+ * ```
+ *
+ * References: ADR-001; SPEC-001 §4.
  *
  * @package KaririCode\Console\Core\Loader
  * @author  Walmir Silva <walmir.silva@kariricode.org>

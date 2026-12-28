@@ -173,6 +173,7 @@ final class ApplicationGrammarTest extends TestCase
         self::assertSame(2, $app->dispatch(new ArgvInput($tokens), new SplitOutput()));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function errorTextIsEscapedSoInputCannotForgeMarkup(): void
@@ -184,6 +185,26 @@ final class ApplicationGrammarTest extends TestCase
 
         // Unescaped, the non-decorated formatter would have stripped both tags.
         self::assertStringContainsString('x</e><info>forged', $output->stderr->buffer);
+    }
+
+    /** The rule that failed in the error style, then what was thrown and, from -v on, where. */
+    #[Test]
+    public function theErrorOutputSaysWhatWasThrownAndWhere(): void
+    {
+        $thrown = new \LogicException('kaboom');
+        [$app]  = self::appWithEcho();
+        $app->add(new StubCommand('boom', body: static fn(Input $i, Output $o): ExitCode => throw $thrown));
+        $output                    = new SplitOutput();
+        $output->stderr->decorated = true;
+
+        $app->dispatch(new ArgvInput(['-v', 'boom']), $output);
+
+        self::assertSame(
+            "\e[37;41m[CN_9002] The command \"boom\" ended on an exception it did not catch.\e[0m\n"
+            . "LogicException: kaboom\n"
+            . 'LogicException at ' . __FILE__ . ":{$thrown->getLine()}\n",
+            $output->stderr->buffer,
+        );
     }
 
     #[Test]

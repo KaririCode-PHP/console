@@ -27,8 +27,23 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $definition->addArgument(new ArgumentDescriptor('files', 'Files', required: false, isArray: true));
- *     $definition->addArgument(new ArgumentDescriptor('mode', 'Mode'));   // InvalidArgumentDefinitionException CN_9020
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('files', 'Files', required: false, isArray: true));
+ *
+ * try {
+ *     $definition->addArgument(new ArgumentDescriptor('mode', 'Mode'));
+ * } catch (InvalidArgumentDefinitionException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->argumentName === 'mode');
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

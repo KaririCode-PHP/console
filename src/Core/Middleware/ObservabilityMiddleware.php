@@ -26,9 +26,58 @@ use KaririCode\Console\ValueObject\CommandSpan;
  * When a Throwable crosses it, process.exit.code is the code Application
  * will return, so give it the application's ExitCodePolicy (ADR-017).
  *
- *   $application->addMiddleware(new ObservabilityMiddleware($bridge, $application->exitCodes));
+ * Preconditions: none. What a bridge callback throws is one line on the error
+ * output; the command keeps its result or its exception.
+ *
+ * Thread-safety: keeps no state; as safe as the bridge callbacks.
  *
  * Side effects: calls the bridge's histogram and span closures.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\ConcreteCommandContext;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Middleware\ObservabilityMiddleware;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\Integration\ObservabilityBridge;
+ * use KaririCode\Console\ValueObject\CommandResult;
+ * use KaririCode\Console\ValueObject\CommandSpan;
+ * use KaririCode\Console\ValueObject\TraceId;
+ *
+ * $command = new class implements Command {
+ *     public string $name = 'orders:sync';
+ *     public string $description = 'Sends new orders to the warehouse';
+ *
+ *     public function configure(InputDefinition $definition): void {}
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         return ExitCode::Success;
+ *     }
+ * };
+ * $context = new ConcreteCommandContext(
+ *     'orders:sync', new ArrayInput(), new NullOutput(), $command, TraceId::generate(),
+ * );
+ *
+ * $spans = [];
+ * $bridge = new ObservabilityBridge(spanExporter: static function (CommandSpan $span) use (&$spans) {
+ *     $spans[] = $span;
+ * });
+ * new ObservabilityMiddleware($bridge)->handle(
+ *     $context,
+ *     static fn (): CommandResult => CommandResult::success('orders:sync'),
+ * );
+ *
+ * assert($spans[0]->name === 'orders:sync' && !$spans[0]->isError());
+ * ```
+ *
+ * References: ADR-010; SPEC-001 §7.
  *
  * @package KaririCode\Console\Core\Middleware
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -70,9 +119,9 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
     /** @param array<string, int|string> $attributes */
     private function record(CommandContext $context, int $startUnixNano, int $elapsedNs, array $attributes): void
     {
-        $this->observability->recordHistogram(name: self::DURATION_METRIC, value: $elapsedNs / 1_000_000_000, attributes: $attributes);
+        Telemetry::send(fn() => $this->observability->recordHistogram(name: self::DURATION_METRIC, value: $elapsedNs / 1_000_000_000, attributes: $attributes), $context->output);
 
-        $this->observability->exportSpan(new CommandSpan(
+        Telemetry::send(fn() => $this->observability->exportSpan(new CommandSpan(
             name: $context->command->name,
             traceId: $context->traceId,
             spanId: self::newSpanId(),
@@ -82,7 +131,7 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
                 'process.executable.name' => self::executableName(),
                 'process.pid' => (int) getmypid(),
             ],
-        ));
+        )), $context->output);
     }
 
     /** W3C span-id: 8 random bytes, never all zeros. */

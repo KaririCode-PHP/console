@@ -134,23 +134,29 @@ final class SpecConformanceTest extends TestCase
                     continue;
                 }
 
-                $name     = $method->getName();
-                $isGetter = preg_match('/^(get|is|has)[A-Z]/', $name) === 1 && $method->getNumberOfParameters() === 0;
-                $isSetter = preg_match('/^set[A-Z]/', $name) === 1 && $method->getNumberOfParameters() === 1;
-
-                if (!$isGetter && !$isSetter) {
-                    continue; // behaviour (e.g. CommandLoader::load()), not an accessor
-                }
-
-                $body = self::bodyOf($method);
-
-                if (preg_match('/^\{return\$this->\w+;\}$/', $body) === 1 || preg_match('/^\{\$this->\w+=\$\w+;\}$/', $body) === 1) {
+                if (self::isTrivialAccessor($method)) {
                     $violations[] = "{$type->getName()}::{$method->getName()}()";
                 }
             }
         }
 
         self::assertNoViolations('trivial accessor (use a property or hook)', $violations);
+    }
+
+    /** Whether an accessor's body only reads or writes a property. */
+    private static function isTrivialAccessor(\ReflectionMethod $method): bool
+    {
+        $name     = $method->getName();
+        $isGetter = preg_match('/^(get|is|has)[A-Z]/', $name) === 1 && $method->getNumberOfParameters() === 0;
+        $isSetter = preg_match('/^set[A-Z]/', $name) === 1 && $method->getNumberOfParameters() === 1;
+
+        if (!$isGetter && !$isSetter) {
+            return false; // behaviour (e.g. CommandLoader::load()), not an accessor
+        }
+
+        $body = self::bodyOf($method);
+
+        return preg_match('/^\{return\$this->\w+;\}$/', $body) === 1 || preg_match('/^\{\$this->\w+=\$\w+;\}$/', $body) === 1;
     }
 
     #[Test]
@@ -358,7 +364,7 @@ final class SpecConformanceTest extends TestCase
             'Core\\Command\\CompletionCommand', 'Core\\Formatter\\ProgressBar', 'Core\\Formatter\\TableFormatter',
             'Core\\Output\\StreamOutput', 'Core\\Output\\ConsoleOutput', 'Core\\Output\\DiagnosticOutput', 'Core\\Prompt\\Prompter',
             'Core\\Middleware\\SignalMiddleware', 'Core\\Middleware\\LoggingMiddleware', 'Core\\Middleware\\EventMiddleware',
-            'Core\\Middleware\\ObservabilityMiddleware', 'Core\\Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
+            'Core\\Middleware\\ObservabilityMiddleware', 'Core\\Middleware\\Telemetry', 'Core\\Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
             'Integration\\ConfiguratorBridge', 'Integration\\ObservabilityBridge',
         ];
 
@@ -386,7 +392,7 @@ final class SpecConformanceTest extends TestCase
 
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'] ?? null);
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'] ?? null, 'G4 needs asvs.level too');
-        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'] ?? null);
+        self::assertSame('4.11.0', $composer['extra']['kariricode']['spec'] ?? null);
     }
 
     /** §29.2: no mutable static/global state. */

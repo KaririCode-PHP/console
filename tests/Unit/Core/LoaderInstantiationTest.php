@@ -15,6 +15,7 @@ use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\Loader\ClassConstantInAttributeCommand;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -45,6 +46,7 @@ final class LoaderInstantiationTest extends TestCase
     }
 
     /** Regression: a missing class was reported as `Command "App\X" is not registered`. */
+    #[Group('fail-closed')]
     #[\PHPUnit\Framework\Attributes\DataProvider('brokenRegistrations')]
     #[Test]
     public function brokenRegistrationFailsAgainstTheCommandName(string $className, string $reason): void
@@ -73,6 +75,12 @@ final class LoaderInstantiationTest extends TestCase
         $help = new BufferedOutput();
         self::assertSame(0, $app->dispatch(new ArgvInput(['help', 'broken']), $help));
         self::assertStringContainsString('Usage:', $help->buffer);
+    }
+
+    #[Test]
+    public function aMapNeedsNoReadingSoItIsWarmFromTheStart(): void
+    {
+        self::assertTrue((new ExplicitCommandLoader([]))->isWarm());
     }
 
     /** @param array<string, string> $map */

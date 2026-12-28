@@ -165,4 +165,22 @@ final class ArgvInputTest extends TestCase
 
         self::assertSame('production', $input->getArgument('env'));
     }
+
+    #[Test]
+    public function tellsWhichValuesItHasAfterParse(): void
+    {
+        $definition = new ConcreteInputDefinition();
+        $definition->addArgument(new ArgumentDescriptor('region', 'Region', required: false, default: 'eu'));
+        $definition->addOption(new OptionDescriptor('format', 'Format', default: 'text'));
+
+        $input = new ArgvInput([]);
+        self::assertFalse($input->hasArgument('region'), 'nothing is read before parse()');
+
+        $input->parse($definition);
+
+        self::assertTrue($input->hasArgument('region'));
+        self::assertFalse($input->hasArgument('format'));
+        self::assertTrue($input->hasOption('format'));
+        self::assertFalse($input->hasOption('region'));
+    }
 }

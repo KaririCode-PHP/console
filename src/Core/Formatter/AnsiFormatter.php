@@ -18,10 +18,31 @@ use KaririCode\Console\Contract\OutputFormatter;
  *   - Only the built-in tags are markup. Any other <…> is literal text, so
  *     usage lines (`<name>`), generics (`list<string>`) and comparisons
  *     (`a < b > c`) survive intact.
- *   - `\<` renders a literal `<` — the escape that escape() produces.
+ *   - `\<` renders a literal `<` — an escape that escape() produces.
  *   - Styles nest: closing a tag restores the styles still open around it,
  *     and any style left open is reset at the end of the message so colour
  *     never bleeds into later output.
+ *
+ * Preconditions: messages are UTF-8; only the tags info, comment, question, e,
+ * b and u are styles.
+ *
+ * Thread-safety: "decorated" is mutable state; format() keeps none.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\Formatter\AnsiFormatter;
+ *
+ * $plain = new AnsiFormatter(decorated: false);
+ * $customer = 'Ana <info>';
+ *
+ * assert($plain->format('<info>Paid</info>') === 'Paid');
+ * assert($plain->format(AnsiFormatter::escape($customer)) === $customer);
+ * ```
+ *
+ * References: ADR-011; SPEC-001 §6.3.
  *
  * @package KaririCode\Console\Core\Formatter
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -44,8 +65,14 @@ final class AnsiFormatter implements OutputFormatter
 
     private const string RESET = "\e[0m";
 
-    /** Matches the `\<` escape or an opening/closing tag. */
-    private const string TOKEN_PATTERN = '/\\\\<|<(\/?)([a-z]+)>/';
+    /**
+     * Follows a backslash at the end of an escaped text, which would otherwise
+     * escape the tag after it. escape() leaves no other DEL in a text.
+     */
+    private const string TEXT_END = "\x7F";
+
+    /** Matches an escape that escape() produces or an opening/closing tag. */
+    private const string TOKEN_PATTERN = '/\\\\[<\x7F]|<(\/?)([a-z]+)>/';
 
     public function __construct(public bool $decorated = true) {}
 
@@ -55,10 +82,14 @@ final class AnsiFormatter implements OutputFormatter
      * Makes untrusted text safe to embed in markup and to print on a terminal.
      *
      *   - `<` becomes `\<`, so the text can never open or close a style.
-     *   - Control characters other than tab and newline — including ESC,
-     *     CR and the C1 range — are shown in caret notation (`^[`, `^M`)
-     *     instead of being executed by the terminal (CWE-150).
+     *   - Control characters other than tab and line feed are shown, not
+     *     executed by the terminal (CWE-150): those of ASCII, such as ESC and
+     *     CR, in caret notation (`^[`, `^M`), those of the C1 range as U+FFFD.
+     *     Bidirectional characters stay.
      *   - Invalid UTF-8 is scrubbed first, so the result is always valid.
+     *   - A backslash at the end gets a DEL after it, which format() removes:
+     *     alone, the backslash would escape the tag that follows the text. So
+     *     escape a text once, and only for a message to an Output.
      */
     public static function escape(string $text): string
     {
@@ -70,7 +101,9 @@ final class AnsiFormatter implements OutputFormatter
             subject: $text,
         ) ?? '';
 
-        return str_replace('<', replace: '\\<', subject: $text);
+        $text = str_replace('<', replace: '\\<', subject: $text);
+
+        return str_ends_with($text, '\\') ? $text . self::TEXT_END : $text;
     }
 
     // ── OutputFormatter contract ─────────────────────────────────────────
@@ -105,6 +138,10 @@ final class AnsiFormatter implements OutputFormatter
     {
         if ($match[0] === '\\<') {
             return '<';
+        }
+
+        if ($match[0] === '\\' . self::TEXT_END) {
+            return '\\';
         }
 
         $isClosing = $match[1] === '/';

@@ -100,7 +100,7 @@ final class CoreTypesTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $first->value);
         self::assertNotSame($first->value, $second->value);
 
-        foreach (['', str_repeat('0', 32), str_repeat('A', 32), str_repeat('a', 31)] as $invalid) {
+        foreach (['', str_repeat('0', 32), str_repeat('A', 32), str_repeat('a', 31), str_repeat('a', 32) . "\n"] as $invalid) {
             try {
                 new TraceId($invalid);
                 self::fail("accepted '{$invalid}'");

@@ -26,7 +26,23 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $prompter->select('Region?', ['eu', 'us'], defaultIndex: 2);   // InvalidPromptException CN_9025
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\NullOutput;
+ * use KaririCode\Console\Core\Prompt\Prompter;
+ * use KaririCode\Console\Exception\InvalidPromptException;
+ *
+ * $prompter = new Prompter(new ArrayInput(), new NullOutput());
+ *
+ * try {
+ *     $prompter->select('Region?', ['eu', 'us'], defaultIndex: 2);
+ * } catch (InvalidPromptException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->defaultIndex === 2 && $refused->choiceCount === 2);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047, E-073, E-074,
  * E-076; ADR-003, ADR-014, ADR-017, ADR-019.

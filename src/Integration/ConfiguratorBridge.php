@@ -20,7 +20,7 @@ use KaririCode\Console\Exception\InvalidSettingException;
  *   name        string        application name        (default Application::DEFAULT_NAME)
  *   version     string        application version     (default Application::DEFAULT_VERSION)
  *   scan_paths  list<string>  directories for #[AsCommand] discovery
- *   debug       bool          free-form flag for the host application
+ *   debug       bool          read by the host application, not by this package
  *   sysexits    bool          exit with the sysexits(3) code of each failure (default false, ADR-017)
  *
  * A setting that is absent or null reads as its default; one of another type
@@ -29,7 +29,27 @@ use KaririCode\Console\Exception\InvalidSettingException;
  * reads them; the schema of ConsoleConfigProvider is stricter and takes only
  * a bool.
  *
+ * Preconditions: the reader returns the array under the "console" key.
+ *
+ * Thread-safety: not safe for a concurrent first read; the array is then
+ * cached.
+ *
  * Side effects: calls the configuration reader on first access.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Enum\ExitCodePolicy;
+ * use KaririCode\Console\Integration\ConfiguratorBridge;
+ *
+ * $settings = new ConfiguratorBridge(static fn (): array => ['name' => 'Shop', 'sysexits' => 'yes']);
+ *
+ * assert($settings->getApplicationName() === 'Shop');
+ * assert($settings->getExitCodePolicy() === ExitCodePolicy::Sysexits);
+ * assert($settings->getScanPaths() === []);
+ * ```
+ *
+ * References: ADR-016; SPEC-001 §14.
  *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -79,7 +99,11 @@ final class ConfiguratorBridge
         return array_values($paths);
     }
 
-    /** @throws InvalidSettingException when 'debug' is not a boolean (CN_9031) */
+    /**
+     * For the host application to read: nothing in this package calls it.
+     *
+     * @throws InvalidSettingException when 'debug' is not a boolean (CN_9031)
+     */
     public function isDebug(): bool
     {
         return $this->flag('debug');

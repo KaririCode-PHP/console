@@ -17,6 +17,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\ValueObject\CommandDescriptor;
@@ -26,7 +27,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Console\ValueObject\TraceId;
 
 /**
- * Console application entry point.
+ * Turns the command line of a tool into the run of one command and an exit code
+ * that a shell or cron can test.
  *
  * Dispatches an Input to the matching command through a MiddlewarePipeline,
  * then returns an immutable CommandResult. All I/O is delegated to the
@@ -43,8 +45,54 @@ use KaririCode\Console\ValueObject\TraceId;
  *   7. Catch every Throwable; its exit code comes from the ExitCodePolicy
  *      (Conventional by default, Sysexits on request: ADR-017)
  *
+ * Preconditions: no command option reuses a global name (help, quiet, verbose,
+ * version, no-interaction).
+ *
+ * Thread-safety: one dispatch at a time per instance; register commands before
+ * the first one.
+ *
  * Side effects: run() and dispatch() execute commands and write to the output
  *               and its error output.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Command;
+ * use KaririCode\Console\Contract\Input;
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Contract\Output;
+ * use KaririCode\Console\Core\Application;
+ * use KaririCode\Console\Core\CommandRegistry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ *
+ * $greet = new class implements Command {
+ *     public string $name = 'greet';
+ *     public string $description = 'Greets a customer';
+ *
+ *     public function configure(InputDefinition $definition): void
+ *     {
+ *         $definition->addArgument(new ArgumentDescriptor('name', 'Customer name'));
+ *     }
+ *
+ *     public function execute(Input $input, Output $output): ExitCode
+ *     {
+ *         $output->writeln('Hello, ' . $input->getArgument('name'));
+ *
+ *         return ExitCode::Success;
+ *     }
+ * };
+ *
+ * $application = new Application(new CommandRegistry(), 'Shop Admin', '2.1.0')->add($greet);
+ * $output = new BufferedOutput();
+ * $exit = $application->dispatch(new ArgvInput(['greet', 'Ana']), $output);
+ *
+ * assert($exit === 0 && $output->fetch() === "Hello, Ana\n");
+ * ```
+ *
+ * References: ADR-005, ADR-017; SPEC-001 §3.
  *
  * @package KaririCode\Console\Core
  * @author  Walmir Silva <walmir.silva@kariricode.org>
@@ -130,9 +178,7 @@ final class Application
         }
 
         if ($options->wantsVersion) {
-            $output->writeln(AnsiFormatter::escape($this->name) . ' <info>' . AnsiFormatter::escape($this->version) . '</info>');
-
-            return ExitCode::Success->exitCode();
+            return $this->printVersion($output)->exitCode();
         }
 
         if ($options->wantsHelp) {
@@ -149,7 +195,8 @@ final class Application
     /**
      * Runs a command through the middleware pipeline and never throws:
      * every failure becomes a CommandResult and a message on the error
-     * output (stderr under ConsoleOutput).
+     * output (stderr under ConsoleOutput). When that output cannot be
+     * written, the result still tells the failure.
      *
      * Exit semantics come from the ExitCodePolicy (ADR-017). Conventional:
      * invalid usage (unknown option, missing or surplus argument) →
@@ -210,6 +257,19 @@ final class Application
 
     // ── Internals ────────────────────────────────────────────────────────
 
+    private function printVersion(Output $output): ExitCode
+    {
+        try {
+            $output->writeln(AnsiFormatter::escape($this->name) . ' <info>' . AnsiFormatter::escape($this->version) . '</info>');
+        } catch (OutputWriteException $e) {
+            $this->reportError($e, $output);
+
+            return $this->exitCodes->forFailure($e);
+        }
+
+        return ExitCode::Success;
+    }
+
     /** @throws InvalidOptionDefinitionException when the command claims a global option */
     private function defineInputFor(Command $command): InputDefinition
     {
@@ -239,20 +299,24 @@ final class Application
      */
     private function reportError(ConsoleException $error, Output $output): void
     {
-        $errors = $output->errorOutput;
         $origin = $error->getPrevious() ?? $error;
 
-        $errors->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
+        try {
+            $errors = $output->errorOutput;
+            $errors->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
 
-        if ($origin !== $error) {
-            $errors->writeln(AnsiFormatter::escape($origin::class . ': ' . $origin->getMessage()));
+            if ($origin !== $error) {
+                $errors->writeln(AnsiFormatter::escape($origin::class . ': ' . $origin->getMessage()));
+            }
+
+            $errors->writeln(
+                AnsiFormatter::escape(sprintf('%s at %s:%d', $origin::class, $origin->getFile(), $origin->getLine())),
+                Verbosity::Verbose,
+            );
+            $errors->writeln(AnsiFormatter::escape($origin->getTraceAsString()), Verbosity::Debug);
+        } catch (\Throwable) {
+            // The error output cannot be written: the exit code is what still tells the failure
         }
-
-        $errors->writeln(
-            AnsiFormatter::escape(sprintf('%s at %s:%d', $origin::class, $origin->getFile(), $origin->getLine())),
-            Verbosity::Verbose,
-        );
-        $errors->writeln(AnsiFormatter::escape($origin->getTraceAsString()), Verbosity::Debug);
     }
 
     /**

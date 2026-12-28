@@ -4,6 +4,98 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-28
+
+### Security
+
+- `Prompter::password()` turns the echo of the terminal off before it shows the prompt.
+  The prompt came first, so an answer that followed at once could appear in the terminal
+  and in its recording: the first characters of a typed one, the whole of one that was
+  pasted or sent by a script. When a script answers such a prompt in a terminal that is
+  recorded, as in some CI logs, look for the secret in the recordings after the update,
+  and replace it if it is there.
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+- **A listener that throws on `CommandStarted` no longer stops the command: the command runs.**
+  If a listener of your application refuses commands in this way, replace it before you upgrade by a
+  middleware that returns a result without calling `$next`. The same holds for a logger that throws on
+  the first record of a run (see *Fixed*).
+- The tests that inject hostile input or a fault are grouped as `fail-closed`,
+  and `composer security` runs them. New tests cover a terminal that cannot hide
+  a password and a rejected value that must stay out of logs and spans.
+- Development only: CI runs KaririCode DevKit 1.15.0 with its own rule for
+  cognitive complexity (Specification 4.10.1, E-099); the limit per method
+  stays 15.
+- Development only: the Linux CI job checks the signed tag, the source commit,
+  the digest and the attestation of the DevKit before it runs it.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Fixed
+
+- A message that the output takes only in part is written to its end, or the command
+  fails with CN_9007 and exit code 1, or 75 under sysexits. A report sent to a disk that
+  filled up, or to a non-blocking pipe with a slow reader, used to end incomplete with
+  exit code 0. On a non-blocking output that is full the command waits for the reader, as
+  `echo` does; STDOUT in a terminal is one after `stream_set_blocking(STDIN, false)`. A
+  stream filter or a stream wrapper of your own has to report how many bytes it took: what
+  it does not report is written again, on a non-blocking output without an end, or fails.
+- A failure keeps its exit code when the error output cannot be written, for example a
+  closed or full stderr. PHP used to end with 255 instead. Only a refusal that a command
+  prints itself, such as that of `list --format=xml`, ends as a failed write then: 1, or 75
+  under sysexits. `--version` fails with CN_9007 too, and no longer with a stack trace,
+  when it cannot write.
+- A command given to `Application::add()`, or registered with a factory, is kept when a
+  loader finds its class too, for example in a directory of `scan_paths`. The loader used
+  to replace it, and a command with constructor arguments ended on an
+  `ArgumentCountError`.
+- A logger, a listener or a telemetry callback that throws no longer changes the result
+  of a command. A command that had done its work ended with exit code 1, so a scheduler
+  could repeat it, and the exception of a command that failed was in no message. Both
+  stay now, and stderr gets one line that begins with `Telemetry failed:`.
+- A command that names a signal twice in `$subscribedSignals` gives it back when it ends.
+  Its handler used to stay, so a later SIGTERM did not stop the process.
+- A text from `AnsiFormatter::escape()` that ends in a backslash, for example
+  `C:\Users\`, leaves the tag after it alone. The tag was printed, and its style stayed
+  on until the end of the message. The escaped text now has a DEL character after that
+  backslash, which `AnsiFormatter::format()` removes. An `OutputFormatter` of your own has
+  to remove it as well, and a text that you escape but do not write to an `Output` keeps it.
+- A line feed at the end is refused, like any other character that is not allowed, in the
+  name or an alias of a command, the name of an argument, the name or the shortcut of an
+  option, a trace id, a span id and the value of `completion --program`. The completion
+  script used to come out broken, with exit code 0.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- The README no longer says that `Prompter::spin()` animates: it prints the
+  label, runs the work and prints a check mark.
+- `#[Argument]` and `#[Option]` say where their default comes from: the
+  constructor parameter. `InputMapper` ignores `required` and `default` of
+  `#[Argument]`, and reads neither attribute from a class.
+- `ConfiguratorBridge::isDebug()` says that the application reads
+  `console.debug`; the package does not.
+- The docblocks no longer repeat an old sketch beside the example that runs.
+- *Limits* in the README names three weaknesses that 7.0.0 has too: what
+  `escape()` leaves in a text, signals at a prompt, and the parameters that the
+  DTO mapper does not take.
+- The README and SPEC-001 say how to give an option a value that begins with `-`.
+- CONTRIBUTING.md says what a change needs: the tools, the checks and the rules
+  of the code.
+- Reports of vulnerabilities go to one address, that of SECURITY.md; the security
+  notes in `docs/security` named another. SECURITY.md also sets targets for the
+  correction of a confirmed vulnerability: 7, 30, 90 or 180 days by severity. The
+  ASVS assessment and SPEC-001 no longer name tests and classes that are gone.
+
 ## [7.0.0] - 2026-12-22
 
 A major release: five methods of `ConfiguratorBridge`, which documented no

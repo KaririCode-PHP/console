@@ -20,10 +20,35 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
  * required arguments checked, defaults applied, array values normalised),
  * so a command tested with ArrayInput behaves as it will from the shell.
  *
- *   new ArrayInput(['name' => 'Walmir'], ['shout' => true, 'tag' => ['a', 'b']])
- *
  * Option keys may be written with or without leading dashes. There are no
  * raw tokens, so Application::dispatch() does not apply; use run().
+ *
+ * Preconditions: every name given is defined by the command; parse() refuses
+ * the others.
+ *
+ * Thread-safety: not safe to share: parse() replaces the parsed values.
+ *
+ * Side effects: parse() changes the input object.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addArgument(new ArgumentDescriptor('order', 'Order number'));
+ * $definition->addOption(new OptionDescriptor('notify', 'Send e-mail', acceptsValue: false));
+ *
+ * $input = new ArrayInput(['order' => 'A-1001'], ['--notify' => 'yes']);
+ * $input->parse($definition);
+ *
+ * assert($input->getArgument('order') === 'A-1001' && $input->getOption('notify') === true);
+ * ```
+ *
+ * References: SPEC-001 §5.2.
  *
  * @package KaririCode\Console\Core\Input
  * @author  Walmir Silva <walmir.silva@kariricode.org>

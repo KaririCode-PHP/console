@@ -12,9 +12,28 @@ use KaririCode\Console\ValueObject\CommandSpan;
  * Both sinks are optional closures, so Console carries no OpenTelemetry
  * dependency; a missing sink simply drops that signal (ADR-010).
  *
- *   new ObservabilityBridge(histogram: $meter->record(...), spanExporter: $tracer->export(...));
+ * Preconditions: a callback left null drops that signal.
+ *
+ * Thread-safety: keeps no state; as safe as the callbacks.
  *
  * Side effects: invokes the host's histogram and span closures.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Integration\ObservabilityBridge;
+ *
+ * $recorded = [];
+ * $histogram = static function (string $name, float $value) use (&$recorded): void {
+ *     $recorded[$name] = $value;
+ * };
+ * $bridge = new ObservabilityBridge(histogram: $histogram);
+ * $bridge->recordHistogram('console.command.duration', 0.25, []);
+ *
+ * assert($recorded === ['console.command.duration' => 0.25]);
+ * ```
+ *
+ * References: ADR-010; SPEC-001 §14.
  *
  * @package KaririCode\Console\Integration
  * @author  Walmir Silva <walmir.silva@kariricode.org>

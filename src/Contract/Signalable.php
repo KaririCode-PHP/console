@@ -21,6 +21,38 @@ use KaririCode\Console\Enum\Signal;
  *           ignores it, and SIG_DFL terminates the process by that signal
  *           (GNU libc manual §24.4.2, "Handlers That Terminate the Process").
  *
+ * Preconditions: the command runs under SignalMiddleware and the platform has
+ * pcntl.
+ *
+ * Thread-safety: handlers run asynchronously on the same thread: only set state
+ * there.
+ *
+ * Side effects: the implementation's own; returning true keeps the process
+ * running.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Console\Contract\Signalable;
+ * use KaririCode\Console\Enum\Signal;
+ *
+ * $worker = new class implements Signalable {
+ *     public array $subscribedSignals = [Signal::Interrupt, Signal::Terminate];
+ *     public bool $stopping = false;
+ *
+ *     public function handleSignal(Signal $signal): bool
+ *     {
+ *         $this->stopping = true;   // finish the current job, then leave the loop
+ *
+ *         return true;
+ *     }
+ * };
+ *
+ * assert($worker->handleSignal(Signal::Terminate) && $worker->stopping);
+ * ```
+ *
+ * References: ADR-008; SPEC-001 §8.
+ *
  * @package KaririCode\Console\Contract
  * @author  Walmir Silva <walmir.silva@kariricode.org>
  * @license MIT

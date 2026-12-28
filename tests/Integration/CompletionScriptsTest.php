@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(CompletionCommand::class)]
 #[RequiresOperatingSystemFamily('Linux')]
+#[Group('fail-closed')]
 #[Group('security')]
 final class CompletionScriptsTest extends TestCase
 {
