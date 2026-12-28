@@ -210,7 +210,7 @@ on the `TypeError` or `ReflectionException` of PHP (CN_9002).
 | Class | Behaviour |
 |---|---|
 | `ConsoleOutput` | Composes two `StreamOutput`s: stdout, and stderr as `$errorOutput`; settings kept in sync |
-| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk, a non-blocking pipe that is full) |
+| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk); while a non-blocking stream is full it waits, as `echo` does |
 | `BufferedOutput` | Same formatter and verbosity rules; `$buffer` holds what a user would see |
 | `NullOutput` | Discards; reads as `Quiet`, undecorated |
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
@@ -233,7 +233,8 @@ markup: it escapes `<`, scrubs invalid UTF-8, and shows control characters other
 than tab and line feed (CWE-150), those of ASCII (ESC, CR, …) in caret notation
 and those of the C1 range as U+FFFD. Bidirectional characters stay. After a
 backslash at the end of the text it puts a DEL, which `format()` removes, so that
-the backslash does not escape the tag that follows.
+the backslash does not escape the tag that follows. Every other `OutputFormatter`
+has to undo both escapes too.
 
 ### §6.4 Colour detection
 
@@ -310,7 +311,7 @@ Declared in `composer.json` → `extra.kariricode.arfa = {version: 1.3, level: 1
 ASVS 5.0 level 1 is declared there too; the assessment is
 [docs/security/ASVS-5.0-L1-assessment.md](../security/ASVS-5.0-L1-assessment.md).
 
-## §12 Specification 4.8.1 Compliance
+## §12 Specification 4.11.0 Compliance
 
 `tests/Conformance/SpecConformanceTest.php` turns these rules into checks
 over `src/`, each reporting every offender by name. Each rule was proven to

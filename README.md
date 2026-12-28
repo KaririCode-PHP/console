@@ -556,7 +556,8 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
 - The DTO mapper gives the constructor values of the types `string`, `int`, `float`, `bool` and `array`. A parameter of an enum or another class, a variadic one, and an option that is not given and has neither a default nor a nullable type fail with a PHP error, not with a usage error ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
-- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: take line breaks out of text from outside before it goes into a table cell or a message of one line ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: take line breaks out of text from outside before it goes into a table cell or a message of one line. Its result is for a message to an `Output`: in any other place, and in an `OutputFormatter` of your own that does not remove it, a DEL character follows a backslash at the end of the text ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- An output waits for a reader that is slower than the command, also on a non-blocking stream, as `echo` does: a reader that never reads holds the command ([SPEC-001 §6.2](docs/spec/SPEC-001-console-architecture.md#62-implementations)).
 - A `Signalable` command that waits at a prompt sees Ctrl+C only after a line is entered. In any other command, Ctrl+C at a password prompt ends the process with the echo of the terminal off; `stty echo` turns it on again ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 
 ## Errors

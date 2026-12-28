@@ -88,7 +88,8 @@ final class AnsiFormatter implements OutputFormatter
      *     Bidirectional characters stay.
      *   - Invalid UTF-8 is scrubbed first, so the result is always valid.
      *   - A backslash at the end gets a DEL after it, which format() removes:
-     *     alone, the backslash would escape the tag that follows the text.
+     *     alone, the backslash would escape the tag that follows the text. So
+     *     escape a text once, and only for a message to an Output.
      */
     public static function escape(string $text): string
     {

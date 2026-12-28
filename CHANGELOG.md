@@ -6,6 +6,13 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [7.1.0] - 2026-12-28
 
+### Security
+
+- `Prompter::password()` turns the echo of the terminal off before it shows the prompt.
+  The prompt came first, so the first characters of an answer that followed at once, typed,
+  pasted or sent by a script, could appear in the terminal and in its recording. The update
+  is all you need.
+
 ### Changed
 
 - **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
@@ -14,8 +21,10 @@ All notable changes to KaririCode\Console are documented here.
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
-- A listener that throws on `CommandStarted` no longer stops the command (see *Fixed*).
-  To refuse a command, use a middleware that returns a result without calling `$next`.
+- **A listener that throws on `CommandStarted` no longer stops the command: the command runs.**
+  If a listener of your application refuses commands in this way, replace it before you upgrade by a
+  middleware that returns a result without calling `$next`. The same holds for a logger that throws on
+  the first record of a run (see *Fixed*).
 - The tests that inject hostile input or a fault are grouped as `fail-closed`,
   and `composer security` runs them. New tests cover a terminal that cannot hide
   a password and a rejected value that must stay out of logs and spans.
@@ -33,10 +42,15 @@ All notable changes to KaririCode\Console are documented here.
 - A message that the output takes only in part is written to its end, or the command
   fails with CN_9007 and exit code 1, or 75 under sysexits. A report sent to a disk that
   filled up, or to a non-blocking pipe with a slow reader, used to end incomplete with
-  exit code 0. Send long reports to a blocking stream.
+  exit code 0. On a non-blocking output that is full the command waits for the reader, as
+  `echo` does; STDOUT in a terminal is one after `stream_set_blocking(STDIN, false)`. A
+  stream filter or a stream wrapper of your own has to report how many bytes it took: what
+  it does not report is written again, or fails.
 - A failure keeps its exit code when the error output cannot be written, for example a
-  closed or full stderr. PHP used to end with 255 instead. `--version` fails with CN_9007
-  too, and no longer with a stack trace, when it cannot write.
+  closed or full stderr. PHP used to end with 255 instead. Only a refusal that a command
+  prints itself, such as that of `list --format=xml`, ends as a failed write then: 1, or 75
+  under sysexits. `--version` fails with CN_9007 too, and no longer with a stack trace,
+  when it cannot write.
 - A command given to `Application::add()`, or registered with a factory, is kept when a
   loader finds its class too, for example in a directory of `scan_paths`. The loader used
   to replace it, and a command with constructor arguments ended on an
@@ -50,7 +64,8 @@ All notable changes to KaririCode\Console are documented here.
 - A text from `AnsiFormatter::escape()` that ends in a backslash, for example
   `C:\Users\`, leaves the tag after it alone. The tag was printed, and its style stayed
   on until the end of the message. The escaped text now has a DEL character after that
-  backslash, which `format()` removes.
+  backslash, which `AnsiFormatter::format()` removes. An `OutputFormatter` of your own has
+  to remove it as well, and a text that you escape but do not write to an `Output` keeps it.
 - A line feed at the end is refused, like any other character that is not allowed, in the
   name or an alias of a command, the name of an argument, the name or the shortcut of an
   option, a trace id, a span id and the value of `completion --program`. The completion
@@ -75,8 +90,9 @@ All notable changes to KaririCode\Console are documented here.
 - CONTRIBUTING.md says what a change needs: the tools, the checks and the rules
   of the code.
 - Reports of vulnerabilities go to one address, that of SECURITY.md; the security
-  notes in `docs/security` named another. The ASVS assessment and SPEC-001 no
-  longer name tests and classes that are gone.
+  notes in `docs/security` named another. SECURITY.md also sets targets for the
+  correction of a confirmed vulnerability: 7, 30, 90 or 180 days by severity. The
+  ASVS assessment and SPEC-001 no longer name tests and classes that are gone.
 
 ## [7.0.0] - 2026-12-22
 

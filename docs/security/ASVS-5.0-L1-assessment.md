@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Component | `kariricode/console` 4.5.0 |
+| Component | `kariricode/console` 4.5.0; rows revised for 7.1.0 on 2026-12-28 |
 | Standard | OWASP ASVS 5.0.0 (May 2025), Level 1 — 70 requirements |
 | Result | **14 applicable, all met; 56 not applicable** |
 | Date | 2026-09-30 |
@@ -27,7 +27,7 @@ Requirement IDs and levels come from the official CSV release (`OWASP_Applicatio
 | V6.2.7 | Paste and password managers work (by analogy) | Only echo is disabled; input handling is untouched | design |
 | V6.2.8 | Secrets are used exactly as received (by analogy) | Only the line terminator is removed — fixed in 4.4.0 (surrounding spaces were trimmed) | `PrompterTest::passwordKeepsSurroundingSpaces` |
 | V13.4.1 | No source-control metadata in the artifact | Release tarballs contain no `.git`; `.gitattributes` export-ignores development files | release procedure |
-| V15.1.1 | Remediation time frames are documented | `SECURITY.md` names the runtime packages; no release is made while an advisory is reported (`composer security` checks both locks) | `SECURITY.md` |
+| V15.1.1 | Remediation time frames are documented | `SECURITY.md` sets 7, 30, 90 and 180 days by severity and names the runtime packages; no release is made while an advisory is reported (`composer security` checks both locks) | `SECURITY.md` |
 | V15.2.1 | Components are within those time frames | Runtime components are kariricode/contract, kariricode/exception, kariricode/router and two PSR interface packages; `composer audit` runs in `composer security` | conformance `runtimeRequiresOnlyPhpExtensionsAndContracts` |
 | V15.3.1 | Only the needed data is exposed | Telemetry never collects command arguments; stack traces only at `-vvv` | `TelemetryMiddlewareTest`, `ApplicationGrammarTest::stackTraceIsShownOnlyAtDebugVerbosity` |
 

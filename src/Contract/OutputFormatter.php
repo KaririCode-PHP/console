@@ -7,8 +7,9 @@ namespace KaririCode\Console\Contract;
 /**
  * Renders console markup into the representation a sink expects.
  *
- * Preconditions: format() receives the message with its markup tags and
- * escapes.
+ * Preconditions: format() receives the message with its markup tags and the
+ * two escapes of AnsiFormatter::escape(), which it has to undo: `\<` is a `<`,
+ * and a backslash with a DEL after it is a backslash.
  *
  * Thread-safety: the implementation decides; "decorated" is mutable state.
  *

@@ -45,3 +45,14 @@ identifier, and Console's did not.
 - PSR-3 (Logger Interface), PSR-14 (Event Dispatcher)
 - W3C Recommendation, *Trace Context* (trace-id and parent-id formats)
 - KaririCode Spec v4.3.3 §8.4, §28 (principle 16), §31, E-019, E-021
+
+---
+
+## Amendment — 7.1.0 (2026-12-28)
+
+- What a logger, a dispatcher or a telemetry callback throws is one line on the
+  error output (`Core\Middleware\Telemetry`), and the command keeps its result or
+  its exception. Before, a command that had done its work failed, and the
+  exception of a command that failed was lost.
+- An exception of a `CommandStarted` listener therefore does not stop the command.
+  No document gave listeners that role: middleware refuses a command (ADR-005).
