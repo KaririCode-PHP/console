@@ -1,6 +1,6 @@
 # Security — KaririCode\Console
 
-Specification 4.8.1 §22 (ASVS alignment) and §24 (Security Conformance Gate).
+Specification 4.11.0 §22 (ASVS alignment) and §24 (Security Conformance Gate).
 Declared in `composer.json`: `extra.kariricode.asvs = { version: "5.0", level: 1 }`.
 
 ## Threat model
@@ -35,7 +35,7 @@ secret (e.g. a DSN), the host must redact it (§23.7 redaction processor).
 ASVS verifies applications; for this library the applicable area is output
 encoding and injection prevention (ASVS chapter 1, *Encoding and
 Sanitization*, including the 1.2.x injection-prevention requirements, which
-Specification 4.8.1 maps explicitly), plus input validation at the CLI boundary and
+Specification 4.11.0 maps explicitly), plus input validation at the CLI boundary and
 security-relevant logging. Authentication, sessions, access control,
 cryptography, web front-end and API chapters do not apply: Console has no such
 surface.

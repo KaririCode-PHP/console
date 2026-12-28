@@ -4,18 +4,29 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-28
+
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - A listener that throws on `CommandStarted` no longer stops the command (see *Fixed*).
   To refuse a command, use a middleware that returns a result without calling `$next`.
 - The tests that inject hostile input or a fault are grouped as `fail-closed`,
   and `composer security` runs them. New tests cover a terminal that cannot hide
   a password and a rejected value that must stay out of logs and spans.
-- Development only: CI runs KaririCode DevKit 1.14.0 with its own rule for
+- Development only: CI runs KaririCode DevKit 1.15.0 with its own rule for
   cognitive complexity (Specification 4.10.1, E-099); the limit per method
   stays 15.
 - Development only: the Linux CI job checks the signed tag, the source commit,
   the digest and the attestation of the DevKit before it runs it.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Fixed
 

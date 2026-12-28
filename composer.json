@@ -1,6 +1,6 @@
 {
     "name": "kariricode/console",
-    "description": "KaririCode Console — terminal command framework (ARFA 1.3 L1, Specification 4.8.1)",
+    "description": "KaririCode Console — terminal command framework (ARFA 1.3 L1, Specification 4.11.0)",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -20,7 +20,7 @@
         "php": "^8.4",
         "ext-mbstring": "*",
         "kariricode/contract": "^2.14.1",
-        "kariricode/exception": "^2.1",
+        "kariricode/exception": "^3.0",
         "kariricode/router": "^6.0",
         "psr/event-dispatcher": "^1.0",
         "psr/log": "^3.0"
@@ -82,7 +82,8 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
+            "error-code-range": "CN 9000–9099",
             "providers": [
                 "KaririCode\\Console\\Provider\\ConsoleServiceProvider"
             ]

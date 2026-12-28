@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Version | 7.0.0 |
+| Version | 7.1.0 |
 | Status | Accepted |
 | ARFA | 1.3 — **Level 1 (Structural)**: P1, P4, P5 |
-| Standard | KaririCode Specification 4.8.1 · ARFA 1.3 |
-| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^2.1, `kariricode/router` ^6.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
+| Standard | KaririCode Specification 4.11.0 · ARFA 1.3 |
+| Runtime | PHP ^8.4, `ext-mbstring`, `kariricode/contract` ^2.14.1, `kariricode/exception` ^3.0, `kariricode/router` ^6.0 (ADR-018), `psr/log`, `psr/event-dispatcher`; optional `ext-pcntl`, `ext-posix`, `ext-tokenizer` |
 | Error codes | 9000–9099, prefix CN: one final class per code (ADR-003, ADR-019) |
 
 ---

@@ -392,7 +392,7 @@ final class SpecConformanceTest extends TestCase
 
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'] ?? null);
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'] ?? null, 'G4 needs asvs.level too');
-        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'] ?? null);
+        self::assertSame('4.11.0', $composer['extra']['kariricode']['spec'] ?? null);
     }
 
     /** §29.2: no mutable static/global state. */
