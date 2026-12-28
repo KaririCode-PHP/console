@@ -20,11 +20,12 @@ All notable changes to KaririCode\Console are documented here.
 ### Fixed
 
 - A message that the output takes only in part is written to its end, or the command
-  fails with exit code 1 and CN_9007. A report sent to a disk that filled up, or to a
-  non-blocking pipe with a slow reader, used to end incomplete with exit code 0.
+  fails with CN_9007 and exit code 1, or 75 under sysexits. A report sent to a disk that
+  filled up, or to a non-blocking pipe with a slow reader, used to end incomplete with
+  exit code 0. Send long reports to a blocking stream.
 - A failure keeps its exit code when the error output cannot be written, for example a
-  closed or full stderr. PHP used to end with 255 instead. `--version` also exits 1 with
-  CN_9007, and no longer with a stack trace, when it cannot write.
+  closed or full stderr. PHP used to end with 255 instead. `--version` fails with CN_9007
+  too, and no longer with a stack trace, when it cannot write.
 - A command given to `Application::add()`, or registered with a factory, is kept when a
   loader finds its class too, for example in a directory of `scan_paths`. The loader used
   to replace it, and a command with constructor arguments ended on an
