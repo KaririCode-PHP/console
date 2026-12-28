@@ -149,7 +149,7 @@ final class TelemetryMiddlewareTest extends TestCase
     {
         $valid = ['name' => 'x', 'traceId' => TraceId::generate(), 'spanId' => '0123456789abcdef', 'startUnixNano' => 10, 'endUnixNano' => 11, 'attributes' => []];
 
-        foreach ([['spanId' => str_repeat('0', 16)], ['spanId' => 'XYZ'], ['endUnixNano' => 9]] as $override) {
+        foreach ([['spanId' => str_repeat('0', 16)], ['spanId' => 'XYZ'], ['spanId' => "0123456789abcdef\n"], ['endUnixNano' => 9]] as $override) {
             try {
                 new CommandSpan(...array_replace($valid, $override));
                 self::fail('accepted ' . json_encode($override));

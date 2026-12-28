@@ -70,7 +70,7 @@ final class CompletionCommand implements Command
      * names and `complete` invocations: anything else could inject code into
      * the generated script (CWE-78), so it is rejected, never escaped.
      */
-    private const string PROGRAM_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/';
+    private const string PROGRAM_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9_.-]*\z/';
 
     public string $name {
         get => 'completion';

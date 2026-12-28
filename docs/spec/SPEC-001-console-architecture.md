@@ -145,7 +145,7 @@ its old aliases; an alias may not shadow another command's name or alias. A
 loader does the same with each class it finds, except when the command of that
 name has the same class and a factory, as one given to `add()` has: it would
 lose its constructor arguments. Command names and aliases must match
-`^[A-Za-z0-9][A-Za-z0-9:._-]*$` because they are spliced into generated
+`^[A-Za-z0-9][A-Za-z0-9:._-]*\z` because they are spliced into generated
 shell code (§10).
 
 ## §5 Input

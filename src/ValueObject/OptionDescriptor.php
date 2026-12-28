@@ -52,11 +52,11 @@ final readonly class OptionDescriptor
     /** @throws InvalidOptionDefinitionException when the name or the shortcut is malformed */
     private static function checkName(string $name, ?string $shortcut): void
     {
-        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*$/', $name) !== 1) {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*\z/', $name) !== 1) {
             throw InvalidOptionDefinitionException::malformedName($name);
         }
 
-        if ($shortcut !== null && preg_match('/^[A-Za-z0-9]$/', $shortcut) !== 1) {
+        if ($shortcut !== null && preg_match('/^[A-Za-z0-9]\z/', $shortcut) !== 1) {
             throw InvalidOptionDefinitionException::malformedShortcut($name, $shortcut);
         }
     }

@@ -63,7 +63,7 @@ final readonly class CommandSpan
         public int $endUnixNano,
         public array $attributes,
     ) {
-        if (preg_match('/^(?!0{16})[0-9a-f]{16}$/', $spanId) !== 1) {
+        if (preg_match('/^(?!0{16})[0-9a-f]{16}\z/', $spanId) !== 1) {
             throw InvalidTraceException::malformedSpanId();
         }
 

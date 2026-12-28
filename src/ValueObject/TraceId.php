@@ -27,7 +27,7 @@ use KaririCode\Console\Exception\InvalidTraceException;
  *
  * $traceId = TraceId::generate();
  *
- * assert(preg_match('/^[0-9a-f]{32}$/', $traceId->value) === 1);
+ * assert(preg_match('/^[0-9a-f]{32}\z/', $traceId->value) === 1);
  * assert(new TraceId($traceId->value)->value === $traceId->value);
  * ```
  *
@@ -42,7 +42,7 @@ use KaririCode\Console\Exception\InvalidTraceException;
  */
 final readonly class TraceId
 {
-    private const string PATTERN = '/^(?!0{32})[0-9a-f]{32}$/';
+    private const string PATTERN = '/^(?!0{32})[0-9a-f]{32}\z/';
 
     /** @throws InvalidTraceException when $value is not a valid W3C trace-id */
     public function __construct(public string $value)

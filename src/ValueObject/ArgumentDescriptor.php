@@ -48,7 +48,7 @@ final readonly class ArgumentDescriptor
         public mixed $default = null,
         public bool $isArray = false,
     ) {
-        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*$/', $name) !== 1) {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_:.-]*\z/', $name) !== 1) {
             throw InvalidArgumentDefinitionException::malformedName($name);
         }
 

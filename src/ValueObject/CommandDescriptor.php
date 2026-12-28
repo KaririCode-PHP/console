@@ -56,7 +56,7 @@ final readonly class CommandDescriptor
      * (bash case patterns, zsh arrays, fish conditions), so they are
      * restricted to characters that are inert in all three shells.
      */
-    private const string NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:._-]*$/';
+    private const string NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:._-]*\z/';
 
     /**
      * @param class-string $className Unverified: loader maps may name any class;

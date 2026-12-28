@@ -37,6 +37,10 @@ All notable changes to KaririCode\Console are documented here.
   `C:\Users\`, leaves the tag after it alone. The tag was printed, and its style stayed
   on until the end of the message. The escaped text now has a DEL character after that
   backslash, which `format()` removes.
+- A line feed at the end is refused, like any other character that is not allowed, in the
+  name or an alias of a command, the name of an argument, the name or the shortcut of an
+  option, a trace id, a span id and the value of `completion --program`. The completion
+  script used to come out broken, with exit code 0.
 
 ### Documentation
 
