@@ -71,8 +71,11 @@ final class SignalMiddlewareTest extends TestCase
     #[Test]
     public function restoresTheHandlerOfASignalThatIsNamedTwice(): void
     {
-        self::dispatchThrough(self::worker(accept: true, signo: SIGTERM, subscribed: [Signal::Terminate, Signal::Terminate]));
+        $command = self::worker(accept: true, signo: SIGHUP, subscribed: [Signal::Terminate, Signal::Terminate, Signal::Hangup]);
 
+        self::dispatchThrough($command);
+
+        self::assertSame(Signal::Hangup, $command->received, 'the signal named after them is delivered');
         self::assertSame(SIG_DFL, pcntl_signal_get_handler(SIGTERM));
     }
 
