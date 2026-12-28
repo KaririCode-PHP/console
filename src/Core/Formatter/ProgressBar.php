@@ -19,13 +19,6 @@ use KaririCode\Console\Contract\Output;
  *
  * Stateful by design (it tracks position): a service, not a Value Object.
  *
- *   $bar = new ProgressBar($output, total: count($jobs));
- *   foreach ($jobs as $job) {
- *       $job->run();
- *       $bar->advance();
- *   }
- *   $bar->finish();
- *
  * Preconditions: total is 0 (unknown) or more; barWidth is at least 1.
  *
  * Thread-safety: not safe to share: it counts the progress of one task.

@@ -23,8 +23,6 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Supports table (default), JSON, and plain text output formats via
  * --format. Filtering by namespace prefix is available via --filter.
  *
- *   $application->dispatch(new ArgvInput(['list', '--format=json']), $output);
- *
  * Preconditions: the format option is table, json or plain.
  *
  * Thread-safety: reads the registry; safe once all commands are registered.

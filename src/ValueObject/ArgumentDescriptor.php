@@ -13,9 +13,6 @@ use KaririCode\Console\Exception\InvalidArgumentDefinitionException;
  * Required arguments must appear before optional ones in the definition
  * (enforced by ConcreteInputDefinition at addArgument() time).
  *
- *   new ArgumentDescriptor('env', 'Target environment');
- *   new ArgumentDescriptor('regions', 'Regions', required: false, default: ['eu'], isArray: true);
- *
  * Preconditions: a required argument has no default; an array default is a
  * list.
  *

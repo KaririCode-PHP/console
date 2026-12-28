@@ -14,8 +14,6 @@ use KaririCode\Console\ValueObject\TraceId;
  * Dispatched by EventMiddleware; listeners correlate it with the run's log
  * records and span through `$traceId`.
  *
- *   $dispatcher->dispatch(new CommandFinished(result: CommandResult::success('deploy'), traceId: TraceId::generate()));
- *
  * Preconditions: dispatched for any returned result, successful or not.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.

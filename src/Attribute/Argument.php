@@ -7,18 +7,16 @@ namespace KaririCode\Console\Attribute;
 use Attribute;
 
 /**
- * Declares a positional argument on a command class or DTO constructor parameter.
+ * Declares a positional argument on a constructor parameter of an input DTO.
  *
  * When applied to a constructor parameter inside a #[MapInput] DTO, the
  * name defaults to the parameter name and InputMapper handles wiring
  * automatically (ADR-004).
  *
- *   public function __construct(
- *       #[Argument(description: 'Target environment')] public string $environment,
- *   ) {}
- *
- * Preconditions: InputMapper reads it from constructor parameters; it takes
- * "required" from the parameter.
+ * Preconditions: InputMapper reads it only from the constructor parameters of a
+ * #[MapInput] DTO, never from a class. Whether the argument is required, and
+ * its default, come from the parameter: one with a default value is optional.
+ * InputMapper ignores the attribute's own $required and $default.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.
  *
@@ -63,7 +61,9 @@ final readonly class Argument
         /** Argument name; defaults to parameter name when used on constructor params. */
         public ?string $name = null,
         public string $description = '',
+        /** Ignored by InputMapper, which asks whether the parameter has a default. */
         public bool $required = true,
+        /** Ignored by InputMapper, which takes the default of the parameter. */
         public mixed $default = null,
         public bool $isArray = false,
     ) {}

@@ -30,9 +30,6 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  *
  * Renamed from InteractiveHelper in 4.3.0 (Specification 4.8.1 §18: no Helper names).
  *
- *   $prompter = new Prompter($input, $output);
- *   $database = $prompter->select('Database', ['MySQL', 'PostgreSQL']);
- *
  * Preconditions: a non-interactive input makes every prompt return its default
  * without reading.
  *

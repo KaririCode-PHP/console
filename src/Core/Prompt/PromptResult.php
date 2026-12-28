@@ -14,8 +14,6 @@ use KaririCode\Console\Exception\InvalidAnswerException;
  * commands that behave differently when a user actively confirms vs.
  * silently accepts the default (ARFA 1.3 P1).
  *
- *   $retries = $prompter->text('Retries', default: '3')->asInt();
- *
  * Preconditions: asBoolean() and asInt() throw InvalidAnswerException on other
  * text.
  *

@@ -13,11 +13,6 @@ use KaririCode\Console\ValueObject\TraceId;
 /**
  * Carries everything one command run needs through the middleware pipeline.
  *
- *   $context = new ConcreteCommandContext(
- *       commandName: 'deploy', input: $input, output: $output,
- *       command: $command, traceId: TraceId::generate(),
- *   );
- *
  * Preconditions: the input was parsed against the definition of the same
  * command.
  *

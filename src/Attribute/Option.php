@@ -7,18 +7,16 @@ namespace KaririCode\Console\Attribute;
 use Attribute;
 
 /**
- * Declares a named option (--flag or --key=value) on a command class or DTO constructor parameter.
+ * Declares a named option (--flag or --key=value) on a constructor parameter of an input DTO.
  *
  * When applied to a constructor parameter inside a #[MapInput] DTO, the
  * name defaults to the parameter name and InputMapper handles wiring
  * automatically (ADR-004).
  *
- *   public function __construct(
- *       #[Option(shortcut: 't', isArray: true)] public array $tag = [],
- *   ) {}
- *
- * Preconditions: the shortcut is one letter or digit; a flag (acceptsValue:
- * false) takes no value default.
+ * Preconditions: InputMapper reads it only from the constructor parameters of a
+ * #[MapInput] DTO, never from a class. The default of the parameter counts; the
+ * attribute's own $default counts only when the parameter has none. The shortcut
+ * is one letter or digit; a flag (acceptsValue: false) takes no value default.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.
  *
@@ -66,6 +64,7 @@ final readonly class Option
         public ?string $name = null,
         public string $description = '',
         public ?string $shortcut = null,
+        /** Used only when the parameter has no default of its own. */
         public mixed $default = null,
         public bool $acceptsValue = true,
         public bool $isArray = false,

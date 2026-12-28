@@ -18,7 +18,7 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *   name        string  application name shown by help and list
  *   version     string  application version shown by --version
  *   scan_paths  array   directories searched for #[AsCommand] classes
- *   debug       bool    free-form flag for the host application
+ *   debug       bool    read by the host application, not by this package
  *   sysexits    bool    exit with the sysexits(3) code of each failure (ADR-017)
  *
  * Preconditions: none; the provider holds no state.

@@ -15,9 +15,6 @@ use KaririCode\Router\Core\NormalizedRequest;
  * GraphQL, WebSocket and SSE: the method is RUN and the path is the command
  * name, `/cache:clear` for `cache:clear` (ADR-018).
  *
- *   $routes->route([ConsoleNormalizer::METHOD], '/cache:clear', ClearCache::class);
- *   $normalized = (new ConsoleNormalizer())->normalize($context); // RUN /cache:clear
- *
  * The CommandContext travels as the original request, so a handler reads
  * the input, the output and the trace ID from it.
  *

@@ -18,9 +18,6 @@ use KaririCode\Console\ValueObject\CommandResult;
  * Composition uses array_reduce to build a single callable; no recursion,
  * no stack overflow risk regardless of middleware count.
  *
- *   $pipeline = (new MiddlewarePipeline())->pipe(new TimingMiddleware());
- *   $result   = $pipeline->run($context, $terminal);
- *
  * Preconditions: the first middleware piped is the outermost one.
  *
  * Thread-safety: immutable: pipe() returns a copy; safe to share.

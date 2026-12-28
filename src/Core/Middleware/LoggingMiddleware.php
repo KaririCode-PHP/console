@@ -19,8 +19,6 @@ use Psr\Log\LogLevel;
  * record carries `command` and `trace_id` (E-021); command arguments are
  * never logged (personal data).
  *
- *   $application->addMiddleware(new LoggingMiddleware($psrLogger));
- *
  * Preconditions: the logger is a PSR-3 logger.
  *
  * Thread-safety: keeps no state; as safe as the logger.

@@ -9,8 +9,6 @@ use KaririCode\Console\Exception\InvalidSourceLocationException;
 /**
  * Position of a diagnostic in a source file (1-based line and column).
  *
- *   $diagnostics->diagnostic(Severity::Error, 'Missing strict_types', new SourceLocation('src/Foo.php', line: 3));
- *
  * Preconditions: line and column are 1-based; a column needs a line.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.

@@ -17,8 +17,6 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * CommandFinished for any result or CommandFailed for a throwable, which is
  * re-thrown untouched so Application still converts it.
  *
- *   $application->addMiddleware(new EventMiddleware($psr14Dispatcher));
- *
  * Preconditions: the dispatcher is a PSR-14 dispatcher.
  *
  * Thread-safety: keeps no state; as safe as the dispatcher.

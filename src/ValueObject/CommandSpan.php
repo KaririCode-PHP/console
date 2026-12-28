@@ -13,11 +13,6 @@ use KaririCode\Console\Exception\InvalidTraceException;
  * Exporters convert it into a real OTel span; Console itself stays free of
  * any telemetry dependency (ADR-010).
  *
- *   $bridge->exportSpan(new CommandSpan(
- *       name: 'deploy', traceId: $traceId, spanId: 'a1b2c3d4e5f60718',
- *       startUnixNano: $start, endUnixNano: $end, attributes: ['process.exit.code' => 0],
- *   ));
- *
  * Preconditions: spanId is 16 lowercase hex digits, not all zero; the end is
  * not before the start.
  *

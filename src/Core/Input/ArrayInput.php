@@ -20,8 +20,6 @@ use KaririCode\Console\ValueObject\ArgumentDescriptor;
  * required arguments checked, defaults applied, array values normalised),
  * so a command tested with ArrayInput behaves as it will from the shell.
  *
- *   new ArrayInput(['name' => 'Walmir'], ['shout' => true, 'tag' => ['a', 'b']])
- *
  * Option keys may be written with or without leading dashes. There are no
  * raw tokens, so Application::dispatch() does not apply; use run().
  *

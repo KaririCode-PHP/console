@@ -19,10 +19,6 @@ use KaririCode\Console\ValueObject\CommandDescriptor;
  * created on demand to keep memory usage proportional to invocation
  * count rather than registry size.
  *
- *   $registry = new CommandRegistry();
- *   $registry->addLoader(new ExplicitCommandLoader(['deploy' => DeployCommand::class]));
- *   $descriptor = $registry->get('deploy');
- *
  * Preconditions: an alias belongs to one command; loaders run on the first
  * read.
  *

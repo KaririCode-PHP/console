@@ -26,8 +26,6 @@ use KaririCode\Console\ValueObject\CommandSpan;
  * When a Throwable crosses it, process.exit.code is the code Application
  * will return, so give it the application's ExitCodePolicy (ADR-017).
  *
- *   $application->addMiddleware(new ObservabilityMiddleware($bridge, $application->exitCodes));
- *
  * Preconditions: the bridge callbacks must not throw: their exception would
  * fail the command.
  *

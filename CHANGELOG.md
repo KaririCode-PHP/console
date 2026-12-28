@@ -11,6 +11,9 @@ All notable changes to KaririCode\Console are documented here.
   of 15 and all other locked tools and existing quality controls.
 - Verify the Linux CI installer against the pinned signed tag, source commit,
   PHAR digest and attestation; retain the independent Windows suite unchanged.
+- The tests that inject hostile input or a fault are grouped as `fail-closed`,
+  and `composer security` runs them. New tests cover a terminal that cannot hide
+  a password and a rejected value that must stay out of logs and spans.
 
 ### Documentation
 
@@ -18,6 +21,12 @@ All notable changes to KaririCode\Console are documented here.
   families (Specification 4.11.0 §17.2, E-101).
 - The README no longer says that `Prompter::spin()` animates: it prints the
   label, runs the work and prints a check mark.
+- `#[Argument]` and `#[Option]` say where their default comes from: the
+  constructor parameter. `InputMapper` ignores `required` and `default` of
+  `#[Argument]`, and reads neither attribute from a class.
+- `ConfiguratorBridge::isDebug()` says that the application reads
+  `console.debug`; the package does not.
+- The docblocks no longer repeat an old sketch beside the example that runs.
 
 ## [7.0.0] - 2026-12-22
 

@@ -20,11 +20,6 @@ use KaririCode\Console\Contract\Command;
  * not yet exist), so the factory closes over the Application after
  * construction (Value Object, Specification 4.8.1 §5.2).
  *
- *   $registry->register(new CommandDescriptor(
- *       name: 'cache:warm', description: 'Warms the cache',
- *       className: WarmCommand::class, aliases: ['warm'],
- *   ));
- *
  * Preconditions: name and aliases start with a letter or digit and hold
  * letters, digits and ":._-".
  *

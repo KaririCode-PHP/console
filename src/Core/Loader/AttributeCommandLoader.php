@@ -20,8 +20,6 @@ use KaririCode\Console\Contract\CommandLoader;
  * Discovery result is memoised so repeated calls within the same
  * request never re-scan the filesystem.
  *
- *   $registry->addLoader(new AttributeCommandLoader([__DIR__ . '/src/Core/Command']));
- *
  * Preconditions: every path is a directory and the autoloader can load the
  * classes in it.
  *

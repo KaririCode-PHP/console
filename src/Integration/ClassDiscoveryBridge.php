@@ -20,10 +20,6 @@ use KaririCode\Console\Contract\CommandLoader;
  * type, so Console has zero hard dependency on that package, while a
  * non-callable is still rejected at construction (fail fast).
  *
- *   $registry->addLoader(new ClassDiscoveryBridge(
- *       static fn(string $attribute): array => $classIndex[$attribute] ?? [],
- *   ));
- *
  * Preconditions: the scanner returns class names that the autoloader can load.
  *
  * Thread-safety: not safe for a concurrent first load(); the result is then

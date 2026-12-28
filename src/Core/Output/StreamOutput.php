@@ -17,8 +17,6 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * Colour is enabled automatically only when the stream is an interactive
  * terminal and the user has not opted out (see supportsColor()).
  *
- *   $output = new StreamOutput(fopen('php://stderr', 'w'), Verbosity::Verbose);
- *
  * Preconditions: the stream is open and writable; colour is used only when it
  * is a terminal.
  *

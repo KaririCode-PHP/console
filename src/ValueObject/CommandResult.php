@@ -12,9 +12,6 @@ use KaririCode\Console\Enum\ExitCode;
  * Carries the exit code and optional diagnostic message.
  * Produced by Application::run() and returned to the CLI entry-point.
  *
- *   $result = CommandResult::failure('deploy', 'remote refused', durationMs: 12.5);
- *   exit($result->toExitInt());
- *
  * Preconditions: the duration is in milliseconds.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.

@@ -15,11 +15,6 @@ use KaririCode\Console\Enum\Verbosity;
  * is always consistent regardless of row count (ARFA 1.3 P1 —
  * immutable state: widths are computed once before rendering begins).
  *
- *   (new TableFormatter($output))
- *       ->setHeaders(['Command', 'Description'])
- *       ->addRow(['deploy', 'Deploys the application'])
- *       ->render();
- *
  * Preconditions: the headers set the number of columns; cells are strings or
  * cast to string.
  *

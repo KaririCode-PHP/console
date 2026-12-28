@@ -13,8 +13,6 @@ use KaririCode\Console\Contract\CommandLoader;
  * Use when attribute scanning is too expensive (e.g., large vendor
  * trees) or when deterministic ordering is required for tests.
  *
- *   $registry->addLoader(new ExplicitCommandLoader(['cache:warm' => WarmCommand::class]));
- *
  * Preconditions: the map goes from command name to class name; classes are
  * checked when run.
  *

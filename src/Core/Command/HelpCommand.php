@@ -25,8 +25,6 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * commands. With a command name: its description, usage synopsis,
  * arguments, options (with defaults) and aliases.
  *
- *   $application->dispatch(new ArgvInput(['help', 'deploy']), $output);
- *
  * Preconditions: the application it describes holds the command named in the
  * argument.
  *

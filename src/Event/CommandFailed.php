@@ -13,8 +13,6 @@ use KaririCode\Console\ValueObject\TraceId;
  * Dispatched by EventMiddleware; listeners correlate it with the run's log
  * records and span through `$traceId`.
  *
- *   $dispatcher->dispatch(new CommandFailed(commandName: 'deploy', traceId: TraceId::generate(), error: $exception));
- *
  * Preconditions: dispatched by EventMiddleware before the throwable is
  * re-thrown.
  *

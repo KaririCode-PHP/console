@@ -16,10 +16,6 @@ use KaririCode\Console\Enum\Verbosity;
  * `app list --format=json | jq` never receives an error message as JSON
  * input (POSIX: diagnostics belong on standard error).
  *
- *   $output = new ConsoleOutput();
- *   $output->writeln('<info>done</info>');
- *   $output->errorOutput->writeln('<e>failed</e>');
- *
  * Preconditions: STDOUT and STDERR can be opened.
  *
  * Thread-safety: the process streams are shared: concurrent writers interleave.

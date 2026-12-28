@@ -14,9 +14,6 @@ use KaririCode\Console\Exception\InvalidTraceException;
  * lowercase hex characters, never all zeros, so an exporter can use it as
  * the OpenTelemetry trace id unchanged.
  *
- *   $traceId = TraceId::generate();
- *   $logger->info('console.command.start', ['trace_id' => $traceId->value]);
- *
  * Preconditions: a value given is 32 lowercase hex digits, not all zero.
  *
  * Thread-safety: immutable; safe to share between fibers and threads.

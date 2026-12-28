@@ -16,10 +16,8 @@ use KaririCode\Console\ValueObject\CommandResult;
  * alone, so every outer layer — logs, events, metrics — sees the same
  * execute-only duration instead of Application's run()-wide estimate.
  *
- *   $application->addMiddleware(new TimingMiddleware()); // last added = innermost
- *
- * Preconditions: place it innermost to time the command without the other
- * layers.
+ * Preconditions: place it innermost, which means add it last, to time the
+ * command without the other layers.
  *
  * Thread-safety: keeps no state.
  *

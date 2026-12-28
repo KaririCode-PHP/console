@@ -20,7 +20,7 @@ use KaririCode\Console\Exception\InvalidSettingException;
  *   name        string        application name        (default Application::DEFAULT_NAME)
  *   version     string        application version     (default Application::DEFAULT_VERSION)
  *   scan_paths  list<string>  directories for #[AsCommand] discovery
- *   debug       bool          free-form flag for the host application
+ *   debug       bool          read by the host application, not by this package
  *   sysexits    bool          exit with the sysexits(3) code of each failure (default false, ADR-017)
  *
  * A setting that is absent or null reads as its default; one of another type
@@ -99,7 +99,11 @@ final class ConfiguratorBridge
         return array_values($paths);
     }
 
-    /** @throws InvalidSettingException when 'debug' is not a boolean (CN_9031) */
+    /**
+     * For the host application to read: nothing in this package calls it.
+     *
+     * @throws InvalidSettingException when 'debug' is not a boolean (CN_9031)
+     */
     public function isDebug(): bool
     {
         return $this->flag('debug');

@@ -28,11 +28,6 @@ use KaririCode\Contract\DI\ServiceProvider;
  * kariricode/contract service provider, register() binds Application as a
  * singleton the container builds on first resolution (ADR-016).
  *
- *   $app = (new ConsoleServiceProvider(
- *       configurator:    new ConfiguratorBridge(fn() => $config['console']),
- *       instrumentation: new Instrumentation(logger: $psrLogger, events: $psr14Dispatcher),
- *   ))->build();
- *
  * Middleware order, outermost first:
  *   Observability → Logging → Events → Signal → Timing → execute()
  * The span covers the whole stack; Timing sits innermost so logs, events

@@ -391,15 +391,16 @@ Measured with PHP 8.4.23 (static) and PHP 8.4.26 + PCOV; tools and choices in AD
 §24: threat model in `docs/security/SECURITY.md`; ASVS 5.0.0 Level 1 assessment
 (70 requirements: 14 applicable and met, 56 not applicable; IDs checked against
 OWASP's CSV) in `docs/security/ASVS-5.0-L1-assessment.md`;
-`composer.lock` committed; `composer sbom` writes a CycloneDX SBOM (0 runtime
-components). Release signing is a release-time step.
+`composer.lock` committed; `composer sbom` writes a CycloneDX SBOM (5 runtime
+components). Releases are signed tags.
 
 Behaviour verified by execution: real `posix_kill` signals (a child ends with
 status 143 on the `SIG_DFL` path); colour detection and the password prompt on
 a real pseudo-terminal; completion in real bash, zsh and fish; process-level
 stdout/stderr separation.
 
-Not verified: Windows — the CI workflow has a Windows job, but it has not run.
+Windows: the CI workflow runs the test suite there too. The password prompt and
+completion checks above need Linux, and are skipped on Windows.
 
 ## §16 File Inventory (95 files)
 

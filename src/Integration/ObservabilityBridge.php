@@ -12,8 +12,6 @@ use KaririCode\Console\ValueObject\CommandSpan;
  * Both sinks are optional closures, so Console carries no OpenTelemetry
  * dependency; a missing sink simply drops that signal (ADR-010).
  *
- *   new ObservabilityBridge(histogram: $meter->record(...), spanExporter: $tracer->export(...));
- *
  * Preconditions: a callback left null drops that signal.
  *
  * Thread-safety: keeps no state; as safe as the callbacks.

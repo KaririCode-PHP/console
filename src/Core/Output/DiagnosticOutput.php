@@ -14,9 +14,6 @@ use KaririCode\Console\ValueObject\SourceLocation;
 /**
  * Decorator that adds structured diagnostics to any Output (ADR-006).
  *
- *   $diagnostics = new DiagnosticOutput($output, DiagnosticFormat::GitHub);
- *   $diagnostics->diagnostic(Severity::Error, 'Missing strict_types', new SourceLocation('src/Foo.php', 3));
- *
  * All diagnostic text is treated as untrusted: it is escaped for the
  * console formatter and, in GitHub mode, for the workflow-command grammar,
  * so a finding can never inject markup or CI commands.

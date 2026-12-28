@@ -16,9 +16,6 @@ use KaririCode\Console\Enum\Verbosity;
  * `--` is forwarded so the command's parser also treats what follows as
  * operands (POSIX Guideline 10).
  *
- *   $options = GlobalOptions::parse(['-v', 'deploy', '--', '-x'], interactive: true);
- *   // commandName 'deploy', verbosity Verbose, passthrough ['--', '-x']
- *
  * Preconditions: tokens exclude the script name; nothing after "--" is read as
  * a flag.
  *

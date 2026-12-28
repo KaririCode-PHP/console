@@ -13,8 +13,6 @@ use KaririCode\Console\Enum\Verbosity;
  * Settings are fixed: verbosity reads as Quiet and decoration as false;
  * assignments are accepted and ignored so callers need no special casing.
  *
- *   $application->run('cache:warm', new ArrayInput(), new NullOutput());
- *
  * Preconditions: none.
  *
  * Thread-safety: keeps no state; safe to share between fibers and threads.

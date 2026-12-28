@@ -13,12 +13,6 @@ use Psr\Log\LoggerInterface;
  * standards the ecosystem shares (PSR-3, PSR-14, Specification 4.8.1 §31); metrics and
  * spans use ObservabilityBridge until the ecosystem settles a metrics port.
  *
- *   new Instrumentation(
- *       logger: $psrLogger,
- *       events: $psr14Dispatcher,
- *       observability: new ObservabilityBridge($meter->record(...), $tracer->export(...)),
- *   );
- *
  * Preconditions: every sink is optional; a null one adds no middleware.
  *
  * Thread-safety: immutable; as safe as the sinks it holds.

@@ -16,10 +16,6 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * buffer holds exactly what a user would see: markup stripped when not
  * decorated, ANSI sequences when decorated.
  *
- *   $output = new BufferedOutput();
- *   $application->run('greet', new ArrayInput(['name' => 'Ana']), $output);
- *   // $output->buffer === "Hello, Ana!\n"
- *
  * Preconditions: the whole output fits in memory.
  *
  * Thread-safety: not safe to share between concurrent writers.

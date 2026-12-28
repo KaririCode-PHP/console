@@ -9,8 +9,6 @@ use KaririCode\Console\Exception\InvalidOptionDefinitionException;
 /**
  * Immutable descriptor for a command option (--flag or --key=value).
  *
- *   new OptionDescriptor('tag', 'Release tags', shortcut: 't', isArray: true);
- *
  * Preconditions: the shortcut is one letter or digit; a flag has no value
  * default and is not a list.
  *
