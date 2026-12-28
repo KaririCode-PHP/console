@@ -101,6 +101,7 @@ final class BuiltinCommandsTest extends TestCase
     // ── completion ───────────────────────────────────────────────────────
 
     /** Regression (CWE-78): --program was spliced raw into the generated script. */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function completionRejectsProgramNamesThatCouldInjectShellCode(): void

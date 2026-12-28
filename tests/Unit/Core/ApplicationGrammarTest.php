@@ -173,6 +173,7 @@ final class ApplicationGrammarTest extends TestCase
         self::assertSame(2, $app->dispatch(new ArgvInput($tokens), new SplitOutput()));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function errorTextIsEscapedSoInputCannotForgeMarkup(): void

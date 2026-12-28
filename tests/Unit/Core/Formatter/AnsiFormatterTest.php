@@ -66,6 +66,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertSame('oops</info>', (new AnsiFormatter(decorated: true))->format('oops</info>'));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapedTextRendersLiterallyInsideMarkup(): void
@@ -76,6 +77,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertSame('Error: name</e><info>forged', $formatter->format('<e>Error: ' . AnsiFormatter::escape($hostile) . '</e>'));
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapeNeutralisesTerminalControlSequences(): void
@@ -86,6 +88,7 @@ final class AnsiFormatterTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $escaped);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function escapeScrubsInvalidUtf8(): void

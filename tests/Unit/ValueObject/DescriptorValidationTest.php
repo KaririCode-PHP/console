@@ -110,6 +110,7 @@ final class DescriptorValidationTest extends TestCase
     }
 
     /** Names are spliced into completion scripts, so only inert characters are allowed. */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function commandNamesAndAliasesAreAllowListed(): void

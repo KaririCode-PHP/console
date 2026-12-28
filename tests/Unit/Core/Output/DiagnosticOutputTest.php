@@ -30,6 +30,7 @@ final class DiagnosticOutputTest extends TestCase
         self::assertSame("src/Foo.php:3:1: ERROR Missing strict_types\n", $inner->buffer);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function humanFormatNeutralisesMarkupAndEscapeSequences(): void
@@ -57,6 +58,7 @@ final class DiagnosticOutputTest extends TestCase
      * A newline in the payload would start a second, attacker-controlled
      * workflow command (the CVE-2020-15228 class of injection).
      */
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function githubFormatCannotInjectWorkflowCommands(): void

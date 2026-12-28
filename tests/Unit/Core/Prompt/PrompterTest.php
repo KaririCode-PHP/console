@@ -121,6 +121,7 @@ final class PrompterTest extends TestCase
         self::assertSame('s3cret', self::prompter("s3cret\n")->password('Secret')->value);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function choicesAreEscapedBeforeDisplay(): void

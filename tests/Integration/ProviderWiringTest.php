@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Integration;
 
+use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Event\CommandStarted;
 use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\Integration\ConfiguratorBridge;
 use KaririCode\Console\Integration\Instrumentation;
 use KaririCode\Console\Integration\ObservabilityBridge;
@@ -16,8 +18,10 @@ use KaririCode\Console\Tests\Fixture\RecordingDispatcher;
 use KaririCode\Console\Tests\Fixture\RecordingLogger;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandSpan;
+use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -80,6 +84,38 @@ final class ProviderWiringTest extends TestCase
         self::assertSame($traceId, $started->traceId->value);
         self::assertSame($traceId, $logger->records[0][2]['trace_id'] ?? null);
         self::assertSame($traceId, $logger->records[1][2]['trace_id'] ?? null);
+    }
+
+    /** What the operator typed may be personal or secret, so telemetry leaves it out even when the run fails. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aRejectedValueNeverReachesTheTelemetry(): void
+    {
+        $logger   = new RecordingLogger();
+        $spans    = [];
+        $provider = new ConsoleServiceProvider(instrumentation: new Instrumentation(
+            logger: $logger,
+            observability: new ObservabilityBridge(spanExporter: static function (CommandSpan $span) use (&$spans): void {
+                $spans[] = $span;
+            }),
+        ));
+        $app = $provider->build()->add(new StubCommand(
+            'login',
+            define: static function (InputDefinition $definition): void {
+                $definition->addOption(new OptionDescriptor('pin', 'Numeric code'));
+            },
+            body: static fn(): ExitCode => throw InvalidOptionValueException::notAnInteger('pin'),
+        ));
+
+        self::assertNotSame(0, $app->dispatch(new ArgvInput(['login', '--pin=s3cret-value']), new BufferedOutput()));
+
+        $error = $logger->records[1][2]['exception'] ?? null;
+        self::assertInstanceOf(InvalidOptionValueException::class, $error);
+        self::assertStringNotContainsString('s3cret-value', $error->getMessage());
+
+        unset($logger->records[1][2]['exception']);
+        self::assertStringNotContainsString('s3cret-value', json_encode([$logger->records, $spans], JSON_THROW_ON_ERROR));
+        self::assertCount(1, $spans);
     }
 
     /** ADR-017: with 'sysexits' configured, the span and the process agree on the code. */

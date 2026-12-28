@@ -18,7 +18,7 @@ logs and to telemetry closures.
 | T3 | CI workflow-command injection through diagnostics | GitHub mode percent-encodes data and properties (`@actions/toolkit` rules) | `DiagnosticOutputTest` |
 | T4 | Secret disclosure or alteration at a password prompt | Echo disabled with `stty` only on a TTY, always restored (`finally`); **fails closed** when a TTY cannot hide input; the secret is used exactly as typed (ASVS V6.2.8) | `PasswordPromptTest` (real pseudo-terminal), `PrompterTest` |
 | T5 | Loading unintended code through discovery | Only autoloadable classes implementing `Command` under configured paths; files are never `include`d | `AttributeCommandLoaderTest`, `LoaderInstantiationTest` |
-| T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and the failure's message, which states its rule and never repeats what the operator typed or a value (E-047, ADR-019) | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest`, `NamedConstructorsTest` |
+| T6 | Personal data in telemetry (A09) | `process.command_args` never collected; logs carry command name, trace id, exit code, duration and the failure's message, which states its rule and never repeats what the operator typed or a value (E-047, ADR-019) | `TelemetryMiddlewareTest`, `LoggingMiddlewareTest`, `ProviderWiringTest`, `NamedConstructorsTest` |
 | T7 | A process that cannot be stopped (availability) | Asynchronous signal delivery; declined signals get their previous disposition | `SignalMiddlewareTest` (real `posix_kill`) |
 | T8 | Supply chain (A03) | Runtime dependencies limited to `kariricode/contract`, `kariricode/exception`, `kariricode/router` and two PSR interface packages; CI actions pinned by commit SHA; checklist below | `SpecConformanceTest`, `composer security` |
 
@@ -46,8 +46,10 @@ applicable, each ID checked against OWASP's official CSV.
 
 ## Fail-closed suite
 
-`composer security` runs `composer audit`, `kcode secret:scan` and the
-PHPUnit group `security` (the tests marked in the table above).
+`kcode test --group=fail-closed` runs the tests that inject hostile input or a
+fault into a control of the table above and expect a refusal or neutralised
+output. `composer security` runs it after `composer audit`, `kcode secret:scan`
+and the PHPUnit group `security`.
 
 ## Supply-chain checklist (§24)
 
@@ -56,7 +58,7 @@ PHPUnit group `security` (the tests marked in the table above).
 | `composer.lock` committed | Yes |
 | SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5): 5 runtime components (`kariricode/contract`, `kariricode/exception`, `kariricode/router`, `psr/event-dispatcher`, `psr/log`) |
 | Dependencies pinned | Locked in `composer.lock`; CI actions pinned by full commit SHA |
-| Release signed | Release-time step: sign the tag (`git tag -s`) — not verifiable before a release |
+| Release signed | Releases are signed tags (`git tag -s`); check one with `git tag -v` |
 | Secret scanning | `kcode secret:scan` — clean |
 
 ## Reporting

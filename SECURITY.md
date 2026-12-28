@@ -39,6 +39,6 @@ is not a backport commitment unless it is explicitly listed as maintained.
 ## Verification
 
 `composer security` = `composer audit` + secret scan (`kcode secret:scan`)
-+ the PHPUnit `security` group. The threat model is in
++ the PHPUnit groups `security` and `fail-closed`. The threat model is in
 [docs/security/SECURITY.md](docs/security/SECURITY.md) and the Level 1 assessment in
 [docs/security/ASVS-5.0-L1-assessment.md](docs/security/ASVS-5.0-L1-assessment.md).
