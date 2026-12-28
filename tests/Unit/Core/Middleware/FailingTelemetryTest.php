@@ -87,11 +87,12 @@ final class FailingTelemetryTest extends TestCase
     #[Test]
     public function theErrorOutputNamesWhatFailed(Instrumentation $telemetry): void
     {
-        $output = new SplitOutput();
+        $output                    = new SplitOutput();
+        $output->stderr->decorated = true;
 
         self::runWith($telemetry, new StubCommand('orders:sync'), $output);
 
-        self::assertStringStartsWith("Telemetry failed: RuntimeException: disk full\n", $output->stderr->buffer);
+        self::assertStringStartsWith("\e[33mTelemetry failed: RuntimeException: disk full\e[0m\n", $output->stderr->buffer);
     }
 
     #[Test]

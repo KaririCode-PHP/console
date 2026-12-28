@@ -147,6 +147,10 @@ final class ApplicationExitCodeTest extends TestCase
 
         self::assertSame(1, self::app(ExitCodePolicy::Conventional, $command)->dispatch(new ArgvInput(['--version']), $broken));
         self::assertSame(75, self::app(ExitCodePolicy::Sysexits, $command)->dispatch(new ArgvInput(['--version']), $broken));
+
+        $full = new StreamOutput(NarrowStream::open(0, 80));   // takes nothing of the version, then the message
+        self::app(ExitCodePolicy::Conventional, $command)->dispatch(new ArgvInput(['--version']), $full);
+        self::assertSame("[CN_9007] Writing to the output stream failed.\n", NarrowStream::$written);
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────────

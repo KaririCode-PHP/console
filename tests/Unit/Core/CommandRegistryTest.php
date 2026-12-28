@@ -11,6 +11,7 @@ use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Core\Loader\ExplicitCommandLoader;
 use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Exception\CommandNotFoundException;
+use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -162,11 +163,12 @@ final class CommandRegistryTest extends TestCase
     public function aGivenCommandIsKeptWhenALoaderFindsItsClass(\Closure $give): void
     {
         $given = new StubCommand('stub');
-        $give($this->registry, $given, new ExplicitCommandLoader(['stub' => StubCommand::class]));
+        $give($this->registry, $given, new ExplicitCommandLoader(['stub' => StubCommand::class, 'cache:warm' => AliasedHiddenCommand::class]));
 
         (new Application($this->registry))->run('stub', new ArrayInput(), new NullOutput());
 
         self::assertSame(1, $given->executions);
+        self::assertTrue($this->registry->has('cache:warm'), 'the other classes of the loader');
     }
 
     #[Test]
