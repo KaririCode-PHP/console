@@ -118,6 +118,11 @@ final readonly class SignalMiddleware implements CommandMiddleware
 
         foreach ($signals as $signal) {
             $signo            = $signal->pcntlConstant();
+
+            if (isset($previous[$signo])) {
+                continue; // named twice: what is in force now is the handler of this command
+            }
+
             /** @var (callable(int, mixed=): void)|int $handler The PHPStan and Psalm stubs of pcntl_signal_get_handler() disagree; this is its documented return type (E-077). */
             $handler          = pcntl_signal_get_handler($signo); // @phpstan-ignore varTag.nativeType (stubs disagree; Psalm needs the handler signature pcntl_signal() declares)
             $previous[$signo] = $handler;
