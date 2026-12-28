@@ -15,6 +15,15 @@ All notable changes to KaririCode\Console are documented here.
   and `composer security` runs them. New tests cover a terminal that cannot hide
   a password and a rejected value that must stay out of logs and spans.
 
+### Fixed
+
+- A message that the output takes only in part is written to its end, or the command
+  fails with exit code 1 and CN_9007. A report sent to a disk that filled up, or to a
+  non-blocking pipe with a slow reader, used to end incomplete with exit code 0.
+- A failure keeps its exit code when the error output cannot be written, for example a
+  closed or full stderr. PHP used to end with 255 instead. `--version` also exits 1 with
+  CN_9007, and no longer with a stack trace, when it cannot write.
+
 ### Documentation
 
 - The README opens with what the library is for, its use cases and its feature

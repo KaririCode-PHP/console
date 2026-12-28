@@ -18,7 +18,8 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * terminal and the user has not opted out (see supportsColor()).
  *
  * Preconditions: the stream is open and writable; colour is used only when it
- * is a terminal.
+ * is a terminal. A non-blocking stream has to take a message faster than it
+ * fills up: write() does not wait.
  *
  * Thread-safety: not safe to share between concurrent writers.
  *
@@ -84,6 +85,7 @@ final class StreamOutput implements Output
 
     // ── Output contract ──────────────────────────────────────────────────
 
+    /** @throws OutputWriteException when the stream does not take the whole message: a closed pipe, a full disk */
     #[\Override]
     public function write(string $message, Verbosity $verbosity = Verbosity::Normal): void
     {
@@ -91,8 +93,16 @@ final class StreamOutput implements Output
             return;
         }
 
-        if (@fwrite($this->stream, $this->formatter->format($message)) === false) {
-            throw OutputWriteException::writeFailed();
+        $rest = $this->formatter->format($message);
+
+        while ($rest !== '') {
+            $written = @fwrite($this->stream, $rest);
+
+            if ($written === false || $written === 0) {
+                throw OutputWriteException::writeFailed();
+            }
+
+            $rest = substr($rest, $written);
         }
     }
 

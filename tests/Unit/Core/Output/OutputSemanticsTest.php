@@ -7,13 +7,16 @@ namespace KaririCode\Console\Tests\Unit\Core\Output;
 use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Core\Formatter\ProgressBar;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Core\Output\StreamOutput;
+use KaririCode\Console\Tests\Fixture\NarrowStream;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -198,7 +201,10 @@ final class OutputSemanticsTest extends TestCase
         new ProgressBar(new BufferedOutput(), total: 10, barWidth: 0);
     }
 
+    // ── Output that cannot be written ────────────────────────────────────
+
     /** Regression: fwrite() failures were not surfaced consistently. */
+    #[Group('fail-closed')]
     #[Test]
     public function streamOutputReportsFailedWrites(): void
     {
@@ -209,5 +215,38 @@ final class OutputSemanticsTest extends TestCase
         $this->expectExceptionCode(9007);
 
         (new StreamOutput($readOnly))->write('x');
+    }
+
+    /** Regression: the part that fitted on a disk that filled up counted as the whole report. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function streamOutputReportsAWriteThatIsCutShort(): void
+    {
+        $output = new StreamOutput(NarrowStream::open(6));
+
+        try {
+            $output->write('report of the day');
+            self::fail('a part of the message was taken for the whole');
+        } catch (OutputWriteException $e) {
+            self::assertSame(9007, $e->getCode());
+        }
+
+        self::assertSame('report', NarrowStream::$written);
+    }
+
+    #[Test]
+    public function streamOutputWritesTheRestOnceTheStreamTakesMore(): void
+    {
+        (new StreamOutput(NarrowStream::open(6, 0, 3, 0, 100)))->write('report of the day');
+
+        self::assertSame('report of the day', NarrowStream::$written);
+    }
+
+    #[Test]
+    public function streamOutputWritesNothingForAnEmptyMessage(): void
+    {
+        (new StreamOutput(NarrowStream::open()))->write('');
+
+        self::assertSame('', NarrowStream::$written);
     }
 }

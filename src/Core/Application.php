@@ -17,6 +17,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Enum\Verbosity;
 use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\ValueObject\CommandDescriptor;
@@ -177,9 +178,7 @@ final class Application
         }
 
         if ($options->wantsVersion) {
-            $output->writeln(AnsiFormatter::escape($this->name) . ' <info>' . AnsiFormatter::escape($this->version) . '</info>');
-
-            return ExitCode::Success->exitCode();
+            return $this->printVersion($output)->exitCode();
         }
 
         if ($options->wantsHelp) {
@@ -196,7 +195,8 @@ final class Application
     /**
      * Runs a command through the middleware pipeline and never throws:
      * every failure becomes a CommandResult and a message on the error
-     * output (stderr under ConsoleOutput).
+     * output (stderr under ConsoleOutput). When that output cannot be
+     * written, the result still tells the failure.
      *
      * Exit semantics come from the ExitCodePolicy (ADR-017). Conventional:
      * invalid usage (unknown option, missing or surplus argument) →
@@ -257,6 +257,19 @@ final class Application
 
     // ── Internals ────────────────────────────────────────────────────────
 
+    private function printVersion(Output $output): ExitCode
+    {
+        try {
+            $output->writeln(AnsiFormatter::escape($this->name) . ' <info>' . AnsiFormatter::escape($this->version) . '</info>');
+        } catch (OutputWriteException $e) {
+            $this->reportError($e, $output);
+
+            return $this->exitCodes->forFailure($e);
+        }
+
+        return ExitCode::Success;
+    }
+
     /** @throws InvalidOptionDefinitionException when the command claims a global option */
     private function defineInputFor(Command $command): InputDefinition
     {
@@ -286,20 +299,24 @@ final class Application
      */
     private function reportError(ConsoleException $error, Output $output): void
     {
-        $errors = $output->errorOutput;
         $origin = $error->getPrevious() ?? $error;
 
-        $errors->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
+        try {
+            $errors = $output->errorOutput;
+            $errors->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
 
-        if ($origin !== $error) {
-            $errors->writeln(AnsiFormatter::escape($origin::class . ': ' . $origin->getMessage()));
+            if ($origin !== $error) {
+                $errors->writeln(AnsiFormatter::escape($origin::class . ': ' . $origin->getMessage()));
+            }
+
+            $errors->writeln(
+                AnsiFormatter::escape(sprintf('%s at %s:%d', $origin::class, $origin->getFile(), $origin->getLine())),
+                Verbosity::Verbose,
+            );
+            $errors->writeln(AnsiFormatter::escape($origin->getTraceAsString()), Verbosity::Debug);
+        } catch (\Throwable) {
+            // The error output cannot be written: the exit code is what still tells the failure
         }
-
-        $errors->writeln(
-            AnsiFormatter::escape(sprintf('%s at %s:%d', $origin::class, $origin->getFile(), $origin->getLine())),
-            Verbosity::Verbose,
-        );
-        $errors->writeln(AnsiFormatter::escape($origin->getTraceAsString()), Verbosity::Debug);
     }
 
     /**

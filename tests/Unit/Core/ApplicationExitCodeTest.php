@@ -12,9 +12,12 @@ use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Exception\CommandExecutionException;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Core\Output\BufferedOutput;
+use KaririCode\Console\Core\Output\StreamOutput;
+use KaririCode\Console\Tests\Fixture\NarrowStream;
 use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Contract\Exception\NotFound;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -114,6 +117,36 @@ final class ApplicationExitCodeTest extends TestCase
         self::assertSame(ExitCode::Usage, self::app(ExitCodePolicy::Sysexits, $invalid)->run('user:show', new ArgvInput([]), new BufferedOutput())->exitCode);
         self::assertSame(ExitCode::Invalid, self::app(ExitCodePolicy::Conventional, $invalid)->run('user:show', new ArgvInput([]), new BufferedOutput())->exitCode);
         self::assertSame(75, self::app(ExitCodePolicy::Conventional, $retry)->run('queue:work', new ArgvInput([]), new BufferedOutput())->toExitInt(), 'a code the command returns is its own');
+    }
+
+    // ── Output that cannot be written ────────────────────────────────────
+
+    /** Regression: the exception of the error output left run(), and PHP ended with 255. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aFailureKeepsItsStatusWhenTheErrorOutputCannotBeWritten(): void
+    {
+        $app    = self::app(ExitCodePolicy::Conventional, self::throwing(self::userNotFound()));
+        $broken = new StreamOutput(NarrowStream::open());
+
+        self::assertSame(1, $app->dispatch(new ArgvInput(['user:show']), $broken), 'exception of the command');
+        self::assertSame(1, $app->dispatch(new ArgvInput(['user:shwo']), $broken), 'unknown command');
+        self::assertSame(2, $app->dispatch(new ArgvInput(['user:show', '--colour']), $broken), 'unknown option');
+        self::assertSame(
+            '[CN_9002] The command "user:show" ended on an exception it did not catch.',
+            $app->run('user:show', new ArgvInput([]), $broken)->errorMessage,
+        );
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aVersionThatCannotBeWrittenIsAFailure(): void
+    {
+        $command = new StubCommand('user:show');
+        $broken  = new StreamOutput(NarrowStream::open());
+
+        self::assertSame(1, self::app(ExitCodePolicy::Conventional, $command)->dispatch(new ArgvInput(['--version']), $broken));
+        self::assertSame(75, self::app(ExitCodePolicy::Sysexits, $command)->dispatch(new ArgvInput(['--version']), $broken));
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────────

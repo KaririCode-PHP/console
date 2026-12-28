@@ -51,7 +51,7 @@ app [global-flags] [command] [command-options/arguments]
 | Token | Effect |
 |---|---|
 | `-h`, `--help` | Runs `help` for the command (or the application) instead of executing it |
-| `-V`, `--version` | Prints `name version`, exits 0 |
+| `-V`, `--version` | Prints `name version`, exits 0, or as `run()` does when the output cannot be written (CN_9007) |
 | `-q`, `--quiet` | `Verbosity::Quiet` |
 | `-v`, `-vv`, `-vvv`, `--verbose` | `Verbose`, `VeryVerbose`, `Debug`, `Verbose` |
 | `-n`, `--no-interaction` | Prompts return their defaults |
@@ -74,7 +74,8 @@ letting `dispatch()` silently swallow the command's option.
 
 `run()` resolves, configures, parses and executes through the pipeline and
 never throws. Every failure becomes a `CommandResult` plus a message on
-`$output->errorOutput`:
+`$output->errorOutput`. When that output cannot be written, the message is
+lost and the result stays:
 
 | Condition | Exit (`Conventional`) | Exit (`Sysexits`) | Code |
 |---|---|---|---|
@@ -203,7 +204,7 @@ is not marked `#[MapInput]` or declares no constructor raises CN_9024.
 | Class | Behaviour |
 |---|---|
 | `ConsoleOutput` | Composes two `StreamOutput`s: stdout, and stderr as `$errorOutput`; settings kept in sync |
-| `StreamOutput` | One stream; fails with CN_9026 on a non-stream and CN_9007 on a failed write |
+| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk, a non-blocking pipe that is full) |
 | `BufferedOutput` | Same formatter and verbosity rules; `$buffer` holds what a user would see |
 | `NullOutput` | Discards; reads as `Quiet`, undecorated |
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
