@@ -251,6 +251,12 @@ wires: `ObservabilityMiddleware` (span covers everything) →
 when their bridge is configured (`Instrumentation`, §14). Middleware that
 observe failures re-throw; `run()` converts them (§3.3).
 
+What a logger, a listener or a telemetry callback throws is no failure of the
+command: the result or the exception of the command stays, and the error output
+gets the line `Telemetry failed: <class>: <message>`, escaped (§6.3). An
+exception of a `CommandStarted` listener does not stop the command either; a
+middleware does, by returning a result without calling `$next`.
+
 ## §8 Signals (ADR-008)
 
 For a `Signalable` command, `SignalMiddleware` enables
@@ -406,7 +412,7 @@ stdout/stderr separation.
 Windows: the CI workflow runs the test suite there too. The password prompt and
 completion checks above need Linux, and are skipped on Windows.
 
-## §16 File Inventory (95 files)
+## §16 File Inventory (97 files)
 
 | Directory | Files |
 |---|---|
@@ -417,12 +423,12 @@ completion checks above need Linux, and are skipped on Windows.
 | Core\Formatter | AnsiFormatter, ProgressBar, TableFormatter |
 | Core\Input | ArgvInput, ArrayInput, InputMapper |
 | Core\Loader | AttributeCommandLoader, ExplicitCommandLoader |
-| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, TimingMiddleware |
+| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, Telemetry, TimingMiddleware |
 | Core\Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
 | Core\Prompt | PromptResult, Prompter |
 | Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
 | Event | CommandFailed, CommandFinished, CommandStarted |
-| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |
+| Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSettingException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |
 | Integration | ClassDiscoveryBridge, ConfiguratorBridge, ConsoleNormalizer, Instrumentation, ObservabilityBridge |
 | Provider | ConsoleConfigProvider (contract `Configuration\ConfigProvider`), ConsoleServiceProvider (contract `DI\ServiceProvider`) |
 | ValueObject | ArgumentDescriptor, CommandDescriptor, CommandResult, CommandSpan, GlobalOptions, OptionDescriptor, SourceLocation, TraceId |

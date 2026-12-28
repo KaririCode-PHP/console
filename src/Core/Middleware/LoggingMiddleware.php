@@ -17,7 +17,8 @@ use Psr\Log\LogLevel;
  * error for a failed result) or `console.command.error` for a throwable,
  * which is passed under the `exception` key as PSR-3 §1.3 requires. Every
  * record carries `command` and `trace_id` (E-021); command arguments are
- * never logged (personal data).
+ * never logged (personal data). What the logger throws is one line on the
+ * error output; the command keeps its result or its exception.
  *
  * Preconditions: the logger is a PSR-3 logger.
  *
@@ -90,24 +91,24 @@ final readonly class LoggingMiddleware implements CommandMiddleware
     {
         $correlation = ['command' => $context->commandName, 'trace_id' => $context->traceId->value];
 
-        $this->logger->info('console.command.start', $correlation);
+        Telemetry::send(fn() => $this->logger->info('console.command.start', $correlation), $context->output);
 
         try {
             $result = $next($context);
         } catch (\Throwable $e) {
-            $this->logger->error('console.command.error', $correlation + ['exception' => $e]);
+            Telemetry::send(fn() => $this->logger->error('console.command.error', $correlation + ['exception' => $e]), $context->output);
 
             throw $e;
         }
 
-        $this->logger->log(
+        Telemetry::send(fn() => $this->logger->log(
             level: $result->isSuccess() ? LogLevel::INFO : LogLevel::ERROR,
             message: 'console.command.finish',
             context: $correlation + array_filter(
                 ['exit_code' => $result->toExitInt(), 'duration_ms' => $result->durationMs, 'error' => $result->errorMessage],
                 static fn(mixed $value): bool => $value !== null,
             ),
-        );
+        ), $context->output);
 
         return $result;
     }

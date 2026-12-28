@@ -15,7 +15,9 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 /**
  * Publishes the command lifecycle as PSR-14 events: CommandStarted, then
  * CommandFinished for any result or CommandFailed for a throwable, which is
- * re-thrown untouched so Application still converts it.
+ * re-thrown untouched so Application still converts it. What a listener
+ * throws is one line on the error output: it neither stops the command nor
+ * changes its result. A middleware can refuse a command.
  *
  * Preconditions: the dispatcher is a PSR-14 dispatcher.
  *
@@ -88,17 +90,17 @@ final readonly class EventMiddleware implements CommandMiddleware
     #[\Override]
     public function handle(CommandContext $context, callable $next): CommandResult
     {
-        $this->events->dispatch(new CommandStarted(commandName: $context->commandName, traceId: $context->traceId));
+        Telemetry::send(fn() => $this->events->dispatch(new CommandStarted(commandName: $context->commandName, traceId: $context->traceId)), $context->output);
 
         try {
             $result = $next($context);
         } catch (\Throwable $e) {
-            $this->events->dispatch(new CommandFailed(commandName: $context->commandName, traceId: $context->traceId, error: $e));
+            Telemetry::send(fn() => $this->events->dispatch(new CommandFailed(commandName: $context->commandName, traceId: $context->traceId, error: $e)), $context->output);
 
             throw $e;
         }
 
-        $this->events->dispatch(new CommandFinished(result: $result, traceId: $context->traceId));
+        Telemetry::send(fn() => $this->events->dispatch(new CommandFinished(result: $result, traceId: $context->traceId)), $context->output);
 
         return $result;
     }

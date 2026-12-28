@@ -26,8 +26,8 @@ use KaririCode\Console\ValueObject\CommandSpan;
  * When a Throwable crosses it, process.exit.code is the code Application
  * will return, so give it the application's ExitCodePolicy (ADR-017).
  *
- * Preconditions: the bridge callbacks must not throw: their exception would
- * fail the command.
+ * Preconditions: none. What a bridge callback throws is one line on the error
+ * output; the command keeps its result or its exception.
  *
  * Thread-safety: keeps no state; as safe as the bridge callbacks.
  *
@@ -119,9 +119,9 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
     /** @param array<string, int|string> $attributes */
     private function record(CommandContext $context, int $startUnixNano, int $elapsedNs, array $attributes): void
     {
-        $this->observability->recordHistogram(name: self::DURATION_METRIC, value: $elapsedNs / 1_000_000_000, attributes: $attributes);
+        Telemetry::send(fn() => $this->observability->recordHistogram(name: self::DURATION_METRIC, value: $elapsedNs / 1_000_000_000, attributes: $attributes), $context->output);
 
-        $this->observability->exportSpan(new CommandSpan(
+        Telemetry::send(fn() => $this->observability->exportSpan(new CommandSpan(
             name: $context->command->name,
             traceId: $context->traceId,
             spanId: self::newSpanId(),
@@ -131,7 +131,7 @@ final readonly class ObservabilityMiddleware implements CommandMiddleware
                 'process.executable.name' => self::executableName(),
                 'process.pid' => (int) getmypid(),
             ],
-        ));
+        )), $context->output);
     }
 
     /** W3C span-id: 8 random bytes, never all zeros. */

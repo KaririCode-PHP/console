@@ -26,8 +26,9 @@ logs and to telemetry closures.
 typed or a value; stderr shows the word of the command line a usage error
 rejects, escaped. An exception a command does not catch keeps its own
 message: it reaches stderr, and the PSR-3 logger as the `exception` of
-`console.command.error`. If a command throws with secrets in the message
-(e.g. a DSN), the host must redact them (§23.7 redaction processor).
+`console.command.error`. The message of a logger, a listener or a telemetry
+callback that throws reaches stderr, escaped. If one of these messages holds a
+secret (e.g. a DSN), the host must redact it (§23.7 redaction processor).
 
 ## ASVS 5.0 — Level 1 scope
 

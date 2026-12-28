@@ -428,6 +428,11 @@ Every log record, event and span of a run carries the same W3C trace id
 (`TraceId`), so they correlate. Spans follow the OTel CLI conventions;
 command arguments are never collected (PII). See ADR-010 and ADR-013.
 
+What a logger, a listener or a callback throws does not change the result of the
+command: its exit code or its exception stays, and stderr gets one line, such as
+`Telemetry failed: RuntimeException: Disk full`. A listener can therefore not stop
+a command; [middleware](#middleware) that returns without calling `$next` can.
+
 ## Signals
 
 ```php
@@ -544,7 +549,7 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 - Prompts do not detect that nobody is there. Without `-n`, a prompt under cron reads whatever stdin holds, and at its end returns the default, which for `confirm()` is yes unless you pass another. Run scheduled commands with `-n`, and give a dangerous question `default: false` ([ADR-007](docs/adr/ADR-007-interactive-prompts.md)).
 - A command found by a loader is created without constructor arguments; use `add()` or a descriptor with a factory for one that has dependencies. It then stays also when a loader finds its class, but another class that a loader finds under the same name takes its place at the first lookup ([ADR-001](docs/adr/ADR-001-command-discovery-strategy.md)).
 - Middleware, and so the telemetry, starts after the command line is accepted: an unknown command or an invalid option is reported on stderr and by the exit code, but leaves no log, event or span ([ADR-005](docs/adr/ADR-005-middleware-pipeline.md)).
-- The message of an exception that a command does not catch is printed on stderr and given to the logger as it is; keep passwords and connection strings out of it ([security notes](docs/security/SECURITY.md#threat-model)).
+- The message of an exception that a command does not catch is printed on stderr and given to the logger as it is, and that of a logger, a listener or a telemetry callback that fails is printed on stderr; keep passwords and connection strings out of them ([security notes](docs/security/SECURITY.md#threat-model)).
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
 

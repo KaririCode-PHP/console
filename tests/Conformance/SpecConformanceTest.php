@@ -364,7 +364,7 @@ final class SpecConformanceTest extends TestCase
             'Core\\Command\\CompletionCommand', 'Core\\Formatter\\ProgressBar', 'Core\\Formatter\\TableFormatter',
             'Core\\Output\\StreamOutput', 'Core\\Output\\ConsoleOutput', 'Core\\Output\\DiagnosticOutput', 'Core\\Prompt\\Prompter',
             'Core\\Middleware\\SignalMiddleware', 'Core\\Middleware\\LoggingMiddleware', 'Core\\Middleware\\EventMiddleware',
-            'Core\\Middleware\\ObservabilityMiddleware', 'Core\\Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
+            'Core\\Middleware\\ObservabilityMiddleware', 'Core\\Middleware\\Telemetry', 'Core\\Loader\\AttributeCommandLoader', 'Integration\\ClassDiscoveryBridge',
             'Integration\\ConfiguratorBridge', 'Integration\\ObservabilityBridge',
         ];
 

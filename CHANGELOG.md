@@ -11,6 +11,8 @@ All notable changes to KaririCode\Console are documented here.
   of 15 and all other locked tools and existing quality controls.
 - Verify the Linux CI installer against the pinned signed tag, source commit,
   PHAR digest and attestation; retain the independent Windows suite unchanged.
+- A listener that throws on `CommandStarted` no longer stops the command (see *Fixed*).
+  To refuse a command, use a middleware that returns a result without calling `$next`.
 - The tests that inject hostile input or a fault are grouped as `fail-closed`,
   and `composer security` runs them. New tests cover a terminal that cannot hide
   a password and a rejected value that must stay out of logs and spans.
@@ -27,6 +29,10 @@ All notable changes to KaririCode\Console are documented here.
   loader finds its class too, for example in a directory of `scan_paths`. The loader used
   to replace it, and a command with constructor arguments ended on an
   `ArgumentCountError`.
+- A logger, a listener or a telemetry callback that throws no longer changes the result
+  of a command. A command that had done its work ended with exit code 1, so a scheduler
+  could repeat it, and the exception of a command that failed was in no message. Both
+  stay now, and stderr gets one line that begins with `Telemetry failed:`.
 
 ### Documentation
 
