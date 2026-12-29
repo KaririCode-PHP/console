@@ -54,6 +54,24 @@ is not a backport commitment unless it is explicitly listed as maintained.
   blocked while any advisory is reported, so affected tooling is remediated
   before the next release.
 
+## Supply chain
+
+- Runtime dependencies: `kariricode/contract` (the interfaces of the service
+  provider and the configuration provider), `kariricode/exception` (the bases
+  and the categories of the exceptions), `kariricode/router` (the interface of
+  the console normalizer, ADR-018), `psr/log` and `psr/event-dispatcher` (the
+  logger and the event dispatcher that the application can pass in), and the PHP
+  extension mbstring (escaping and the width of text).
+- `composer.lock` and `devkit.lock` are committed. `composer security` audits
+  the runtime and the toolchain, scans the tree for secrets and runs the tests
+  of the groups `security` and `fail-closed`. CI runs it on `main` and on every
+  pull request.
+- `composer sbom` writes a CycloneDX 1.5 document from both locks. Run it on the
+  tag of the release that you use.
+- CI checks the signed tag, the SHA-256 and the build attestation of KaririCode
+  DevKit before it runs, and pins every action by its full commit SHA.
+- Each release since 4.6.0 is a signed tag (Specification 4.11.0 §32.2).
+
 ## Verification
 
 `composer security` = `composer audit` + secret scan (`kcode secret:scan`)

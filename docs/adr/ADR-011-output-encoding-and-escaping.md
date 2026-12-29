@@ -54,3 +54,19 @@ an encoding the escaper did not anticipate.
 - KaririCode Spec v4.3.3 §20 (security philosophy), §23 (controls)
 - CWE-78, CWE-150; CVE-2020-15228 (GitHub Actions workflow commands)
 - no-color.org; fish shell manual, "Quotes"; zsh `_arguments` documentation
+
+## Amendment — 7.1.0 (2026-12-28)
+
+The allow-lists of identifiers let a line feed pass at the end of a name, and
+a completion script with such a name came out broken, with exit code 0. Since
+7.1.0 it is refused like any other character that is not on the list: in the
+name of an argument (CN_9020), the name or the shortcut of an option (CN_9021),
+the name or an alias of a command (CN_9022), and the value of `--program` (exit
+code 2, or 64 under sysexits). The same holds for the trace ids and span ids of
+ADR-013 (CN_9028).
+
+7.0.0 accepted these names. KaririCode Specification 4.11.0 §32.3 does not
+allow a minor version to narrow what it accepts. It is therefore an exception
+of this package, to correct a wrong result, and the README names it under
+*Compatibility*. It does not wait for 8.0, because until then a completion
+script could come out broken without an error.

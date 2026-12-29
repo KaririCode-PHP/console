@@ -655,6 +655,13 @@ The records of earlier versions stay in [docs/quality](docs/quality).
 
 The public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
+7.1.0 makes two exceptions, to correct wrong results:
+
+- A name or an id that ends in a line feed is refused, like one with any other character that is not allowed: the name or an alias of a command (`InvalidCommandException`, CN_9022), the name of an argument (`InvalidArgumentDefinitionException`, CN_9020), the name or the shortcut of an option (`InvalidOptionDefinitionException`, CN_9021), a trace id or a span id (`InvalidTraceException`, CN_9028), and the value of `completion --program` (exit code 2, or 64 under sysexits). 7.0.0 accepted it, and a completion script with such a name came out broken. Trim a name or an id that you read from a file ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- A message that the output takes only in part is written to its end, or the write fails with `OutputWriteException` (CN_9007) and the command ends with exit code 1, or 75 under sysexits. 7.0.0 lost the rest, and the command could end with 0. A stream filter or a stream wrapper of your own has to report how many bytes it took: if it does not, the write fails, or repeats the message without an end when the output is non-blocking ([ADR-020](docs/adr/ADR-020-a-message-is-written-whole.md)).
+
+They did not wait for 8.0, because until then a script or a scheduler could take a broken completion script or an incomplete report as a good one.
+
 ## Development
 
 The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
@@ -706,6 +713,7 @@ Security scope and threat model: [SECURITY.md](docs/security/SECURITY.md).
 | [ADR-017](docs/adr/ADR-017-exit-codes-by-failure-family.md) | Exit codes by failure family (sysexits, opt-in) |
 | [ADR-018](docs/adr/ADR-018-the-console-normalizer.md) | The console normalizer, and kariricode/router as a dependency |
 | [ADR-019](docs/adr/ADR-019-one-class-per-failure.md) | One class per failure |
+| [ADR-020](docs/adr/ADR-020-a-message-is-written-whole.md) | A message is written whole, or the write fails |
 | [CHANGELOG](CHANGELOG.md) | Release history |
 
 ## Security

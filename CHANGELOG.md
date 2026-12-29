@@ -4,6 +4,14 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
+### Documentation
+
+- The README, under *Compatibility*, ADR-011 and the new ADR-020 name what 7.1.0 refuses and
+  7.0.0 accepted as exceptions to the compatibility promise: a name or an id that ends in a
+  line feed, and a message that the output takes only in part.
+- SECURITY.md describes the supply chain: why each runtime dependency is needed, how the locks
+  are audited, how the SBOM is written and how releases are signed.
+
 ## [7.1.0] - 2026-12-28
 
 ### Security
