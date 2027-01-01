@@ -462,6 +462,11 @@ final class WorkerCommand implements Command, Signalable
 Returning `false` gives the signal its previous treatment: the earlier PHP
 handler runs, or with the default disposition the process ends by the signal.
 
+At a prompt the command sees Ctrl+C and SIGTERM at once. The prompt then ends as
+at the end of the input, with its default, but `confirm()` answers no. When the
+signal ends the process, a password prompt first turns the echo of the terminal on
+again.
+
 ## Prompts
 
 ```php
@@ -555,10 +560,10 @@ self::assertSame("HELLO, WALMIR!\n", $output->buffer);
 - The message of an exception that a command does not catch is printed on stderr and given to the logger as it is, and that of a logger, a listener or a telemetry callback that fails is printed on stderr; keep passwords and connection strings out of them ([security notes](docs/security/SECURITY.md#threat-model)).
 - Signal handling needs ext-pcntl: without it `Signal::isSupported()` is false and commands receive no signals (Windows, some shared hosts and images) ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 - Mapped input DTOs are readonly: no field changes after `map()` returns ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
-- The DTO mapper gives the constructor values of the types `string`, `int`, `float`, `bool` and `array`. A parameter of an enum or another class, a variadic one, and an option that is not given and has neither a default nor a nullable type fail with a PHP error, not with a usage error ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
-- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: take line breaks out of text from outside before it goes into a table cell or a message of one line. Its result is for a message to an `Output`: in any other place, and in an `OutputFormatter` of your own that does not remove it, a DEL character follows a backslash at the end of the text ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
+- The DTO mapper fills parameters of the types `string`, `int`, `float`, `int|float`, `bool` and `array`, those that also take `null`, and unions with `string`, which get text. It refuses a parameter of an enum or another class, and a variadic one, with CN_9024 ([ADR-004](docs/adr/ADR-004-inputmapper-readonly-dto.md)).
+- A signal ends the wait of a prompt, not a read of your own: `fgets(STDIN)` in a command goes on, and its handler runs after the line. Use `Prompter`, or wait with `stream_select()` ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
+- `AnsiFormatter::escape()` keeps tabs, line breaks and bidirectional characters: a table cell and a diagnostic show a line break as `^J`, but take line breaks out of text from outside before it goes into another message of one line. Its result is for a message to an `Output`: in any other place, and in an `OutputFormatter` of your own that does not remove it, a DEL character follows a backslash at the end of the text ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
 - An output waits for a reader that is slower than the command, also on a non-blocking stream, as `echo` does: a reader that never reads holds the command ([SPEC-001 §6.2](docs/spec/SPEC-001-console-architecture.md#62-implementations)).
-- A `Signalable` command that waits at a prompt sees Ctrl+C only after a line is entered. In any other command, Ctrl+C at a password prompt ends the process with the echo of the terminal off; `stty echo` turns it on again ([ADR-008](docs/adr/ADR-008-signal-handling-middleware.md)).
 
 ## Errors
 
@@ -590,8 +595,8 @@ got wrong is `Configuration`, which exits 1, or 78
 |---|---|---|---|
 | CN_9001 | `CommandNotFoundException` | `notRegistered()` | `NotFound` |
 | CN_9002 | `CommandExecutionException` | `threw()` | `Runtime` |
-| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
-| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()`, `notOneOf()` | `Validation` |
+| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()`, `notOneOf()`, `notAProgramName()`, `notGiven()` | `Validation` |
 | CN_9005 | `MissingArgumentException` (`InvalidArgumentException`) | `notGiven()` | `Validation` |
 | CN_9006 | `CommandLoaderException` | `directoryMissing()` | `Configuration` |
 | CN_9007 | `OutputWriteException` | `cannotOpen()`, `writeFailed()` | `Runtime` |
@@ -604,7 +609,7 @@ got wrong is `Configuration`, which exits 1, or 78
 | CN_9021 | `InvalidOptionDefinitionException` | `malformedName()`, `malformedShortcut()`, `flagWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `shortcutTaken()`, `globalOptionClaimed()` | `Configuration` |
 | CN_9022 | `InvalidCommandException` | `malformedName()`, `aliasTaken()`, `classMissing()`, `notACommand()` | `Configuration` |
 | CN_9023 | `UndefinedInputException` | `argumentNotDefined()`, `optionNotDefined()` | `Configuration` |
-| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()` | `Configuration` |
+| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()`, `variadicParameter()`, `unsupportedType()`, `notInTheDefinition()` | `Configuration` |
 | CN_9025 | `InvalidPromptException` | `noChoices()`, `defaultOutsideChoices()` | `Configuration` |
 | CN_9026 | `InvalidStreamException` | `notAnOpenStream()` | `Configuration` |
 | CN_9027 | `HiddenInputUnavailableException` | `noStty()` | `Configuration` |
@@ -658,7 +663,7 @@ The public types tagged `@api` are covered: within 7.x, a release does not remov
 7.1.0 makes two exceptions, to correct wrong results:
 
 - A name or an id that ends in a line feed is refused, like one with any other character that is not allowed: the name or an alias of a command (`InvalidCommandException`, CN_9022), the name of an argument (`InvalidArgumentDefinitionException`, CN_9020), the name or the shortcut of an option (`InvalidOptionDefinitionException`, CN_9021), a trace id or a span id (`InvalidTraceException`, CN_9028), and the value of `completion --program` (exit code 2, or 64 under sysexits). 7.0.0 accepted it, and a completion script with such a name came out broken. Trim a name or an id that you read from a file ([ADR-011](docs/adr/ADR-011-output-encoding-and-escaping.md)).
-- A message that the output takes only in part is written to its end, or the write fails with `OutputWriteException` (CN_9007) and the command ends with exit code 1, or 75 under sysexits. 7.0.0 lost the rest, and the command could end with 0. A stream filter or a stream wrapper of your own has to report how many bytes it took: if it does not, the write fails, or repeats the message without an end when the output is non-blocking ([ADR-020](docs/adr/ADR-020-a-message-is-written-whole.md)).
+- A message that the output takes only in part is written to its end, or the write fails with `OutputWriteException` (CN_9007) and the command ends with exit code 1, or 75 under sysexits. 7.0.0 lost the rest, and the command could end with 0. A stream filter or a stream wrapper of your own has to report how many bytes it took: if it does not, the write fails ([ADR-020](docs/adr/ADR-020-a-message-is-written-whole.md)).
 
 They did not wait for 8.0, because until then a script or a scheduler could take a broken completion script or an incomplete report as a good one.
 

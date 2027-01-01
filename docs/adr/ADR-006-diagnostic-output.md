@@ -66,3 +66,11 @@ methods, encapsulating format knowledge within the enum itself.
   following `@actions/toolkit` `core/command.ts`.
 - Every emitted text is escaped for the console formatter (ADR-011); JSON uses
   `JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE`.
+
+---
+
+## Amendment — 7.2.0 (2027-01-01)
+
+- In `Human` format a line break of the file name or the message is shown as `^J`. A
+  message could write a line that looked like another finding. `TableFormatter` does
+  the same in a cell, where a line break left the row.

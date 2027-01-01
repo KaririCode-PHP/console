@@ -111,4 +111,12 @@ final class InvalidArgumentValueException extends ValidationException implements
 
         return $failure;
     }
+
+    public static function notOneOf(string $argumentName, string $choices): self
+    {
+        $failure = new self('The argument ' . self::quote($argumentName) . ' expects one of: ' . $choices . '.');
+        $failure->argumentName = $argumentName;
+
+        return $failure;
+    }
 }

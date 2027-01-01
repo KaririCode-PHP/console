@@ -46,3 +46,17 @@ The result is a `final readonly class` sealed by the PHP 8.4 runtime. No mutatio
 - Correction: Symfony's `#[MapInput]` arrived in Symfony 7.4, not 7.2, and
   populates public non-static properties. The earlier claim that readonly DTOs
   are "impossible" there was not verified and is withdrawn.
+
+---
+
+## Amendment — 7.2.0 (2027-01-01)
+
+- `registerInto()` and `map()` refuse a class that `map()` cannot fill, with CN_9024:
+  one with a variadic parameter, or with a parameter of an enum or another class that
+  is marked or has no default. PHP ended the command with a `TypeError` or a
+  `ReflectionException` and status 1.
+- An option that is not given, and whose parameter has neither a default nor a
+  nullable type, is a usage error (CN_9004, status 2). A flag is then false, and an
+  option that repeats an empty list.
+- `int|float` is read as a number. Other unions without `string` are refused, because
+  PHP turned every word, "no" too, into `true`.

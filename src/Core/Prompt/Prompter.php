@@ -36,8 +36,9 @@ use KaririCode\Console\Core\Formatter\AnsiFormatter;
  * Thread-safety: not safe to share: it reads one input stream.
  *
  * Side effects: reads the input stream and writes prompts; password() runs `stty`
- *               to toggle terminal echo and restores it when the read ends; a
- *               signal that ends the process leaves the echo off.
+ *               to toggle terminal echo and restores it when the read ends, or
+ *               when SIGINT or SIGTERM arrives; these reach their handler during
+ *               a prompt and end the read.
  *
  * Example:
  *
@@ -71,6 +72,9 @@ final class Prompter
 
     /** @var resource */
     private readonly mixed $inputStream;
+
+    /** Whether SIGINT or SIGTERM ended the last read. */
+    private bool $interrupted = false;
 
     /**
      * @param resource|null $inputStream Readable stream; defaults to STDIN. Tests
@@ -141,7 +145,7 @@ final class Prompter
 
     // ── Confirm ──────────────────────────────────────────────────────────
 
-    /** Only "y"/"yes" confirm; an empty answer takes $default; anything else is "no". */
+    /** Only "y"/"yes" confirm; an empty answer takes $default; anything else, and a signal during the prompt, is "no". */
     public function confirm(string $label, bool $default = true): bool
     {
         if (!$this->input->interactive) {
@@ -153,7 +157,7 @@ final class Prompter
 
         $raw = strtolower($this->ask());
 
-        return $raw === '' ? $default : in_array($raw, haystack: ['y', 'yes'], strict: true);
+        return $raw === '' ? $default && !$this->interrupted : in_array($raw, haystack: ['y', 'yes'], strict: true);
     }
 
     // ── Select ───────────────────────────────────────────────────────────
@@ -289,7 +293,16 @@ final class Prompter
     {
         $this->output->write('> ');
 
-        return trim((string) fgets($this->inputStream));
+        return trim($this->readLine());
+    }
+
+    private function readLine(): string
+    {
+        $read              = new InterruptibleRead($this->inputStream);
+        $line              = $read->line();
+        $this->interrupted = $read->interrupted;
+
+        return $line;
     }
 
     /**
@@ -297,8 +310,9 @@ final class Prompter
      *
      * Only a TTY echoes, so piped or in-memory input is read as is. On a TTY
      * the echo is turned off with stty before the prompt appears, because a
-     * user or a script answers as soon as it does, and restored (finally) when
-     * the read ends or throws; a signal that ends the process leaves it off.
+     * user or a script answers as soon as it does, and restored when the read
+     * ends or throws (finally), and when SIGINT or SIGTERM arrives, which may
+     * end the process.
      *
      * @throws HiddenInputUnavailableException when the input is a TTY that cannot hide echo
      */
@@ -314,13 +328,19 @@ final class Prompter
             throw HiddenInputUnavailableException::noStty();
         }
 
-        shell_exec('stty -echo');
-
-        try {
-            return $this->askForSecret($label);
-        } finally {
+        $showEcho = static function () use ($sttyMode): void {
             shell_exec('stty ' . escapeshellarg($sttyMode));
-        }
+        };
+
+        return new InterruptibleRead($this->inputStream)->watched(function () use ($label, $showEcho): string {
+            shell_exec('stty -echo');
+
+            try {
+                return $this->askForSecret($label);
+            } finally {
+                $showEcho();
+            }
+        }, undo: $showEcho);
     }
 
     private function askForSecret(string $label): string
@@ -328,7 +348,7 @@ final class Prompter
         $this->output->writeln($label);
         $this->output->write('> ');
 
-        return self::withoutLineTerminator((string) fgets($this->inputStream));
+        return self::withoutLineTerminator($this->readLine());
     }
 
     /**

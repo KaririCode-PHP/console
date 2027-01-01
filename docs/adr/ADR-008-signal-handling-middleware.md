@@ -72,3 +72,20 @@ Three components collaborate:
 - `Signal::isSupported()` checks the functions (hosts often disable them), and
   `getmypid() === false` is guarded: `posix_kill(0, …)` would signal the whole
   process group.
+
+---
+
+## Amendment — 7.2.0 (2027-01-01)
+
+- **A signal reached a command that waits at a prompt only after a line.** PHP runs a
+  handler between two instructions, and `fgets()` starts again after a signal, once even
+  with `restart_syscalls: false` (measured on PHP 8.4). `Prompter` now waits with
+  `stream_select()`, which a signal ends, so the middleware needs no other flag.
+- During a prompt, `InterruptibleRead` catches SIGINT and SIGTERM, undoes what the prompt
+  did to the terminal, and passes the signal to the disposition that was there:
+  `SignalFallback`, which the middleware uses too. Ctrl+C at a password prompt left the
+  echo of the terminal off.
+- The prompt then returns what it returns at the end of the input. `confirm()` returns
+  false, whatever its default is: Ctrl+C is no consent.
+- A disposition of `SIG_IGN`, and `SIG_DFL` where the prompt has nothing to undo, stay
+  as they are.

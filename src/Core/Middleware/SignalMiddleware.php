@@ -149,30 +149,9 @@ final readonly class SignalMiddleware implements CommandMiddleware
     private static function handlerFor(Signalable $command, Signal $signal, callable|int $previous): \Closure
     {
         return static function (int $signo, mixed $info = null) use ($command, $signal, $previous): void {
-            if ($command->handleSignal($signal)) {
-                return;
+            if (!$command->handleSignal($signal)) {
+                SignalFallback::deliver(signo: $signo, info: $info, earlier: $previous);
             }
-
-            if (is_callable($previous)) {
-                $previous($signo, $info);
-                return;
-            }
-
-            if ($previous === SIG_IGN) {
-                return;
-            }
-
-            pcntl_signal($signo, SIG_DFL);
-
-            $pid = getmypid();
-
-            // Never posix_kill(0, …): pid 0 signals the whole process group.
-            if ($pid !== false && \function_exists('posix_kill')) {
-                posix_kill($pid, $signo);
-                return;
-            }
-
-            exit(128 + $signo); // shell convention for "terminated by signal N"
         };
     }
 }

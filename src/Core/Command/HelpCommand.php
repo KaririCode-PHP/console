@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Command;
 
-use KaririCode\Console\Exception\CommandNotFoundException;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Application;
-use KaririCode\Console\Core\FailureLine;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
@@ -155,16 +153,7 @@ final class HelpCommand implements Command
 
     private function describeCommand(string $name, Output $output): ExitCode
     {
-        $registry = $this->application->registry;
-
-        if (!$registry->has($name)) {
-            $error = CommandNotFoundException::notRegistered($name);
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape(FailureLine::of($error)) . '</e>');
-
-            return $this->application->exitCodes->forFailure($error);
-        }
-
-        $descriptor = $registry->get($name);
+        $descriptor = $this->application->registry->get($name);
         $definition = $this->application->buildDefinitionFor($name);
 
         $output->writeln('<comment>Description:</comment>');

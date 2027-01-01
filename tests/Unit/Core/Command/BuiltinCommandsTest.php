@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Command;
 
-use KaririCode\Console\Exception\InvalidCommandException;
+use KaririCode\Console\Contract\InputDefinition;
+use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Command\CompletionCommand;
 use KaririCode\Console\Core\Command\HelpCommand;
 use KaririCode\Console\Core\Command\ListCommand;
-use KaririCode\Console\Contract\InputDefinition;
-use KaririCode\Console\Core\Application;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\StreamOutput;
+use KaririCode\Console\Enum\ExitCodePolicy;
 use KaririCode\Console\Enum\OutputFormat;
 use KaririCode\Console\Enum\Shell;
-use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Exception\InvalidCommandException;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\Tests\Fixture\AliasedHiddenCommand;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
@@ -20,6 +22,7 @@ use KaririCode\Console\Tests\Fixture\StubCommand;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -76,7 +79,7 @@ final class BuiltinCommandsTest extends TestCase
 
         self::assertSame(2, self::app()->dispatch(new ArgvInput(['list', '--format=jsn']), $out));
         self::assertSame('', $out->stdout->buffer);
-        self::assertStringContainsString('Unsupported format "jsn"', $out->stderr->buffer);
+        self::assertStringContainsString('[CN_9004] The option "--format" expects one of: table, json, plain.', $out->stderr->buffer);
     }
 
     /** Regression: JSON went through the markup formatter. */
@@ -113,14 +116,44 @@ final class BuiltinCommandsTest extends TestCase
 
             self::assertSame(2, $status);
             self::assertSame('', $out->stdout->buffer);
-            self::assertStringContainsString('Invalid program name', $out->stderr->buffer);
+            self::assertStringContainsString('[CN_9004] The option "--program" expects a program name of letters, digits, "_", "." and "-".', $out->stderr->buffer);
         }
     }
 
     #[Test]
     public function completionRejectsUnsupportedShell(): void
     {
-        self::assertSame(2, self::app()->dispatch(new ArgvInput(['completion', 'powershell']), new SplitOutput()));
+        $out = new SplitOutput();
+
+        self::assertSame(2, self::app()->dispatch(new ArgvInput(['completion', 'powershell']), $out));
+        self::assertStringContainsString('[CN_9003] The argument "shell" expects one of: bash, zsh, fish.', $out->stderr->buffer);
+    }
+
+    /** @return iterable<string, array{list<string>, int, int}> the command line, and the status without and with sysexits */
+    public static function refusals(): iterable
+    {
+        yield 'a format of list' => [['list', '--format=xml'], 2, 64];
+        yield 'a shell of completion' => [['completion', 'powershell'], 2, 64];
+        yield 'a program of completion' => [['completion', '--program=a b'], 2, 64];
+        yield 'a command of help' => [['help', 'nope'], 1, 64];
+    }
+
+    /**
+     * A closed stderr must not turn the refusal into a failed write, which has another status.
+     *
+     * @param list<string> $argv
+     */
+    #[Group('fail-closed')]
+    #[Test]
+    #[DataProvider('refusals')]
+    public function aRefusalKeepsItsStatusWhenTheErrorOutputCannotBeWritten(array $argv, int $status, int $sysexits): void
+    {
+        $closed = fopen('php://memory', 'r'); // not writable
+        self::assertIsResource($closed);
+        $out = new StreamOutput($closed);
+
+        self::assertSame($status, self::app()->dispatch(new ArgvInput($argv), $out));
+        self::assertSame($sysexits, self::app(ExitCodePolicy::Sysexits)->dispatch(new ArgvInput($argv), $out));
     }
 
     #[Test]
@@ -199,9 +232,9 @@ final class BuiltinCommandsTest extends TestCase
         return $out;
     }
 
-    private static function app(): Application
+    private static function app(ExitCodePolicy $exitCodes = ExitCodePolicy::Conventional): Application
     {
-        return ConsoleServiceProvider::buildApplication('demo', '1.0')
+        return ConsoleServiceProvider::buildApplication(name: 'demo', version: '1.0', exitCodes: $exitCodes)
             ->add(new StubCommand('deploy', 'Deploys', static function (InputDefinition $d): void {
                 $d->addArgument(new ArgumentDescriptor('env', 'Target environment'));
                 $d->addArgument(new ArgumentDescriptor('regions', 'Regions', required: false, default: ['eu'], isArray: true));
