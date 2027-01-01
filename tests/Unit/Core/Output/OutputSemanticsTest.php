@@ -331,7 +331,7 @@ final class OutputSemanticsTest extends TestCase
     #[Test]
     public function streamOutputFailsWhenAFilterOfANonBlockingStreamReportsNoBytes(): void
     {
-        $pipes = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        $pipes = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
         self::assertIsArray($pipes);
         [$reader, $writer] = $pipes;
         stream_set_blocking($writer, false);
