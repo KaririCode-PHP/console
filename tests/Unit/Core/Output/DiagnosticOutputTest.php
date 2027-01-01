@@ -203,4 +203,14 @@ final class DiagnosticOutputTest extends TestCase
 
         new SourceLocation('a.php', $line, $column);
     }
+
+    /** A finding is one line, so a message cannot write a line that looks like another finding. */
+    #[Test]
+    public function humanFormatShowsALineBreakAndKeepsTheLine(): void
+    {
+        $inner = new BufferedOutput();
+        new DiagnosticOutput($inner)->diagnostic(Severity::Error, "first\nsrc/A.php:1: ERROR second", new SourceLocation("a\nb.php", 3));
+
+        self::assertSame("a^Jb.php:3: ERROR first^Jsrc/A.php:1: ERROR second\n", $inner->buffer);
+    }
 }

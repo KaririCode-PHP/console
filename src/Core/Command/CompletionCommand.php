@@ -10,9 +10,11 @@ use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Application;
+use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\Shell;
-use KaririCode\Console\Core\Formatter\AnsiFormatter;
+use KaririCode\Console\Exception\InvalidArgumentValueException;
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -101,6 +103,10 @@ final class CompletionCommand implements Command
         ));
     }
 
+    /**
+     * @throws InvalidArgumentValueException for a shell that has no script
+     * @throws InvalidOptionValueException   for a program name that would not be inert in the script
+     */
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
@@ -108,20 +114,12 @@ final class CompletionCommand implements Command
         $shellName = $input->getArgument('shell');
         /** @var mixed $program Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $program   = $input->getOption('program', 'app');
-        $shellName = is_string($shellName) ? $shellName : 'bash';
         $program   = is_string($program) ? $program : 'app';
-        $shell     = Shell::parse($shellName);
-
-        if ($shell === null) {
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape("Unsupported shell \"{$shellName}\". Supported: bash, zsh, fish.") . '</e>');
-
-            return ExitCode::Invalid;
-        }
+        $shell     = Shell::parse(is_string($shellName) ? $shellName : 'bash')
+            ?? throw InvalidArgumentValueException::notOneOf('shell', 'bash, zsh, fish');
 
         if (preg_match(self::PROGRAM_PATTERN, $program) !== 1) {
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape("Invalid program name \"{$program}\": use letters, digits, _ . -") . '</e>');
-
-            return ExitCode::Invalid;
+            throw InvalidOptionValueException::notAProgramName('program');
         }
 
         $script = match ($shell) {

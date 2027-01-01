@@ -97,10 +97,11 @@ final class StreamOutput implements Output
         $rest = $this->formatter->format($message);
 
         while ($rest !== '') {
-            $written = @fwrite($this->stream, $rest);
+            $position = @ftell($this->stream);
+            $written  = @fwrite($this->stream, $rest);
 
-            if ($written === 0 && @stream_get_meta_data($this->stream)['blocked'] === false) {
-                usleep(1_000); // full: the reader is slower than the command
+            if ($written === 0 && $this->isFull($position)) {
+                usleep(1_000); // the reader is slower than the command
 
                 continue;
             }
@@ -111,6 +112,16 @@ final class StreamOutput implements Output
 
             $rest = substr($rest, $written);
         }
+    }
+
+    /**
+     * Whether a write took nothing because a non-blocking stream is full. When
+     * its position moved, the stream has the text and a filter did not report
+     * it: writing it again would have no end.
+     */
+    private function isFull(int|false $position): bool
+    {
+        return @ftell($this->stream) === $position && @stream_get_meta_data($this->stream)['blocked'] === false;
     }
 
     #[\Override]

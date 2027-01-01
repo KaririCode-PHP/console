@@ -192,10 +192,11 @@ Coercion is strict: `int` via `FILTER_VALIDATE_INT`, `float` via
 `FILTER_VALIDATE_FLOAT`, `bool` from `1/0, true/false, yes/no, y/n,
 on/off`; anything else raises CN_9003 for an argument and CN_9004 for an
 option instead of falling back to a default. A class that does not exist,
-is not marked `#[MapInput]` or declares no constructor raises CN_9024.
-A parameter of an enum or another class, a variadic one, and an option that is
-not given and has neither a default nor a nullable type are not checked: they end
-on the `TypeError` or `ReflectionException` of PHP (CN_9002).
+is not marked `#[MapInput]`, declares no constructor, or has a variadic parameter
+or one to fill of another type than text, number, yes/no or list raises CN_9024,
+also from `registerInto()`. An option that is not given raises CN_9004 when its
+parameter has no default and is not nullable; a flag is then false and an option
+that repeats an empty list.
 
 ## §6 Output
 
@@ -210,7 +211,7 @@ on the `TypeError` or `ReflectionException` of PHP (CN_9002).
 | Class | Behaviour |
 |---|---|
 | `ConsoleOutput` | Composes two `StreamOutput`s: stdout, and stderr as `$errorOutput`; settings kept in sync |
-| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk); while a non-blocking stream is full it waits, as `echo` does |
+| `StreamOutput` | One stream; fails with CN_9026 on a non-stream, and with CN_9007 when the stream does not take the whole message (a closed pipe, a full disk) or a filter does not report its bytes; while a non-blocking stream is full it waits, as `echo` does |
 | `BufferedOutput` | Same formatter and verbosity rules; `$buffer` holds what a user would see |
 | `NullOutput` | Discards; reads as `Quiet`, undecorated |
 | `DiagnosticOutput` | Decorator adding structured diagnostics (§6.5) |
@@ -247,7 +248,9 @@ is a TTY.
 `diagnostic(Severity, string, ?SourceLocation)` in `DiagnosticFormat::Human`
 (`file:line:col: ERROR message`), `GitHub` (workflow commands, with `%`, CR,
 LF, and in properties `:` and `,`, percent-encoded so a finding cannot
-inject commands) or `Json` (buffered, flushed as one array).
+inject commands) or `Json` (buffered, flushed as one array). `Human` shows a line
+break of the file name or the message as `^J`, so a finding stays one line;
+`TableFormatter` does the same in a cell.
 
 ## §7 Middleware Pipeline (ADR-005)
 
@@ -273,9 +276,10 @@ handlers, and restores dispositions and the async flag in `finally`.
 `handleSignal()` returning `true` means handled; `false` gives the signal
 the treatment it would have had without the command: a previous PHP handler
 is called directly, `SIG_IGN` ignores it, `SIG_DFL` terminates the process
-by that signal (status 128 + N). Without PCNTL the middleware is a no-op. While
-the command waits at a prompt, a signal is handled after a line is entered: PHP
-restarts the interrupted read.
+by that signal (status 128 + N). Without PCNTL the middleware is a no-op. At a
+prompt, SIGINT and SIGTERM reach the command at once and end the prompt (§9); in
+a read of the command itself a signal is handled after the line, because PHP
+starts the interrupted read again.
 
 ## §9 Prompts (ADR-007)
 
@@ -284,7 +288,10 @@ restarts the interrupted read.
 defaults without reading. Choices are validated: malformed or out-of-range
 answers are re-asked up to three times, then rejected (CN_9012). A password on
 a terminal whose echo cannot be disabled is refused (CN_9027, fail closed); the
-echo is off before the prompt appears and is restored in `finally`, which does not run when a signal ends the process. On Windows consoles there is no `stty`, so `password()`
+echo is off before the prompt appears and is restored in `finally`, and when SIGINT
+or SIGTERM arrives, before the signal reaches its handler or ends the process. After
+one of the two a prompt returns what it returns at the end of the input, but
+`confirm()` returns false. On Windows consoles there is no `stty`, so `password()`
 refuses on a terminal: pipe the secret or read it from the environment.
 `PromptResult::asInt()`/`asBoolean()` reject malformed answers (CN_9012) and
 share `InputMapper`'s boolean vocabulary.
@@ -351,8 +358,8 @@ every value, are typed data on the failure, never text of the message (E-047).
 |---|---|---|---|
 | CN_9001 | `CommandNotFoundException` | `notRegistered()` | `NotFound` |
 | CN_9002 | `CommandExecutionException` | `threw()` | `Runtime` |
-| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
-| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()` | `Validation` |
+| CN_9003 | `InvalidArgumentValueException` (`InvalidArgumentException`) | `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()`, `notOneOf()` | `Validation` |
+| CN_9004 | `InvalidOptionValueException` (`InvalidOptionException`) | `takesNoValue()`, `valueMissing()`, `notAnInteger()`, `notANumber()`, `notYesOrNo()`, `notASingleValue()`, `notOneOf()`, `notAProgramName()`, `notGiven()` | `Validation` |
 | CN_9005 | `MissingArgumentException` (`InvalidArgumentException`) | `notGiven()` | `Validation` |
 | CN_9006 | `CommandLoaderException` | `directoryMissing()` | `Configuration` |
 | CN_9007 | `OutputWriteException` | `cannotOpen()`, `writeFailed()` | `Runtime` |
@@ -365,7 +372,7 @@ every value, are typed data on the failure, never text of the message (E-047).
 | CN_9021 | `InvalidOptionDefinitionException` | `malformedName()`, `malformedShortcut()`, `flagWithDefault()`, `defaultNotAList()`, `alreadyDefined()`, `shortcutTaken()`, `globalOptionClaimed()` | `Configuration` |
 | CN_9022 | `InvalidCommandException` | `malformedName()`, `aliasTaken()`, `classMissing()`, `notACommand()` | `Configuration` |
 | CN_9023 | `UndefinedInputException` | `argumentNotDefined()`, `optionNotDefined()` | `Configuration` |
-| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()` | `Configuration` |
+| CN_9024 | `InvalidMapInputTargetException` | `classMissing()`, `notMarked()`, `noConstructor()`, `variadicParameter()`, `unsupportedType()`, `notInTheDefinition()` | `Configuration` |
 | CN_9025 | `InvalidPromptException` | `noChoices()`, `defaultOutsideChoices()` | `Configuration` |
 | CN_9026 | `InvalidStreamException` | `notAnOpenStream()` | `Configuration` |
 | CN_9027 | `HiddenInputUnavailableException` | `noStty()` | `Configuration` |
@@ -432,9 +439,9 @@ completion checks above need Linux, and are skipped on Windows.
 | Core\Formatter | AnsiFormatter, ProgressBar, TableFormatter |
 | Core\Input | ArgvInput, ArrayInput, InputMapper |
 | Core\Loader | AttributeCommandLoader, ExplicitCommandLoader |
-| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalMiddleware, Telemetry, TimingMiddleware |
+| Core\Middleware | EventMiddleware, LoggingMiddleware, ObservabilityMiddleware, SignalFallback, SignalMiddleware, Telemetry, TimingMiddleware |
 | Core\Output | BufferedOutput, ConsoleOutput, DiagnosticOutput, NullOutput, StreamOutput |
-| Core\Prompt | PromptResult, Prompter |
+| Core\Prompt | InterruptibleRead, PromptResult, Prompter |
 | Enum | DiagnosticFormat, ExitCode, ExitCodePolicy, OutputFormat, Severity, Shell, Signal, Verbosity |
 | Event | CommandFailed, CommandFinished, CommandStarted |
 | Exception | CommandExecutionException, CommandLoaderException, CommandNotFoundException, ConsoleCode, ConsoleException, HiddenInputUnavailableException, InvalidAnswerException, InvalidArgumentDefinitionException, InvalidArgumentException, InvalidArgumentValueException, InvalidCommandException, InvalidMapInputTargetException, InvalidOptionDefinitionException, InvalidOptionException, InvalidOptionValueException, InvalidProgressBarException, InvalidPromptException, InvalidSettingException, InvalidSourceLocationException, InvalidStreamException, InvalidTraceException, MissingArgumentException, OutputWriteException, UndefinedInputException, UnexpectedOperandException, UnknownArgumentException, UnknownOptionException, UnsupportedRequestException |

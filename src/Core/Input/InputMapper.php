@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Core\Input;
 
-use KaririCode\Console\Exception\InvalidOptionValueException;
-use KaririCode\Console\Exception\InvalidMapInputTargetException;
-use KaririCode\Console\Exception\InvalidArgumentValueException;
 use KaririCode\Console\Attribute\Argument;
 use KaririCode\Console\Attribute\MapInput;
 use KaririCode\Console\Attribute\Option;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
+use KaririCode\Console\Exception\InvalidArgumentValueException;
+use KaririCode\Console\Exception\InvalidMapInputTargetException;
+use KaririCode\Console\Exception\InvalidOptionValueException;
+use KaririCode\Console\Exception\MissingArgumentException;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -85,9 +86,12 @@ final class InputMapper
      * @param class-string<T> $dtoClass
      * @return T
      *
-     * @throws InvalidMapInputTargetException when $dtoClass does not exist, is not marked #[MapInput] or declares no constructor
+     * @throws InvalidMapInputTargetException when $dtoClass does not exist, is not marked #[MapInput], declares no
+     *                                        constructor or has a parameter that cannot be filled
      * @throws InvalidArgumentValueException when an argument's value cannot represent its parameter's type
-     * @throws InvalidOptionValueException when an option's value cannot represent its parameter's type
+     * @throws InvalidOptionValueException when an option's value cannot represent its parameter's type, or an option is
+     *                                     not given and its parameter has neither a default nor a nullable type
+     * @throws MissingArgumentException when an argument is not given and its parameter needs a value
      * @throws \ReflectionException
      */
     public static function map(string $dtoClass, Input $input): object
@@ -99,7 +103,11 @@ final class InputMapper
             ?? throw InvalidMapInputTargetException::noConstructor($dtoClass);
 
         $args = array_map(
-            static fn(\ReflectionParameter $param): mixed => self::resolveParameter($param, $input),
+            static function (\ReflectionParameter $param) use ($dtoClass, $input): mixed {
+                self::assertIsFillable($param, $dtoClass);
+
+                return self::resolveParameter($param, $input) ?? ($param->allowsNull() ? null : self::refuseMissing(param: $param, input: $input, dtoClass: $dtoClass));
+            },
             $constructor->getParameters(),
         );
 
@@ -112,6 +120,8 @@ final class InputMapper
      *
      * @template T of object
      * @param class-string<T> $dtoClass
+     *
+     * @throws InvalidMapInputTargetException when a parameter is variadic or takes none of the types of map()
      */
     public static function registerInto(string $dtoClass, InputDefinition $definition): void
     {
@@ -123,6 +133,7 @@ final class InputMapper
         }
 
         foreach ($constructor->getParameters() as $param) {
+            self::assertIsFillable($param, $dtoClass);
             $argAttrs = $param->getAttributes(Argument::class);
             $optAttrs = $param->getAttributes(Option::class);
 
@@ -154,9 +165,8 @@ final class InputMapper
     private static function resolveParameter(\ReflectionParameter $param, Input $input): mixed
     {
         /** @var mixed $default Psalm reports a mixed assignment without it; a parameter's default has any type (E-077). */
-        $default  = $param->isOptional() ? $param->getDefaultValue() : null;
-        $type     = $param->getType();
-        $typeName = $type instanceof \ReflectionNamedType ? $type->getName() : 'string';
+        $default  = self::valueWhenNotGiven($param);
+        $typeName = self::typeOf($param);
 
         $argumentName = self::argumentNameOf($param);
 
@@ -171,6 +181,74 @@ final class InputMapper
         }
 
         return $default;
+    }
+
+    /** The default of the parameter, "no" for a flag, an empty list for an option that repeats; null otherwise. */
+    private static function valueWhenNotGiven(\ReflectionParameter $param): mixed
+    {
+        $option = ($param->getAttributes(Option::class)[0] ?? null)?->newInstance();
+
+        return match (true) {
+            $param->isOptional()                                                           => $param->getDefaultValue(),
+            $option === null || $param->allowsNull()                                       => null,
+            !$option->acceptsValue && self::typeOf($param) === 'bool'                      => false,
+            $option->isArray && $option->default === null && self::typeOf($param) === 'array' => [],
+            default                                                                        => null,
+        };
+    }
+
+    /** The type that read() gives the parameter; text for one that takes text, '' when it takes no value of the command line. */
+    private static function typeOf(\ReflectionParameter $param): string
+    {
+        $type  = $param->getType();
+        $names = match (true) {
+            $type === null                         => ['mixed'],
+            $type instanceof \ReflectionUnionType => array_map(strval(...), $type->getTypes()),
+            default                                => [$type instanceof \ReflectionNamedType ? $type->getName() : ''],
+        };
+        $known = array_values(array_diff($names, ['null']));
+
+        return match (true) {
+            array_intersect(['string', 'mixed'], $known) !== []                        => 'string',
+            \count($known) === 1                                                      => in_array($known[0], haystack: ['int', 'float', 'bool', 'array'], strict: true) ? $known[0] : '',
+            array_diff($known, ['int', 'float']) === []                                => 'number',
+            default                                                                    => '',
+        };
+    }
+
+    /** @throws InvalidMapInputTargetException for a variadic parameter, and for one to fill that takes no value of the command line */
+    private static function assertIsFillable(\ReflectionParameter $param, string $dtoClass): void
+    {
+        if ($param->isVariadic()) {
+            throw InvalidMapInputTargetException::variadicParameter($dtoClass, $param->getName());
+        }
+
+        $marked = $param->getAttributes(Argument::class) !== [] || $param->getAttributes(Option::class) !== [];
+
+        if (self::typeOf($param) === '' && ($marked || !$param->isOptional())) {
+            throw InvalidMapInputTargetException::unsupportedType($dtoClass, $param->getName());
+        }
+    }
+
+    /**
+     * Reports why a parameter that needs a value has none.
+     *
+     * @throws InvalidOptionValueException|MissingArgumentException|InvalidMapInputTargetException
+     */
+    private static function refuseMissing(\ReflectionParameter $param, Input $input, string $dtoClass): never
+    {
+        $argument = self::argumentNameOf($param);
+        $option   = self::optionNameOf($param);
+
+        if ($option !== null && ($argument === null || $input->hasOption($option))) {
+            throw InvalidOptionValueException::notGiven($option);
+        }
+
+        if ($argument !== null && ($option === null || $input->hasArgument($argument))) {
+            throw MissingArgumentException::notGiven($argument);
+        }
+
+        throw InvalidMapInputTargetException::notInTheDefinition($dtoClass, $param->getName());
     }
 
     /** #[Argument] name, else the parameter name when it is not an option. */
@@ -202,7 +280,7 @@ final class InputMapper
 
         return self::read(raw: $raw, type: $type) ?? throw match ($type) {
             'int'   => InvalidArgumentValueException::notAnInteger($name),
-            'float' => InvalidArgumentValueException::notANumber($name),
+            'float', 'number' => InvalidArgumentValueException::notANumber($name),
             'bool'  => InvalidArgumentValueException::notYesOrNo($name),
             default => InvalidArgumentValueException::notASingleValue($name),
         };
@@ -221,7 +299,7 @@ final class InputMapper
 
         return self::read(raw: $raw, type: $type) ?? throw match ($type) {
             'int'   => InvalidOptionValueException::notAnInteger($name),
-            'float' => InvalidOptionValueException::notANumber($name),
+            'float', 'number' => InvalidOptionValueException::notANumber($name),
             'bool'  => InvalidOptionValueException::notYesOrNo($name),
             default => InvalidOptionValueException::notASingleValue($name),
         };
@@ -239,6 +317,7 @@ final class InputMapper
             'bool'  => is_bool($raw) ? $raw : self::truthOf($raw),
             'int'   => is_int($raw) ? $raw : filter_var($raw, filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE),
             'float' => is_float($raw) ? $raw : filter_var($raw, filter: FILTER_VALIDATE_FLOAT, options: FILTER_NULL_ON_FAILURE),
+            'number' => self::read(raw: $raw, type: 'int') ?? self::read(raw: $raw, type: 'float'),
             'array' => is_array($raw) ? $raw : [$raw],
             default => is_scalar($raw) ? (string) $raw : null,
         };

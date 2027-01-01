@@ -4,6 +4,31 @@ All notable changes to KaririCode\Console are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `InvalidArgumentValueException::notOneOf()`, `InvalidOptionValueException::notOneOf()`, `notAProgramName()` and
+  `notGiven()`, `InvalidMapInputTargetException::variadicParameter()`, `unsupportedType()` and `notInTheDefinition()`,
+  with the parameter in `$parameter`.
+
+### Changed
+
+- A line break in a cell of `TableFormatter`, or in a file name or a message of `DiagnosticOutput` in the Human format,
+  is shown as `^J`. It started a new line and broke the table or the report.
+- `InputMapper` refuses a parameter that it cannot fill when the command is configured, with CN_9024: a variadic one,
+  and one of an enum, another class or a union without `string` other than `int|float`. An option that is not given,
+  and whose parameter has neither a default nor a nullable type, is a usage error (CN_9004, exit code 2); a flag is
+  then false, and an option that repeats an empty list. PHP errors ended the command with exit code 1.
+- The refusals of `list --format`, `completion` and `completion --program` have new messages, with a code.
+
+### Fixed
+
+- Ctrl+C and SIGTERM reach a `Signalable` command that waits at a prompt at once, not after a line. The prompt ends
+  as at the end of the input, and `confirm()` answers no.
+- Ctrl+C or SIGTERM at a password prompt no longer leaves the echo of the terminal off.
+- `list`, `completion` and `help` keep the exit code of a refusal when the error output cannot be written.
+- A write through a stream filter that does not report its bytes fails on a non-blocking output. It wrote the message
+  again, without an end.
+
 ### Documentation
 
 - The README, under *Compatibility*, ADR-011 and the new ADR-020 name what 7.1.0 refuses and

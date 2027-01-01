@@ -43,3 +43,9 @@ scheduler took an incomplete report as a good one.
 - PHP manual, `fwrite()`, `php_user_filter::filter()` (`$consumed`) and
   `streamWrapper::stream_write()`.
 - ADR-014 (`OutputWriteException`), ADR-017 (exit codes); SPEC-001 §6.2.
+
+## Amendment — 7.2.0 (2027-01-01)
+
+- A filter that does not report its bytes makes the write fail on a non-blocking stream
+  too. `write()` compares the position of the stream before and after: when it moved, the
+  stream was not full, and writing the text again would have no end.

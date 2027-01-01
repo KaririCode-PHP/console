@@ -111,4 +111,21 @@ final class TableFormatterTest extends TestCase
             self::assertCount(1, array_unique($widths), 'every line shares one visible width');
         }
     }
+
+    /** A line break would end the row and start a line without borders. */
+    #[Test]
+    public function aLineBreakInACellIsShownAndKeepsTheRow(): void
+    {
+        $output = new BufferedOutput();
+        new TableFormatter($output)->setHeaders(["Na\nme", 'Note'])->addRow(["a\r\nb", 7])->addRow([null, "x\n"])->render();
+
+        self::assertSame([
+            '+--------+------+',
+            '| Na^Jme | Note |',
+            '+--------+------+',
+            '| a^M^Jb | 7    |',
+            '|        | x^J  |',
+            '+--------+------+',
+        ], explode("\n", rtrim($output->buffer, "\n")));
+    }
 }

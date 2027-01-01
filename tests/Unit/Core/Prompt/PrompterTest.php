@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Prompt;
 
-use KaririCode\Console\Exception\InvalidStreamException;
-use KaririCode\Console\Exception\InvalidPromptException;
-use KaririCode\Console\Exception\InvalidAnswerException;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Prompt\Prompter;
+use KaririCode\Console\Exception\InvalidAnswerException;
+use KaririCode\Console\Exception\InvalidPromptException;
+use KaririCode\Console\Exception\InvalidStreamException;
 use KaririCode\Console\Tests\Fixture\SplitOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresFunction;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -200,5 +203,75 @@ final class PrompterTest extends TestCase
         rewind($stream);
 
         return new Prompter(new ArrayInput(interactive: $interactive), $out ?? new SplitOutput(), $stream);
+    }
+
+    /** @return iterable<string, array{\Closure(Prompter): mixed, mixed}> the prompt, and what a signal leaves */
+    public static function promptsThatWait(): iterable
+    {
+        yield 'text takes its default' => [static fn(Prompter $prompter): string => $prompter->text('Name', default: 'app')->value, 'app'];
+        yield 'a secret too' => [static fn(Prompter $prompter): string => $prompter->password('Token', 'none')->value, 'none'];
+        yield 'a choice too' => [static fn(Prompter $prompter): string => $prompter->select('Pick', ['a', 'b'], 1), 'b'];
+        yield 'a question is not confirmed' => [static fn(Prompter $prompter): bool => $prompter->confirm('Delete?', default: true), false];
+    }
+
+    /**
+     * Nobody enters a line: the signal ends the prompt, and the handler that was there gets it at once.
+     *
+     * @param \Closure(Prompter): mixed $ask
+     */
+    #[Group('fail-closed')]
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresFunction('posix_kill')]
+    #[DataProvider('promptsThatWait')]
+    public function aSignalReachesItsHandlerAndEndsThePrompt(\Closure $ask, mixed $left): void
+    {
+        $pipes = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        self::assertIsArray($pipes);
+        $seen    = [];
+        $handler = static function (int $signo) use (&$seen): void {
+            $seen[] = $signo;
+        };
+        pcntl_signal(SIGTERM, $handler);
+        $sender = proc_open(['sh', '-c', 'sleep 0.3; kill -TERM ' . getmypid()], [], $unused);
+        self::assertIsResource($sender);
+        $started = microtime(true);
+
+        try {
+            $result = $ask(new Prompter(new ArrayInput(interactive: true), new BufferedOutput(), $pipes[0]));
+            self::assertSame($handler, pcntl_signal_get_handler(SIGTERM), 'the handler is back');
+        } finally {
+            pcntl_signal(SIGTERM, SIG_DFL);
+            proc_close($sender);
+        }
+
+        self::assertSame([[SIGTERM], $left], [$seen, $result]);
+        self::assertLessThan(3.0, microtime(true) - $started);
+    }
+
+    /** A signal of another kind, such as the resize of a window, is no answer. */
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresFunction('posix_kill')]
+    public function anotherSignalDoesNotEndThePrompt(): void
+    {
+        $pipes = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        self::assertIsArray($pipes);
+        $seen = [];
+        pcntl_signal(SIGUSR1, static function (int $signo) use (&$seen, $pipes): void {
+            $seen[] = $signo;
+            fwrite($pipes[1], "Ana\n");
+        });
+        $sender = proc_open(['sh', '-c', 'sleep 0.3; kill -USR1 ' . getmypid()], [], $unused);
+        self::assertIsResource($sender);
+
+        try {
+            $name = new Prompter(new ArrayInput(interactive: true), new BufferedOutput(), $pipes[0])->text('Name')->value;
+        } finally {
+            pcntl_signal(SIGUSR1, SIG_DFL);
+            proc_close($sender);
+        }
+
+        self::assertSame([[SIGUSR1], 'Ana'], [$seen, $name]);
     }
 }

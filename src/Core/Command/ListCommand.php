@@ -10,10 +10,11 @@ use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Application;
-use KaririCode\Console\Enum\ExitCode;
-use KaririCode\Console\Enum\OutputFormat;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Core\Formatter\TableFormatter;
+use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\OutputFormat;
+use KaririCode\Console\Exception\InvalidOptionValueException;
 use KaririCode\Console\ValueObject\CommandDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
@@ -99,21 +100,14 @@ final class ListCommand implements Command
         $definition->addOption(new OptionDescriptor(name: 'all', description: 'Include hidden commands', acceptsValue: false));
     }
 
+    /** @throws InvalidOptionValueException for a format that list does not write */
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
         /** @var mixed $formatName Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */
         $formatName = $input->getOption('format', 'table');
-        $formatName = is_string($formatName) ? $formatName : 'table';
-        $format     = OutputFormat::parse($formatName);
-
-        if ($format === null) {
-            $output->errorOutput->writeln('<e>' . AnsiFormatter::escape(
-                "Unsupported format \"{$formatName}\". Supported: table, json, plain.",
-            ) . '</e>');
-
-            return ExitCode::Invalid;
-        }
+        $format     = OutputFormat::parse(is_string($formatName) ? $formatName : 'table')
+            ?? throw InvalidOptionValueException::notOneOf('format', 'table, json, plain');
 
         $descriptors = $this->application->registry->all(includeHidden: (bool) $input->getOption('all', default: false));
         /** @var mixed $prefix Psalm reports a mixed assignment without it; Input returns mixed by contract and the value is narrowed below (E-077). */

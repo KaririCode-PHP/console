@@ -120,7 +120,7 @@ final class DiagnosticOutput implements Output
     private function emitHuman(Severity $severity, string $message, ?SourceLocation $location): void
     {
         $prefix = $location === null ? '' : self::describeLocation($location) . ': ';
-        $text   = AnsiFormatter::escape("{$prefix}{$severity->label()} {$message}");
+        $text   = str_replace("\n", replace: '^J', subject: AnsiFormatter::escape("{$prefix}{$severity->label()} {$message}")); // one line for each finding
 
         $this->inner->writeln($this->inner->decorated ? $severity->ansiColor() . $text . self::RESET : $text);
     }

@@ -116,4 +116,28 @@ final class InvalidOptionValueException extends ValidationException implements I
 
         return $failure;
     }
+
+    public static function notOneOf(string $optionName, string $choices): self
+    {
+        $failure = new self('The option ' . self::quote('--' . $optionName) . ' expects one of: ' . $choices . '.');
+        $failure->optionName = $optionName;
+
+        return $failure;
+    }
+
+    public static function notAProgramName(string $optionName): self
+    {
+        $failure = new self('The option ' . self::quote('--' . $optionName) . ' expects a program name of letters, digits, "_", "." and "-".');
+        $failure->optionName = $optionName;
+
+        return $failure;
+    }
+
+    public static function notGiven(string $optionName): self
+    {
+        $failure = new self('The required option ' . self::quote('--' . $optionName) . ' was not given.');
+        $failure->optionName = $optionName;
+
+        return $failure;
+    }
 }

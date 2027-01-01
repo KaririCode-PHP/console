@@ -6,8 +6,10 @@ namespace KaririCode\Console\Tests\Integration;
 
 use KaririCode\Console\Core\Prompt\Prompter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -77,11 +79,48 @@ final class PasswordPromptTest extends TestCase
         self::assertStringNotContainsString('length=', $seen, 'the prompt read a secret that the terminal shows');
     }
 
+    /** @return iterable<string, array{int, string}> the signal, and the status that the shell sees */
+    public static function endings(): iterable
+    {
+        yield 'Ctrl+C' => [2, 'status=130'];
+        yield 'SIGTERM' => [15, 'status=143'];
+    }
+
+    /** The process ends by the signal, as it did, and the terminal shows again what is typed. */
+    #[Group('fail-closed')]
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    #[DataProvider('endings')]
+    public function aSignalThatEndsTheProcessLeavesTheEchoOn(int $signal, string $status): void
+    {
+        [$process, $pipes] = self::onATerminal(['sh', '-c', '"$0" "$@"; echo "status=$?"; stty -a | tr " ;" "\n\n" | grep -E "^-?echo$"; echo done', PHP_BINARY, __DIR__ . '/bin/password'], (string) getenv('PATH'));
+        $seen = self::readUntil($pipes[1], '/pid=\d+.*> /s');
+
+        self::assertSame(1, preg_match('/pid=(\d+)/', $seen, $match));
+        posix_kill((int) ($match[1] ?? 0), $signal);
+        $seen = self::readUntil($pipes[1], '/done/', $seen);
+        proc_close($process);
+
+        self::assertStringContainsString($status, $seen);
+        self::assertMatchesRegularExpression('/^echo\s*$/m', $seen, 'the terminal still hides what is typed');
+    }
+
     /** @return array{resource, array<int, resource>} the process and its pipes */
     private static function promptOnATerminal(string $path): array
     {
+        return self::onATerminal([PHP_BINARY, '-d', 'display_errors=1', __DIR__ . '/bin/password'], $path);
+    }
+
+    /**
+     * @param list<string> $command
+     *
+     * @return array{resource, array<int, resource>} the process and its pipes
+     */
+    private static function onATerminal(array $command, string $path): array
+    {
         $process = @proc_open(
-            [PHP_BINARY, '-d', 'display_errors=1', __DIR__ . '/bin/password'],
+            $command,
             [0 => ['pty'], 1 => ['pty'], 2 => ['pty']],
             $pipes,
             null,

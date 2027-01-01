@@ -53,7 +53,7 @@ final class TableFormatter
     /** @var list<string> */
     private array $headers = [];
 
-    /** @var list<list<string|int|float|null>> Cells are stringified when rendered. */
+    /** @var list<list<string>> */
     private array $rows = [];
 
     /** Renders cells without decoration, to measure what the user will see. */
@@ -66,17 +66,17 @@ final class TableFormatter
 
     // ── Builder ──────────────────────────────────────────────────────────
 
-    /** @param list<string> $headers */
+    /** @param list<string> $headers Markup; a line break in one is shown as `^J`. */
     public function setHeaders(array $headers): self
     {
-        $this->headers = $headers;
+        $this->headers = array_map(self::oneLine(...), $headers);
         return $this;
     }
 
-    /** @param list<string|int|float|null> $row */
+    /** @param list<string|int|float|null> $row Markup; a line break in a cell is shown as `^J`. */
     public function addRow(array $row): self
     {
-        $this->rows[] = $row;
+        $this->rows[] = array_map(static fn(string|int|float|null $cell): string => self::oneLine((string) $cell), $row);
         return $this;
     }
 
@@ -104,6 +104,12 @@ final class TableFormatter
 
     // ── Private helpers ──────────────────────────────────────────────────
 
+    /** A line break would leave the row; as `^J` it is seen, like the control characters that escape() shows. */
+    private static function oneLine(string $cell): string
+    {
+        return str_replace(["\r", "\n"], replace: ['^M', '^J'], subject: $cell);
+    }
+
     /**
      * Columns a cell occupies once printed: markup is measured as rendered
      * (tags removed, `\<` as `<`), raw ANSI SGR sequences count as zero,
@@ -122,7 +128,7 @@ final class TableFormatter
         return array_map(
             fn(int $col): int => max([
                 $this->displayWidth($this->headers[$col]),
-                ...array_map(fn(array $row): int => $this->displayWidth((string) ($row[$col] ?? '')), $this->rows),
+                ...array_map(fn(array $row): int => $this->displayWidth($row[$col] ?? ''), $this->rows),
             ]),
             array_keys($this->headers),
         );
@@ -136,7 +142,7 @@ final class TableFormatter
     }
 
     /**
-     * @param list<string|int|float|null> $row
+     * @param list<string> $row
      * @param list<int>    $widths
      */
     private function buildRow(array $row, array $widths): string
@@ -144,7 +150,7 @@ final class TableFormatter
         $cells = [];
 
         foreach ($widths as $col => $width) {
-            $cell = (string) ($row[$col] ?? '');
+            $cell = $row[$col] ?? '';
             // Pad by display columns, not characters: mb_str_pad() counts
             // code points, so a CJK cell (2 columns per glyph) would overflow.
             $cells[] = ' ' . $cell . str_repeat(' ', max(0, $width - $this->displayWidth($cell))) . ' ';

@@ -9,15 +9,19 @@ use KaririCode\Console\Attribute\MapInput;
 use KaririCode\Console\Attribute\Option;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Core\ConcreteInputDefinition;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Input\InputMapper;
 use KaririCode\Console\Exception\ConsoleException;
 use KaririCode\Console\Exception\InvalidArgumentValueException;
 use KaririCode\Console\Exception\InvalidMapInputTargetException;
 use KaririCode\Console\Exception\InvalidOptionValueException;
-use KaririCode\Console\Core\Input\ArgvInput;
-use KaririCode\Console\Core\Input\ArrayInput;
-use KaririCode\Console\Core\Input\InputMapper;
+use KaririCode\Console\Exception\MissingArgumentException;
+use KaririCode\Console\ValueObject\ArgumentDescriptor;
+use KaririCode\Console\ValueObject\OptionDescriptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -188,6 +192,111 @@ final class InputMapperTest extends TestCase
         InputMapper::map(ParcelInput::class, $input);
     }
 
+    /** @return iterable<string, array{class-string, \Exception}> */
+    public static function classesThatCannotBeFilled(): iterable
+    {
+        yield 'an option of an enum' => [EnumOptionInput::class, InvalidMapInputTargetException::unsupportedType(EnumOptionInput::class, 'format')];
+        yield 'an argument of two types that text does not fit' => [MixedListInput::class, InvalidMapInputTargetException::unsupportedType(MixedListInput::class, 'size')];
+        yield 'a service without a default' => [ServiceInput::class, InvalidMapInputTargetException::unsupportedType(ServiceInput::class, 'clock')];
+        yield 'a variadic parameter' => [VariadicInput::class, InvalidMapInputTargetException::variadicParameter(VariadicInput::class, 'files')];
+    }
+
+    /**
+     * PHP would end the command with a TypeError once it runs; this is a fault of the class, so it is told at once.
+     *
+     * @param class-string $dto
+     */
+    #[Group('fail-closed')]
+    #[DataProvider('classesThatCannotBeFilled')]
+    #[Test]
+    public function aClassThatCannotBeFilledIsRefusedBeforeTheCommandRuns(string $dto, \Exception $failure): void
+    {
+        $refused = [];
+
+        foreach ([static fn() => InputMapper::registerInto($dto, new ConcreteInputDefinition()), static fn() => InputMapper::map($dto, new ArrayInput())] as $use) {
+            try {
+                $use();
+            } catch (InvalidMapInputTargetException $thrown) {
+                $refused[] = [$thrown->getMessage(), $thrown->className, $thrown->parameter];
+            }
+        }
+
+        \assert($failure instanceof InvalidMapInputTargetException);
+        $expected = [$failure->getMessage(), $failure->className, $failure->parameter];
+        self::assertSame([$expected, $expected], $refused);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> the options, and the one that misses */
+    public static function requiredOptions(): iterable
+    {
+        yield 'text' => [['count' => '2', 'ratio' => '0.5'], 'region'];
+        yield 'a number' => [['region' => 'eu', 'ratio' => '0.5'], 'count'];
+        yield 'one of two number types' => [['region' => 'eu', 'count' => '2'], 'ratio'];
+    }
+
+    /** @param array<string, mixed> $options */
+    #[Group('fail-closed')]
+    #[DataProvider('requiredOptions')]
+    #[Test]
+    public function anOptionWithoutDefaultThatIsNotGivenIsAUsageError(array $options, string $missing): void
+    {
+        $this->expectExceptionObject(InvalidOptionValueException::notGiven($missing));
+
+        InputMapper::map(RequiredInput::class, self::parsed(RequiredInput::class, new ArrayInput([], $options)));
+    }
+
+    /** A flag that is not given says no, and an option that repeats was given no time: neither needs a default. */
+    #[Test]
+    public function aFlagAndAListNeedNoDefault(): void
+    {
+        $dto = InputMapper::map(RequiredInput::class, self::parsed(RequiredInput::class, new ArrayInput([], ['region' => 'eu', 'count' => '2', 'ratio' => '0.5'])));
+
+        self::assertSame([false, [], null, 0.5], [$dto->force, $dto->tag, $dto->note, $dto->ratio]);
+        self::assertSame(3, InputMapper::map(RequiredInput::class, self::parsed(RequiredInput::class, new ArrayInput([], ['region' => 'eu', 'count' => '2', 'ratio' => '3'])))->ratio);
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function anArgumentOrAParameterThatTheInputDoesNotDefineIsRefused(): void
+    {
+        $failures = [];
+
+        foreach ([PathInput::class, LooseInput::class] as $dto) {
+            try {
+                InputMapper::map($dto, new ArrayInput());
+            } catch (ConsoleException $thrown) {
+                $failures[] = $thrown->getMessage();
+            }
+        }
+
+        self::assertSame([
+            MissingArgumentException::notGiven('path')->getMessage(),
+            InvalidMapInputTargetException::notInTheDefinition(LooseInput::class, 'token')->getMessage(),
+        ], $failures);
+    }
+
+    /** A parameter without an attribute reads what the command defines by hand under its name. */
+    #[Test]
+    public function aParameterWithoutAnAttributeReportsTheArgumentOrTheOptionOfItsName(): void
+    {
+        $failures = [];
+
+        foreach ([true, false] as $asArgument) {
+            $definition = new ConcreteInputDefinition();
+            $asArgument ? $definition->addArgument(new ArgumentDescriptor('token', 'Token', required: false)) : $definition->addOption(new OptionDescriptor('token', 'Token'));
+            $input = new ArrayInput();
+            $input->parse($definition);
+
+            try {
+                InputMapper::map(LooseInput::class, $input);
+            } catch (ConsoleException $thrown) {
+                $failures[] = $thrown->getMessage();
+            }
+        }
+
+        self::assertSame([MissingArgumentException::notGiven('token')->getMessage(), InvalidOptionValueException::notGiven('token')->getMessage()], $failures);
+    }
+
     #[Test]
     public function aClassWithoutAConstructorHasNothingToFill(): void
     {
@@ -325,4 +434,86 @@ final class EmptyInput {}
 final class NoAttributeDto
 {
     public string $name = '';
+}
+
+enum Format
+{
+    case Table;
+}
+
+#[MapInput]
+final readonly class EnumOptionInput
+{
+    public function __construct(
+        #[Option]
+        public Format $format = Format::Table,
+    ) {}
+}
+
+#[MapInput]
+final readonly class MixedListInput
+{
+    public function __construct(
+        #[Argument]
+        public int|bool $size,
+    ) {}
+}
+
+#[MapInput]
+final readonly class ServiceInput
+{
+    public function __construct(
+        public \DateTimeImmutable $clock,
+        public Format $format = Format::Table,
+    ) {}
+}
+
+#[MapInput]
+final readonly class VariadicInput
+{
+    /** @var array<array-key, string> */
+    public array $files;
+
+    public function __construct(
+        #[Argument]
+        string ...$files,
+    ) {
+        $this->files = $files;
+    }
+}
+
+#[MapInput]
+final readonly class RequiredInput
+{
+    /** @param list<string> $tag */
+    public function __construct(
+        #[Option]
+        public string $region,
+        #[Option]
+        public int $count,
+        #[Option]
+        public int|float $ratio,
+        #[Option(acceptsValue: false)]
+        public bool $force,
+        #[Option(isArray: true)]
+        public array $tag,
+        #[Option]
+        public ?string $note,
+        public Format $format = Format::Table,
+    ) {}
+}
+
+#[MapInput]
+final readonly class PathInput
+{
+    public function __construct(
+        #[Argument]
+        public string $path,
+    ) {}
+}
+
+#[MapInput]
+final readonly class LooseInput
+{
+    public function __construct(public string $token) {}
 }

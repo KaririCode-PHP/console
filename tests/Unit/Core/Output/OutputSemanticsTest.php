@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace KaririCode\Console\Tests\Unit\Core\Output;
 
-use KaririCode\Console\Exception\InvalidStreamException;
-use KaririCode\Console\Enum\Verbosity;
-use KaririCode\Console\Exception\ConsoleException;
-use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Core\Formatter\ProgressBar;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Core\Output\NullOutput;
 use KaririCode\Console\Core\Output\StreamOutput;
+use KaririCode\Console\Enum\Verbosity;
+use KaririCode\Console\Exception\ConsoleCode;
+use KaririCode\Console\Exception\ConsoleException;
+use KaririCode\Console\Exception\InvalidStreamException;
+use KaririCode\Console\Exception\OutputWriteException;
 use KaririCode\Console\Tests\Fixture\NarrowStream;
+use KaririCode\Console\Tests\Fixture\SilentFilter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -322,5 +324,28 @@ final class OutputSemanticsTest extends TestCase
         (new StreamOutput(NarrowStream::open()))->write('');
 
         self::assertSame('', NarrowStream::$written);
+    }
+
+    /** The stream has the text, so writing it again would never end. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function streamOutputFailsWhenAFilterOfANonBlockingStreamReportsNoBytes(): void
+    {
+        $pipes = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        self::assertIsArray($pipes);
+        [$reader, $writer] = $pipes;
+        stream_set_blocking($writer, false);
+        stream_set_blocking($reader, false);
+        stream_filter_register('test.silent', SilentFilter::class);
+        self::assertIsResource(stream_filter_append($writer, 'test.silent', STREAM_FILTER_WRITE));
+
+        try {
+            new StreamOutput($writer)->write('report');
+            self::fail('The write has no byte count to rely on.');
+        } catch (OutputWriteException $refused) {
+            self::assertSame(ConsoleCode::OutputWriteFailed, $refused->errorCode);
+        }
+
+        self::assertSame('report', fread($reader, 100), 'written once');
     }
 }

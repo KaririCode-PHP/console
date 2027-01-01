@@ -58,6 +58,9 @@ final class InvalidMapInputTargetException extends ConfigurationException implem
     /** The class InputMapper was asked to fill. */
     public private(set) string $className = '';
 
+    /** The constructor parameter that cannot be filled; empty when the rule is about the class. */
+    public private(set) string $parameter = '';
+
     private function __construct(string $message)
     {
         parent::__construct(errorCode: ConsoleCode::InvalidMapInputTarget, message: $message);
@@ -83,6 +86,33 @@ final class InvalidMapInputTargetException extends ConfigurationException implem
     {
         $failure = new self('InputMapper fills a class through its constructor, and the class declares none.');
         $failure->className = $className;
+
+        return $failure;
+    }
+
+    public static function variadicParameter(string $className, string $parameter): self
+    {
+        $failure = new self('InputMapper does not fill a variadic parameter; declare an array with isArray: true.');
+        $failure->className = $className;
+        $failure->parameter = $parameter;
+
+        return $failure;
+    }
+
+    public static function unsupportedType(string $className, string $parameter): self
+    {
+        $failure = new self('InputMapper fills parameters that take a string, an int, a float, a bool or an array.');
+        $failure->className = $className;
+        $failure->parameter = $parameter;
+
+        return $failure;
+    }
+
+    public static function notInTheDefinition(string $className, string $parameter): self
+    {
+        $failure = new self('The input defines no argument and no option for a required parameter of the class.');
+        $failure->className = $className;
+        $failure->parameter = $parameter;
 
         return $failure;
     }
