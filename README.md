@@ -132,7 +132,7 @@ jobs, use [`kariricode/queue`](https://github.com/KaririCode-PHP/queue).
 ## Requirements
 
 - PHP ^8.4 with `ext-mbstring`
-- Installed by Composer: `kariricode/contract` ^2.14.1, `kariricode/exception`
+- Installed by Composer: `kariricode/contract` ^3.0, `kariricode/exception`
   ^3.0, `kariricode/router` ^6.0, and the interfaces of `psr/log` ^3.0 and
   `psr/event-dispatcher` ^1.0
 - Optional: `ext-pcntl` (signals), `ext-posix` (re-raising declined signals),

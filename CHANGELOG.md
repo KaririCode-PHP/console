@@ -19,6 +19,9 @@ All notable changes to KaririCode\Console are documented here.
   and whose parameter has neither a default nor a nullable type, is a usage error (CN_9004, exit code 2); a flag is
   then false, and an option that repeats an empty list. PHP errors ended the command with exit code 1.
 - The refusals of `list --format`, `completion` and `completion --program` have new messages, with a code.
+- `kariricode/contract` ^3.0 is required, and 2.x is no longer accepted. This package used none of the types that 3.0
+  removes, so nothing else changes with it. While another package of a project asks for 2.x, Composer keeps the release
+  before this one.
 
 ### Fixed
 
